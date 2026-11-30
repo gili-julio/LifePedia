@@ -1,8 +1,11 @@
 package com.lifepedia.api.attendance;
 
+import com.lifepedia.api.attendance.AttendanceDtos.CommitmentRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +47,14 @@ public class CommitmentLinks {
     @Transactional(readOnly = true)
     public List<LinkedCommitment> all(UUID userId) {
         return commitments.findByUserIdOrderByNameAsc(userId).stream().map(CommitmentLinks::linked).toList();
+    }
+
+    /** Compromisso pessoal novo (ex.: aula de uma matéria da Escola), com as mesmas regras da tela da Frequência. */
+    @Transactional
+    public UUID create(UUID userId, String name, String color, List<Integer> weekdays, LocalTime time, int durationMinutes,
+                       LocalDate startDate, LocalDate endDate, int maxAbsences) {
+        return attendance.create(userId, new CommitmentRequest(name, color, weekdays, time, durationMinutes, startDate, endDate,
+                maxAbsences, null)).id();
     }
 
     /** Contagem de cada compromisso da pessoa, como na tela da Frequência. */

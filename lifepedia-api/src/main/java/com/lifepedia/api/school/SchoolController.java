@@ -4,10 +4,13 @@ import com.lifepedia.api.school.SchoolDtos.AiImport;
 import com.lifepedia.api.school.SchoolDtos.AssessmentRequest;
 import com.lifepedia.api.school.SchoolDtos.CourseDetail;
 import com.lifepedia.api.school.SchoolDtos.CourseRequest;
+import com.lifepedia.api.school.SchoolDtos.DoneRequest;
 import com.lifepedia.api.school.SchoolDtos.EnrollmentDetail;
 import com.lifepedia.api.school.SchoolDtos.EnrollmentRequest;
 import com.lifepedia.api.school.SchoolDtos.EnrollmentResponse;
 import com.lifepedia.api.school.SchoolDtos.GradesRequest;
+import com.lifepedia.api.school.SchoolDtos.HomeImportRequest;
+import com.lifepedia.api.school.SchoolDtos.HomeImportResult;
 import com.lifepedia.api.school.SchoolDtos.ImportRequest;
 import com.lifepedia.api.school.SchoolDtos.ImportResult;
 import com.lifepedia.api.school.SchoolDtos.Overview;
@@ -39,11 +42,13 @@ public class SchoolController {
     private final SchoolService school;
     private final SchoolAssessmentService assessments;
     private final SchoolAiService ai;
+    private final SchoolHomeService home;
 
-    public SchoolController(SchoolService school, SchoolAssessmentService assessments, SchoolAiService ai) {
+    public SchoolController(SchoolService school, SchoolAssessmentService assessments, SchoolAiService ai, SchoolHomeService home) {
         this.school = school;
         this.assessments = assessments;
         this.ai = ai;
+        this.home = home;
     }
 
     @GetMapping
@@ -77,6 +82,12 @@ public class SchoolController {
     @PostMapping("/enrollments/{id}/import")
     public ImportResult importCourses(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ImportRequest request) {
         return school.importCourses(CurrentUser.id(jwt), id, request);
+    }
+
+    @PostMapping("/enrollments/{id}/sigaa-home")
+    public HomeImportResult importHome(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                       @Valid @RequestBody HomeImportRequest request) {
+        return home.importHome(CurrentUser.id(jwt), id, request);
     }
 
     @PostMapping("/enrollments/{id}/courses")
@@ -122,6 +133,12 @@ public class SchoolController {
     public CourseDetail updateAssessment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID assessmentId,
                                          @Valid @RequestBody AssessmentRequest request) {
         return assessments.update(CurrentUser.id(jwt), id, assessmentId, request);
+    }
+
+    @PutMapping("/courses/{id}/assessments/{assessmentId}/done")
+    public CourseDetail done(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID assessmentId,
+                             @Valid @RequestBody DoneRequest request) {
+        return assessments.done(CurrentUser.id(jwt), id, assessmentId, request.done());
     }
 
     @DeleteMapping("/courses/{id}/assessments/{assessmentId}")

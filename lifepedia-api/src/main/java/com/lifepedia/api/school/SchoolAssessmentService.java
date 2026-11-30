@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /** Provas e trabalhos da matéria; com data, podem virar tarefa pessoal com lembrete (etiqueta = código ou nome da matéria). */
@@ -17,16 +19,18 @@ import java.util.UUID;
 public class SchoolAssessmentService {
 
     static final int MAX_ASSESSMENTS = 40;
-    private static final String TASK_COLOR = "#2563eb";
+    static final String TASK_COLOR = "#2563eb";
 
     private final SchoolService school;
     private final SchoolAssessmentRepository assessments;
     private final TaskLinks tasks;
+    private final Clock clock;
 
-    public SchoolAssessmentService(SchoolService school, SchoolAssessmentRepository assessments, TaskLinks tasks) {
+    public SchoolAssessmentService(SchoolService school, SchoolAssessmentRepository assessments, TaskLinks tasks, Clock clock) {
         this.school = school;
         this.assessments = assessments;
         this.tasks = tasks;
+        this.clock = clock;
     }
 
     @Transactional
@@ -60,6 +64,20 @@ public class SchoolAssessmentService {
         return school.detail(userId, course);
     }
 
+    /** Marca como entregue (conclui a tarefa ligada) ou volta para pendente (a tarefa fica como está). */
+    @Transactional
+    public CourseDetail done(UUID userId, UUID courseId, UUID id, boolean done) {
+        SchoolCourse course = school.findCourse(userId, courseId);
+        SchoolAssessment assessment = find(courseId, id);
+        if (done && assessment.getDoneAt() == null) {
+            assessment.setDoneAt(OffsetDateTime.now(clock));
+            if (assessment.getTaskId() != null) tasks.completePersonal(userId, assessment.getTaskId());
+        } else if (!done) {
+            assessment.setDoneAt(null);
+        }
+        return school.detail(userId, course);
+    }
+
     /** Exclui a avaliação; a tarefa criada por ela continua nas Tarefas. */
     @Transactional
     public CourseDetail delete(UUID userId, UUID courseId, UUID id) {
@@ -69,6 +87,14 @@ public class SchoolAssessmentService {
         return school.detail(userId, course);
     }
 
+    static String taskTitle(SchoolCourse course, SchoolAssessment assessment) {
+        return assessment.getTitle() + " - " + course.getName();
+    }
+
+    static String label(SchoolCourse course) {
+        return course.getCode() != null ? course.getCode() : course.getName();
+    }
+
     private SchoolAssessment find(UUID courseId, UUID id) {
         return assessments.findByIdAndCourseId(id, courseId).orElseThrow(() -> new NotFoundException("Avaliação não encontrada."));
     }
@@ -76,13 +102,5 @@ public class SchoolAssessmentService {
     private static void apply(SchoolAssessment assessment, AssessmentRequest request) {
         assessment.set(request.title().trim(), request.kind(), request.dueDate(), request.dueTime(), request.unit(),
                 request.weight() == null ? BigDecimal.ONE : request.weight(), request.grade());
-    }
-
-    private static String taskTitle(SchoolCourse course, SchoolAssessment assessment) {
-        return assessment.getTitle() + " - " + course.getName();
-    }
-
-    private static String label(SchoolCourse course) {
-        return course.getCode() != null ? course.getCode() : course.getName();
     }
 }

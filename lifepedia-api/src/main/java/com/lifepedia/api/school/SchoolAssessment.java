@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /** Prova ou trabalho de uma matéria; com nota, entra na média da unidade. */
@@ -49,6 +50,14 @@ public class SchoolAssessment extends BaseEntity {
     @Column(name = "task_id")
     private UUID taskId;
 
+    /** Entregue (feita) em; nula = pendente. */
+    @Column(name = "done_at")
+    private OffsetDateTime doneAt;
+
+    /** Veio das atividades da tela inicial do SIGAA. */
+    @Column(name = "from_sigaa", nullable = false)
+    private boolean fromSigaa;
+
     protected SchoolAssessment() {
     }
 
@@ -65,6 +74,14 @@ public class SchoolAssessment extends BaseEntity {
         this.unit = unit;
         this.weight = weight;
         this.grade = grade;
+    }
+
+    public void setDoneAt(OffsetDateTime doneAt) {
+        this.doneAt = doneAt;
+    }
+
+    public void markFromSigaa() {
+        this.fromSigaa = true;
     }
 
     public void setTaskId(UUID taskId) {
@@ -109,5 +126,13 @@ public class SchoolAssessment extends BaseEntity {
 
     public UUID getTaskId() {
         return taskId;
+    }
+
+    public OffsetDateTime getDoneAt() {
+        return doneAt;
+    }
+
+    public boolean isFromSigaa() {
+        return fromSigaa;
     }
 }

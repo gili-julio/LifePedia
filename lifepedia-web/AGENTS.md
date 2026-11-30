@@ -237,6 +237,9 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   `pdfjs-dist` em versão exata, worker por `?url` do próprio site, sem WebAssembly nem fontes) e remontado em linhas
   (itens agrupados por altura, colunas afastadas viram TAB) para o `parseSigaaHistory` (puro). A IA só recebe arquivos
   (`useReadWithAi`); os dois caminhos caem na mesma prévia (`usePreviewImport`, `dryRun` como query) antes de gravar.
+  Tela inicial do SIGAA: `parseSigaaHome` (puro; horário pelo código da UFRN em `parseSchedule`) → `HomeImportDialog` com
+  prévia pela API (`usePreviewHome`, `dryRun`; casar com as matérias é da API) e o que ficou marcado vai em `useImportHome`.
+  "Para entregar" (`week` do `useSchool`) e o "entregue" da matéria por `useAssessmentDone`.
   Colar notas: `parseSigaaGrades` (puro) acha a linha pela matrícula do vínculo e a matéria pelo código + semestre; sempre
   mostra o que leu antes de salvar. Texto colado e PDF nunca vão para a API. Página do SIGAA mudou? Ajuste o parser e
   confira com um histórico real (sem copiar dados pessoais para o repositório). Link da matéria só `http(s)`, nova aba,

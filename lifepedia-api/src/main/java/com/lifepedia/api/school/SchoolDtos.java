@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -19,7 +20,9 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class SchoolDtos {
@@ -56,7 +59,20 @@ public final class SchoolDtos {
             @NotNull(message = "Escolha uma cor.") @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Cor inválida.") String color,
             @NotNull(message = "Informe a regra de aprovação.") @Valid Rules rules,
             @Valid Hours required,
-            @Min(value = 0, message = "Horas complementares não podem ser negativas.") @Max(20000) Integer complementaryDone) {
+            @Min(value = 0, message = "Horas complementares não podem ser negativas.") @Max(20000) Integer complementaryDone,
+            @Size(max = 160, message = "Orientador com até 160 caracteres.") String advisor) {
+    }
+
+    /**
+     * Índices e carga horária lidos da tela inicial do SIGAA ({@code indices}: MC, IRA, MCN...; {@code percent} integralizado).
+     */
+    public record Official(@Size(max = 12) Map<@Size(max = 10) String, @DecimalMin("0") @DecimalMax("10000") BigDecimal> indices,
+                           @Min(0) @Max(20000) Integer pendingMandatory, @Min(0) @Max(20000) Integer pendingOptional,
+                           @Min(0) @Max(20000) Integer pendingComplementary, @Min(0) @Max(20000) Integer totalRequired,
+                           @Min(0) @Max(100) Integer percent, LocalDate readOn) {
+    }
+
+    public record News(LocalDate date, String text) {
     }
 
     public record Link(
@@ -142,9 +158,13 @@ public final class SchoolDtos {
             @Min(0) @Max(10080) Integer reminderMinutes) {
     }
 
+    /** {@code doneAt} = entregue; {@code fromSigaa} = veio das atividades da tela inicial do SIGAA. */
     public record AssessmentResponse(UUID id, String title, SchoolAssessment.Kind kind, LocalDate dueDate,
                                      @JsonFormat(pattern = "HH:mm") LocalTime dueTime, Integer unit, BigDecimal weight,
-                                     BigDecimal grade, UUID taskId) {
+                                     BigDecimal grade, UUID taskId, OffsetDateTime doneAt, boolean fromSigaa) {
+    }
+
+    public record DoneRequest(@NotNull(message = "Informe se foi entregue.") Boolean done) {
     }
 
     /** {@code fromAssessments} = a nota veio das provas com nota daquela unidade. */
@@ -166,7 +186,7 @@ public final class SchoolDtos {
                                  Category category, Status status, BigDecimal attendancePercent, BigDecimal average, String concept,
                                  List<UnitView> units, BigDecimal recovery, Integer absences, String teacher, String teacherEmail,
                                  String room, String schedule, List<Link> links, GroupRef group, UUID noteFolderId,
-                                 AttendanceView attendance, ResultView result, AssessmentResponse next) {
+                                 AttendanceView attendance, ResultView result, AssessmentResponse next, List<News> news) {
     }
 
     public record CourseDetail(CourseResponse course, List<AssessmentResponse> assessments, String enrollmentName, Scale scale) {
@@ -174,7 +194,8 @@ public final class SchoolDtos {
 
     public record EnrollmentResponse(UUID id, Kind kind, String course, String institution, String registration, String startPeriod,
                                      boolean active, String color, Rules rules, Hours required, int complementaryDone,
-                                     BigDecimal index, String currentPeriod, int courses, int atRisk) {
+                                     BigDecimal index, String currentPeriod, int courses, int atRisk, String advisor,
+                                     Official official) {
     }
 
     public record PeriodView(String period, BigDecimal average, int hours, int courses) {
@@ -198,7 +219,72 @@ public final class SchoolDtos {
                                String teacherEmail, String room, String schedule, List<Link> links, List<SharedAssessment> upcoming) {
     }
 
-    public record Overview(List<EnrollmentResponse> enrollments, List<SharedCourse> shared, boolean aiEnabled) {
+    /** Atividade pendente da semana (ou atrasada) de qualquer matéria em andamento. */
+    public record WeekItem(UUID id, UUID courseId, String courseName, String courseCode, String color, String title,
+                           SchoolAssessment.Kind kind, LocalDate dueDate, @JsonFormat(pattern = "HH:mm") LocalTime dueTime,
+                           boolean overdue) {
+    }
+
+    /** {@code week} = pendentes atrasadas (até 30 dias) e dos próximos 7 dias, em ordem de prazo. */
+    public record Overview(List<EnrollmentResponse> enrollments, List<SharedCourse> shared, boolean aiEnabled, List<WeekItem> week) {
+    }
+
+    /** Dias, horário e período de aula de uma turma (do código do SIGAA, ex.: 24T34). */
+    public record HomeMeeting(
+            @NotEmpty @Size(max = 7) List<@NotNull @Min(1) @Max(7) Integer> weekdays,
+            @NotNull @JsonFormat(pattern = "HH:mm") LocalTime time,
+            @NotNull @Min(5) @Max(720) Integer durationMinutes,
+            @NotNull LocalDate startDate,
+            LocalDate endDate) {
+    }
+
+    /** Turma do semestre: sala, horário em texto e, se pedido, o compromisso da Frequência. */
+    public record HomeClass(
+            @NotBlank @Size(max = 200) String name,
+            @Size(max = 80) String room,
+            @Size(max = 80) String schedule,
+            @Valid HomeMeeting meeting,
+            Boolean createCommitment) {
+    }
+
+    public record HomeActivity(
+            @NotBlank @Size(max = 200) String courseName,
+            @NotNull SchoolAssessment.Kind kind,
+            @NotBlank @Size(max = 120) String title,
+            @NotNull LocalDate dueDate,
+            @JsonFormat(pattern = "HH:mm") LocalTime dueTime,
+            Boolean createTask) {
+    }
+
+    public record HomeNews(@NotBlank @Size(max = 200) String courseName, @NotNull LocalDate date, @NotBlank @Size(max = 300) String text) {
+    }
+
+    public record HomeEnrollment(@Size(max = 160) String course, @Pattern(regexp = PERIOD, message = PERIOD_MESSAGE) String startPeriod,
+                                 @Size(max = 160) String advisor) {
+    }
+
+    /** O que a pessoa marcou na prévia da tela inicial do SIGAA; {@code dryRun} só diz o que casaria. */
+    public record HomeImportRequest(
+            @NotNull(message = "Semestre não encontrado.") @Pattern(regexp = PERIOD, message = PERIOD_MESSAGE) String period,
+            @Valid HomeEnrollment enrollment,
+            @Valid Official official,
+            @Size(max = 20) List<@NotNull @Valid HomeClass> classes,
+            @Size(max = 100) List<@NotNull @Valid HomeActivity> activities,
+            @Size(max = 50) List<@NotNull @Valid HomeNews> news,
+            @Min(0) @Max(10080) Integer reminderMinutes,
+            Boolean dryRun) {
+    }
+
+    /** {@code courseId} nulo = matéria nova (criada pela turma); {@code hasCommitment} = já ligada à Frequência. */
+    public record ClassMatch(String name, UUID courseId, boolean hasCommitment, boolean commitmentCreated) {
+    }
+
+    /** {@code matched} = achou a matéria (ou ela vem da lista de turmas); {@code existing} = mesma atividade já importada. */
+    public record ActivityMatch(String courseName, String title, boolean matched, boolean existing, boolean taskCreated) {
+    }
+
+    public record HomeImportResult(List<ClassMatch> classes, List<ActivityMatch> activities, int newsAdded, int coursesCreated,
+                                   int activitiesCreated, int activitiesUpdated, int commitmentsCreated) {
     }
 
     /** Registro no arquivo da conta. */

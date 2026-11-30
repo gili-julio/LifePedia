@@ -1,9 +1,11 @@
 import {
   BookOpenCheckIcon,
+  CalendarClockIcon,
   ClipboardPasteIcon,
   FileUpIcon,
   GaugeIcon,
   GraduationCapIcon,
+  HouseIcon,
   HourglassIcon,
   PencilIcon,
   PlusIcon,
@@ -19,21 +21,24 @@ import { ScrollTabsList } from '@/components/ScrollTabsList'
 import { StatCard } from '@/components/StatCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError } from '@/lib/api'
-import { useDeleteEnrollment, useEnrollment, useSchool } from '../api'
+import { formatDate, todayIso } from '@/lib/format'
+import { useAssessmentDone, useDeleteEnrollment, useEnrollment, useSchool } from '../api'
 import { PeriodsChart } from '../components/charts'
 import { CourseDialog } from '../components/CourseDialog'
 import { EnrollmentDialog } from '../components/EnrollmentDialog'
+import { HomeImportDialog } from '../components/HomeImportDialog'
 import { ImportDialog } from '../components/ImportDialog'
 import { CourseCard, SharedCourseCard, StatusBadge } from '../components/parts'
 import { PasteGradesDialog } from '../components/PasteGradesDialog'
-import { formatGrade, isOngoing, KIND_LABEL } from '../labels'
-import type { Course, EnrollmentDetail, SharedCourse } from '../types'
+import { ASSESSMENT_LABEL, formatGrade, isOngoing, KIND_LABEL } from '../labels'
+import type { Course, EnrollmentDetail, SharedCourse, WeekItem } from '../types'
 
-type DialogName = 'enrollment' | 'edit' | 'course' | 'import' | 'paste' | 'delete' | null
+type DialogName = 'enrollment' | 'edit' | 'course' | 'import' | 'home' | 'paste' | 'delete' | null
 
 /** Escola: vínculos (graduação, mestrado...) com o semestre atual, índice, progresso e histórico; e matérias dos grupos. */
 export function SchoolPage() {
@@ -49,8 +54,9 @@ export function SchoolPage() {
 
   const actions: PageAction[] = selected ? [
     { label: 'Importar histórico', icon: FileUpIcon, primary: true, onSelect: () => setDialog('import') },
+    { label: 'Colar tela inicial do SIGAA', icon: HouseIcon, onSelect: () => setDialog('home') },
     { label: 'Nova matéria', icon: PlusIcon, onSelect: () => setDialog('course') },
-    { label: 'Colar notas do SIGAA', icon: ClipboardPasteIcon, onSelect: () => setDialog('paste') },
+    { label: 'Colar notas do SIGAA', icon: ClipboardPasteIcon, secondary: true, onSelect: () => setDialog('paste') },
     { label: 'Novo vínculo', icon: GraduationCapIcon, secondary: true, onSelect: () => setDialog('enrollment') },
     { label: 'Editar vínculo', icon: PencilIcon, secondary: true, onSelect: () => setDialog('edit') },
     { label: 'Excluir vínculo', icon: Trash2Icon, secondary: true, destructive: true, onSelect: () => setDialog('delete') },
@@ -89,6 +95,7 @@ export function SchoolPage() {
                 </ScrollTabsList>
               </Tabs>
             )}
+            {overview.data.week.length > 0 && <Week items={overview.data.week} />}
             {detail.isError ? <p className="text-sm text-destructive">Não foi possível carregar o vínculo.</p>
               : !detail.data ? <Skeleton className="h-96" />
               : <EnrollmentView detail={detail.data} onImport={() => setDialog('import')} onCourse={() => setDialog('course')} />}
@@ -102,6 +109,7 @@ export function SchoolPage() {
         <>
           <EnrollmentDialog open={dialog === 'edit'} onOpenChange={close} enrollment={selected} />
           <CourseDialog open={dialog === 'course'} onOpenChange={close} enrollmentId={selected.id} />
+          <HomeImportDialog open={dialog === 'home'} onOpenChange={close} enrollment={selected} />
           <ImportDialog open={dialog === 'import'} onOpenChange={close} enrollment={selected} aiEnabled={overview.data?.aiEnabled ?? false} />
           <PasteGradesDialog open={dialog === 'paste'} onOpenChange={close} registration={selected.registration}
             courses={(detail.data?.courses ?? []).filter((c) => isOngoing(c.status))} />
@@ -144,7 +152,9 @@ function EnrollmentView({ detail, onImport, onCourse }: { detail: EnrollmentDeta
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={enrollment.rules.scale === 'CONCEPT' ? 'Média' : 'Índice (IRA)'} tone="data" icon={GaugeIcon}
-          hint="Média final ponderada pela carga horária">
+          hint={enrollment.official?.indices.IRA != null
+            ? `No SIGAA: IRA ${formatGrade(enrollment.official.indices.IRA)}${enrollment.official.indices.MC != null ? `, MC ${formatGrade(enrollment.official.indices.MC)}` : ''}`
+            : 'Média final ponderada pela carga horária'}>
           {formatGrade(enrollment.index)}
         </StatCard>
         <StatCard label="Carga cumprida" tone="data" icon={BookOpenCheckIcon}
@@ -199,6 +209,14 @@ function EnrollmentView({ detail, onImport, onCourse }: { detail: EnrollmentDeta
             <ProgressRow label="Obrigatórias" done={progress.mandatoryDone} required={enrollment.required.mandatory} />
             <ProgressRow label="Optativas" done={progress.optionalDone} required={enrollment.required.optional} />
             <ProgressRow label="Complementares" done={progress.complementaryDone} required={enrollment.required.complementary} />
+            {enrollment.official?.percent != null && (
+              <p className="text-xs text-muted-foreground">
+                No SIGAA{enrollment.official.readOn ? ` (${formatDate(enrollment.official.readOn)})` : ''}: {enrollment.official.percent}% integralizado
+                {enrollment.official.pendingMandatory != null ? `, ${enrollment.official.pendingMandatory} h obrigatórias` : ''}
+                {enrollment.official.pendingOptional != null ? `, ${enrollment.official.pendingOptional} h optativas` : ''}
+                {enrollment.official.pendingComplementary != null ? ` e ${enrollment.official.pendingComplementary} h complementares pendentes` : ''}.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -279,3 +297,44 @@ function Shared({ courses }: { courses: SharedCourse[] }) {
   )
 }
 
+
+/** Pendentes da semana (e atrasadas) de todas as matérias em andamento, como o "Atividade na Semana" do SIGAA. */
+function Week({ items }: { items: WeekItem[] }) {
+  const done = useAssessmentDone()
+  const today = todayIso()
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-2">
+        <CalendarClockIcon className="size-5 text-data" aria-hidden />
+        <h2 className="text-lg font-semibold">Para entregar</h2>
+      </div>
+      <Card className="py-0">
+        <CardContent className="px-0">
+          <ul className="divide-y">
+            {items.map((item) => (
+              <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">
+                <Checkbox aria-label={`Marcar ${item.title} como entregue`} disabled={done.isPending}
+                  className="relative after:absolute after:-inset-2"
+                  onCheckedChange={() => done.mutate({ courseId: item.courseId, id: item.id, done: true }, {
+                    onSuccess: () => toast.success(`${item.title} entregue.`),
+                    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Não foi possível marcar.'),
+                  })} />
+                <Link to={`/escola/materias/${item.courseId}`} className="min-w-0 flex-1 hover:underline">
+                  <span className="block truncate text-sm font-medium">{item.title}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden />
+                    <span className="truncate">{ASSESSMENT_LABEL[item.kind]} · {item.courseCode ?? item.courseName}</span>
+                  </span>
+                </Link>
+                <span className={`shrink-0 text-right text-xs tabular-nums ${item.overdue ? 'font-medium text-expense' : 'text-muted-foreground'}`}>
+                  {item.overdue ? 'Atrasada · ' : item.dueDate === today ? 'Hoje · ' : ''}
+                  {formatDate(item.dueDate).slice(0, 5)}{item.dueTime ? ` ${item.dueTime}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+    </section>
+  )
+}

@@ -4,6 +4,7 @@ import {
   ClipboardPasteIcon,
   FolderOpenIcon,
   ListChecksIcon,
+  MegaphoneIcon,
   PencilIcon,
   PlusIcon,
   SquarePenIcon,
@@ -16,13 +17,15 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDelete } from '@/components/ConfirmDelete'
 import { PageHeader } from '@/components/PageHeader'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useCourse, useDeleteAssessment, useDeleteCourse, useNoteFolder, useSchool } from '../api'
+import { useAssessmentDone, useCourse, useDeleteAssessment, useDeleteCourse, useNoteFolder, useSchool } from '../api'
 import { AssessmentDialog } from '../components/AssessmentDialog'
 import { CourseDialog } from '../components/CourseDialog'
 import { GradesDialog } from '../components/GradesDialog'
@@ -107,7 +110,7 @@ function CourseView({ detail }: { detail: CourseDetail }) {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Provas e trabalhos</CardTitle>
-              <CardDescription>Com data viram tarefa com lembrete; a nota entra na unidade escolhida.</CardDescription>
+              <CardDescription>Com data viram tarefa com lembrete; a nota entra na unidade escolhida. Marque as entregues.</CardDescription>
               <CardAction>
                 <Button size="sm" variant="outline" onClick={() => setDialog('assessment')}><PlusIcon /> Nova</Button>
               </CardAction>
@@ -133,6 +136,24 @@ function CourseView({ detail }: { detail: CourseDetail }) {
 
         <div className="space-y-4">
           <AttendanceCard detail={detail} onEdit={() => setDialog('edit')} />
+          {course.news.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base"><MegaphoneIcon className="size-4" aria-hidden /> Novidades da turma</CardTitle>
+                <CardDescription>Lidas da tela inicial do SIGAA.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3">
+                  {course.news.map((n, i) => (
+                    <li key={i} className="text-sm">
+                      <span className="block text-xs text-muted-foreground">{formatDate(n.date)}</span>
+                      {n.text}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Informações</CardTitle>
@@ -271,6 +292,8 @@ function AssessmentRow({ assessment, courseId, unitLabel, onEdit }: {
   onEdit: () => void
 }) {
   const remove = useDeleteAssessment()
+  const done = useAssessmentDone()
+  const delivered = !!assessment.doneAt
   const details = [
     ASSESSMENT_LABEL[assessment.kind],
     assessment.dueDate && `${formatDate(assessment.dueDate)}${assessment.dueTime ? ` ${assessment.dueTime}` : ''}`,
@@ -280,10 +303,17 @@ function AssessmentRow({ assessment, courseId, unitLabel, onEdit }: {
 
   return (
     <li className="flex items-center gap-3 py-2.5">
+      <Checkbox checked={delivered} disabled={done.isPending} aria-label={delivered ? `Voltar ${assessment.title} para pendente` : `Marcar ${assessment.title} como entregue`}
+        className="relative after:absolute after:-inset-2"
+        onCheckedChange={(checked) => done.mutate({ courseId, id: assessment.id, done: checked === true }, {
+          onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Não foi possível marcar.'),
+        })} />
       <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-sm font-medium">{assessment.title}</span>
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className={cn('block truncate text-sm font-medium', delivered && 'text-muted-foreground line-through')}>{assessment.title}</span>
+        <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {details}
+          {delivered && <span className="text-income">Entregue</span>}
+          {assessment.fromSigaa && <Badge variant="outline" className="px-1.5 py-0 text-[0.65rem]">SIGAA</Badge>}
           {assessment.taskId && <ListChecksIcon className="size-3.5 shrink-0" aria-label="Virou tarefa" />}
         </span>
       </button>

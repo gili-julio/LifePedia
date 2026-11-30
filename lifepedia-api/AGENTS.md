@@ -276,7 +276,9 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   por `TaskLinks.createPersonal/reschedulePersonal`, pasta só por `note/NoteLinks.personalFolder`. Unidades e links em JSON
   na matéria. Risco por `checkRisk` (uma vez por motivo em `risk_warned`), chamado ao salvar notas e no `SchoolRiskJob`.
   IA só em `SchoolAiService` (prompt em `SchoolImportPrompt`, `RateLimiter` 5/dia por pessoa + global `AI_DAILY_LIMIT`,
-  `AiUsageLog.SCHOOL_IMPORT`). Saiu do grupo → `onMemberRemoved` descompartilha. Teste em `SchoolIntegrationTest`
+  `AiUsageLog.SCHOOL_IMPORT`). Tela inicial do SIGAA em `SchoolHomeService` (casa pelo nome normalizado; `dryRun` percorre
+  o mesmo caminho sem gravar; compromisso por `CommitmentLinks.create`); entregue em `SchoolAssessmentService.done`
+  (`TaskLinks.completePersonal`). Saiu do grupo → `onMemberRemoved` descompartilha. Teste em `SchoolIntegrationTest`
   (`@MockitoBean GeminiClient`).
 
 ## Testes

@@ -79,8 +79,10 @@ export function PrivacyPage() {
             aprovação e carga horária exigida) e matérias (código, nome, semestre, turma, carga horária, situação, notas das
             unidades, reposição, média, frequência, faltas, professor, e-mail do professor, sala, horário, links, o
             compromisso da Frequência e o grupo com quem você compartilha), além das provas e trabalhos (nome, data, unidade,
-            peso e nota). O PDF do histórico do SIGAA e o texto das notas que você colar são lidos só no seu aparelho; só as
-            matérias que você confirmar são enviadas. No grupo, os membros veem links, professor, sala e as próximas
+            peso, nota e se foi entregue). Da tela inicial do SIGAA, se você colar: índices acadêmicos, carga horária pendente,
+            semestre de entrada, nome do orientador acadêmico, sala e horário das turmas, atividades e novidades das turmas. O PDF
+            do histórico, o texto das notas e o da tela inicial são lidos só no seu aparelho; só o que você confirmar na prévia é
+            enviado (nunca sua matrícula, e-mail ou outros dados da tela). No grupo, os membros veem links, professor, sala e as próximas
             avaliações, nunca as suas notas.</li>
         </List>
         <p><strong>Dados técnicos</strong></p>

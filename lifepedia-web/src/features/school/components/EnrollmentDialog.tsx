@@ -50,6 +50,7 @@ function EnrollmentForm({ enrollment, onDone }: { enrollment: Enrollment | null;
   const [course, setCourse] = useState(enrollment?.course ?? '')
   const [institution, setInstitution] = useState(enrollment?.institution ?? '')
   const [registration, setRegistration] = useState(enrollment?.registration ?? '')
+  const [advisor, setAdvisor] = useState(enrollment?.advisor ?? '')
   const [startPeriod, setStartPeriod] = useState(enrollment?.startPeriod ?? '')
   const [active, setActive] = useState(enrollment?.active ?? true)
   const [color, setColor] = useState(enrollment?.color ?? COLOR_SWATCHES[0])
@@ -90,6 +91,7 @@ function EnrollmentForm({ enrollment, onDone }: { enrollment: Enrollment | null;
         },
         required: { mandatory: num(mandatory), optional: num(optional), complementary: num(complementary) },
         complementaryDone: num(complementaryDone),
+        advisor: advisor.trim() || null,
       })
       toast.success(enrollment ? 'Vínculo salvo.' : 'Vínculo criado.')
       onDone(saved)
@@ -144,6 +146,12 @@ function EnrollmentForm({ enrollment, onDone }: { enrollment: Enrollment | null;
               {err('registration')}
             </Field>
           </div>
+          <Field data-invalid={!!errors.advisor}>
+            <FieldLabel htmlFor="enr-advisor">Orientador acadêmico (opcional)</FieldLabel>
+            <Input id="enr-advisor" maxLength={160} value={advisor} className="text-base md:text-sm"
+              onChange={(e) => setAdvisor(e.target.value)} />
+            {err('advisor')}
+          </Field>
           <Field orientation="horizontal">
             <Switch id="enr-active" checked={active} onCheckedChange={setActive} />
             <Label htmlFor="enr-active">Cursando agora (avisos de nota e falta ligados)</Label>

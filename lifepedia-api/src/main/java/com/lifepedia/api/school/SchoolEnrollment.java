@@ -76,6 +76,13 @@ public class SchoolEnrollment extends BaseEntity {
     @Column(nullable = false)
     private int position;
 
+    @Column(length = 160)
+    private String advisor;
+
+    /** Índices e carga horária pendente lidos do SIGAA (JSON, {@code SchoolDtos.Official}). */
+    @Column(length = 2000)
+    private String official;
+
     protected SchoolEnrollment() {
     }
 
@@ -111,6 +118,22 @@ public class SchoolEnrollment extends BaseEntity {
 
     public void setComplementaryDone(int complementaryDone) {
         this.complementaryDone = complementaryDone;
+    }
+
+    public void setAdvisor(String advisor) {
+        this.advisor = advisor;
+    }
+
+    public void setOfficial(String official) {
+        this.official = official;
+    }
+
+    public void setCourse(String course) {
+        this.course = course;
+    }
+
+    public void setStartPeriod(String startPeriod) {
+        this.startPeriod = startPeriod;
     }
 
     public UUID getUserId() {
@@ -183,5 +206,13 @@ public class SchoolEnrollment extends BaseEntity {
 
     public int getPosition() {
         return position;
+    }
+
+    public String getAdvisor() {
+        return advisor;
+    }
+
+    public String getOfficial() {
+        return official;
     }
 }

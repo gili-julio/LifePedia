@@ -30,6 +30,8 @@ import com.lifepedia.api.school.SchoolDtos.ImportCourse;
 import com.lifepedia.api.school.SchoolDtos.ImportRequest;
 import com.lifepedia.api.school.SchoolDtos.ImportResult;
 import com.lifepedia.api.school.SchoolDtos.Link;
+import com.lifepedia.api.school.SchoolDtos.News;
+import com.lifepedia.api.school.SchoolDtos.Official;
 import com.lifepedia.api.school.SchoolDtos.Overview;
 import com.lifepedia.api.school.SchoolDtos.PeriodView;
 import com.lifepedia.api.school.SchoolDtos.ProgressView;
@@ -39,6 +41,7 @@ import com.lifepedia.api.school.SchoolDtos.SharedAssessment;
 import com.lifepedia.api.school.SchoolDtos.SharedCourse;
 import com.lifepedia.api.school.SchoolDtos.Unit;
 import com.lifepedia.api.school.SchoolDtos.UnitView;
+import com.lifepedia.api.school.SchoolDtos.WeekItem;
 import com.lifepedia.api.school.SchoolEnrollment.Scale;
 import com.lifepedia.api.school.SchoolMath.Graded;
 import com.lifepedia.api.school.SchoolMath.Progress;
@@ -90,9 +93,14 @@ public class SchoolService {
     static final String GRADE = "GRADE";
     static final String ABSENCES = "ABSENCES";
     private static final int SHARED_UPCOMING = 5;
+    /** Painel da semana: próximos dias e atrasadas de até quantos dias. */
+    static final int WEEK_DAYS = 7;
+    static final int OVERDUE_DAYS = 30;
     private static final TypeReference<List<Unit>> UNITS = new TypeReference<>() {
     };
     private static final TypeReference<List<Link>> LINKS = new TypeReference<>() {
+    };
+    private static final TypeReference<List<News>> NEWS = new TypeReference<>() {
     };
     private static final Comparator<SchoolCourse> COURSE_ORDER = Comparator
             .comparing(SchoolCourse::getPeriod, Comparator.nullsLast(Comparator.reverseOrder()))
@@ -137,7 +145,7 @@ public class SchoolService {
         Context context = context(userId);
         List<EnrollmentResponse> list = enrollments.findByUserIdOrderByPositionAscCreatedAtAsc(userId).stream()
                 .map(e -> enrollment(e, context)).toList();
-        return new Overview(list, shared(userId), gemini.enabled());
+        return new Overview(list, shared(userId), gemini.enabled(), week(context));
     }
 
     @Transactional
@@ -353,6 +361,33 @@ public class SchoolService {
         return new CourseDetail(course(course, enrollment, context), list, enrollment.getCourse(), enrollment.getScale());
     }
 
+    Official official(SchoolEnrollment enrollment) {
+        if (enrollment.getOfficial() == null) return null;
+        try {
+            return json.readValue(enrollment.getOfficial(), Official.class);
+        } catch (JacksonException e) {
+            return null;
+        }
+    }
+
+    List<News> news(SchoolCourse course) {
+        try {
+            return json.readValue(course.getNews(), NEWS);
+        } catch (JacksonException e) {
+            return List.of();
+        }
+    }
+
+    String defaultUnits() {
+        List<Unit> units = new ArrayList<>();
+        for (int i = 1; i <= DEFAULT_UNITS; i++) units.add(new Unit("Unid. " + i, null));
+        return json.writeValueAsString(units);
+    }
+
+    SchoolEnrollment findEnrollment(UUID userId, UUID id) {
+        return enrollments.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Vínculo não encontrado."));
+    }
+
     private int checkRisk(SchoolCourse course, SchoolEnrollment enrollment, Context context) {
         if (!course.getStatus().ongoing()) return 0;
         ResultView result = result(course, enrollment, context);
@@ -393,6 +428,7 @@ public class SchoolService {
         Hours hours = request.required() == null ? new Hours(null, null, null) : request.required();
         enrollment.setRequired(hours.mandatory(), hours.optional(), hours.complementary());
         enrollment.setComplementaryDone(request.complementaryDone() == null ? 0 : request.complementaryDone());
+        enrollment.setAdvisor(blank(request.advisor()));
     }
 
     private void apply(UUID userId, SchoolCourse course, CourseRequest request) {
@@ -419,7 +455,8 @@ public class SchoolService {
         return new EnrollmentResponse(e.getId(), e.getKind(), e.getCourse(), e.getInstitution(), e.getRegistration(), e.getStartPeriod(),
                 e.isActive(), e.getColor(), rules(e), new Hours(e.getRequiredMandatory(), e.getRequiredOptional(),
                 e.getRequiredComplementary()), e.getComplementaryDone(),
-                SchoolMath.index(list.stream().map(SchoolService::taken).toList()), current, list.size(), atRisk);
+                SchoolMath.index(list.stream().map(SchoolService::taken).toList()), current, list.size(), atRisk, e.getAdvisor(),
+                official(e));
     }
 
     private CourseResponse course(SchoolCourse c, SchoolEnrollment e, Context context) {
@@ -434,13 +471,14 @@ public class SchoolService {
         }
         ResultView result = result(c, e, context);
         LocalDate today = LocalDate.now(clock);
-        AssessmentResponse next = list.stream().filter(a -> a.getDueDate() != null && !a.getDueDate().isBefore(today))
+        AssessmentResponse next = list.stream().filter(a -> a.getDoneAt() == null && a.getDueDate() != null
+                        && !a.getDueDate().isBefore(today))
                 .min(Comparator.comparing(SchoolAssessment::getDueDate)).map(SchoolService::assessment).orElse(null);
         GroupRef group = c.getGroupId() == null ? null : new GroupRef(c.getGroupId(), context.groupName(c.getGroupId()));
         return new CourseResponse(c.getId(), c.getEnrollmentId(), c.getPeriod(), c.getCode(), c.getName(), c.getHours(), c.getClassCode(),
                 c.getCategory(), c.getStatus(), c.getAttendance(), c.getStatus().ongoing() ? result.average() : c.getAverage(),
                 c.getConcept(), views, c.getRecovery(), c.getAbsences(), c.getTeacher(), c.getTeacherEmail(), c.getRoom(),
-                c.getSchedule(), links(c), group, c.getNoteFolderId(), attendance(c, context), result, next);
+                c.getSchedule(), links(c), group, c.getNoteFolderId(), attendance(c, context), result, next, news(c));
     }
 
     private ResultView result(SchoolCourse c, SchoolEnrollment e, Context context) {
@@ -480,22 +518,34 @@ public class SchoolService {
         }
     }
 
+    /** Pendentes de todas as matérias em andamento: atrasadas (até 30 dias) e dos próximos 7 dias, por prazo. */
+    private List<WeekItem> week(Context context) {
+        LocalDate today = LocalDate.now(clock);
+        List<WeekItem> items = new ArrayList<>();
+        for (SchoolCourse c : context.allCourses()) {
+            SchoolEnrollment e = context.enrollmentById.get(c.getEnrollmentId());
+            if (!c.getStatus().ongoing() || e == null || !e.isActive()) continue;
+            for (SchoolAssessment a : context.assessmentsOf(c.getId())) {
+                LocalDate due = a.getDueDate();
+                if (a.getDoneAt() != null || due == null || due.isBefore(today.minusDays(OVERDUE_DAYS))
+                        || due.isAfter(today.plusDays(WEEK_DAYS))) {
+                    continue;
+                }
+                items.add(new WeekItem(a.getId(), c.getId(), c.getName(), c.getCode(), e.getColor(), a.getTitle(), a.getKind(), due,
+                        a.getDueTime(), due.isBefore(today)));
+            }
+        }
+        items.sort(Comparator.comparing(WeekItem::dueDate)
+                .thenComparing(WeekItem::dueTime, Comparator.nullsLast(Comparator.naturalOrder())));
+        return items;
+    }
+
     private List<Link> links(SchoolCourse course) {
         try {
             return json.readValue(course.getLinks(), LINKS);
         } catch (JacksonException e) {
             return List.of();
         }
-    }
-
-    private String defaultUnits() {
-        List<Unit> units = new ArrayList<>();
-        for (int i = 1; i <= DEFAULT_UNITS; i++) units.add(new Unit("Unid. " + i, null));
-        return json.writeValueAsString(units);
-    }
-
-    private SchoolEnrollment findEnrollment(UUID userId, UUID id) {
-        return enrollments.findByIdAndUserId(id, userId).orElseThrow(() -> new NotFoundException("Vínculo não encontrado."));
     }
 
     private static List<BigDecimal> effective(List<Unit> typed, List<SchoolAssessment> list) {
@@ -513,7 +563,7 @@ public class SchoolService {
 
     static AssessmentResponse assessment(SchoolAssessment a) {
         return new AssessmentResponse(a.getId(), a.getTitle(), a.getKind(), a.getDueDate(), a.getDueTime(), a.getUnit(), a.getWeight(),
-                a.getGrade(), a.getTaskId());
+                a.getGrade(), a.getTaskId(), a.getDoneAt(), a.isFromSigaa());
     }
 
     /** Compromisso com o código da matéria no nome ou com o mesmo nome (sem acento e maiúscula). */
@@ -530,8 +580,12 @@ public class SchoolService {
         return (period == null ? "-" : period) + "|" + (code != null ? code.toUpperCase(Locale.ROOT) : "n:" + normalize(name));
     }
 
-    private static String normalize(String value) {
+    static String normalize(String value) {
         return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).trim();
+    }
+
+    static String blankToNull(String value) {
+        return blank(value);
     }
 
     private static String blank(String value) {
@@ -559,6 +613,10 @@ public class SchoolService {
 
         List<SchoolCourse> coursesOf(UUID enrollmentId) {
             return byEnrollment.getOrDefault(enrollmentId, List.of());
+        }
+
+        List<SchoolCourse> allCourses() {
+            return byEnrollment.values().stream().flatMap(List::stream).toList();
         }
 
         List<SchoolAssessment> assessmentsOf(UUID courseId) {

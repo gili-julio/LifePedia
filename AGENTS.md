@@ -67,7 +67,7 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   vindo do cliente. Documento e resposta nunca vão para log nem disco; só a lista lida fica no rascunho do dono (na Escola,
   nem isso: o lido volta para a prévia e só grava o que a pessoa importar).
 - **Escola** (`school/`): tudo só do dono (404); compromisso validado como dele (`CommitmentLinks.personal`) e grupo como
-  membro (`GroupAccess.requireMember`). No grupo nunca vão notas. PDF do SIGAA e texto das notas só no navegador.
+  membro (`GroupAccess.requireMember`). No grupo nunca vão notas. PDF do SIGAA, texto das notas e da tela inicial só no navegador.
 - **Token**: nunca guardar em `localStorage`/`sessionStorage` nem expor ao JavaScript. No navegador a sessão é o
   cookie HttpOnly `lifepedia_session`. O JWT só leva o id do usuário (`sub`) — nada de dados pessoais.
 - **CSRF**: toda requisição que altera dados sem `Authorization` precisa de `X-Requested-With` (o `lib/api.ts` já envia).
@@ -176,6 +176,8 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
     ícones em `kinds.ts`); `search_norm` (V41) ↔ `SearchText.normalize` ↔ `lib/search-text.ts` (`normalizeText`)
   - Entregas (passos à mão): `DeliveryCarrier` (código do 17TRACK) ↔ `CARRIERS` em `features/deliveries/labels.ts`;
     `DeliveryTimeline.MANUAL` ↔ `MANUAL_STEPS`; `DeliveryTimeline.Event` ↔ `TimelineEvent`
+  - Escola (tela inicial do SIGAA): `HomeImportRequest`/`HomeImportResult`, `Official`, `News`, `WeekItem` ↔ `features/school/types.ts`
+    (`HomeImportInput`/`HomeImportResult`); código de horário (`SLOT_STARTS` da UFRN) em `import/sigaa-home.ts`
   - Escola: `SchoolEnrollment.Kind/Scale`, `SchoolCourse.Category/Status` (e `passed`/`graded`/`ongoing`), `SchoolAssessment.Kind`,
     `SchoolDtos.LinkKind` e DTOs de `SchoolDtos` ↔ `features/school/types.ts` (+ textos em `labels.ts`, `isOngoing`/`isPassed`);
     `reason`/`value` da notificação `SCHOOL_RISK` ↔ `schoolText` em `notification-content.tsx`; formato do prompt da IA
@@ -495,7 +497,13 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   /courses/{id}/assessments[/{id}]` (com data e `createTask`: tarefa pessoal pela `TaskLinks.createPersonal`, com
   lembrete; editar reagenda pela `reschedulePersonal`; excluir mantém a tarefa) e `POST /import/ai` (multipart `files`, até
   3, 15 MB somados, PDF/PNG/JPG/WebP pelo conteúdo; devolve o lido, nada é gravado; 5 por pessoa por dia + `AI_DAILY_LIMIT`;
-  uso em `ai_usage` como `SCHOOL`). **Toda conta é da API** (`SchoolMath`, puro): nota da unidade pelas avaliações com nota
+  uso em `ai_usage` como `SCHOOL`), `POST /enrollments/{id}/sigaa-home` (`{period, enrollment?, official?, classes, activities,
+  news, reminderMinutes, dryRun}` → `{classes, activities, newsAdded, coursesCreated, activitiesCreated, activitiesUpdated,
+  commitmentsCreated}`; casa pelo nome com as matérias do semestre e depois as em andamento; atividade de mesmo título na
+  matéria só atualiza prazo e tipo; turma sem matéria cria a matéria; compromisso pela `CommitmentLinks.create` com o limite
+  de faltas pela frequência mínima) e `PUT /courses/{id}/assessments/{id}/done {done}` (entregue conclui a tarefa ligada).
+  `GET` traz também `week` (pendentes atrasadas até 30 dias e dos próximos 7, por prazo); vínculo com `advisor` e `official`
+  (índices e carga pendente do SIGAA); matéria com `news`. **Toda conta é da API** (`SchoolMath`, puro): nota da unidade pelas avaliações com nota
   (peso), parcial, média com reposição, situação pela regra do vínculo, índice ponderado pela carga horária e progresso.
   Frequência só pela fachada `attendance/CommitmentLinks` (contagem igual à da tela da Frequência). Grupo: matéria com
   `groupId` aparece para os membros só com links, professor, sala e próximas avaliações (nunca notas); quem sai do grupo

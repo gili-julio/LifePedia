@@ -190,6 +190,97 @@ class SchoolIntegrationTest extends ApiTestSupport {
         assertThat(upload(alice, "%PDF-1.7".getBytes(StandardCharsets.UTF_8))).hasStatus(503);
     }
 
+    @Test
+    void importsTheSigaaHomeScreen() {
+        String alice = registerAndGetBearer();
+        String bob = registerAndGetBearer();
+        LocalDate today = LocalDate.now(ZONE);
+        String enrollment = JsonPath.read(post(alice, "/api/school/enrollments", ENROLLMENT), "$.id");
+        send("POST", alice, "/api/school/enrollments/" + enrollment + "/import", """
+                {"courses":[{"period":"2026.2","code":"DIM0517","name":"GERÊNCIA DE CONFIGURAÇÃO E MUDANÇAS","hours":60,
+                  "category":"MANDATORY","status":"MATR"}]}""");
+        String home = """
+                {"period":"2026.2","dryRun":%s,"reminderMinutes":60,
+                 "enrollment":{"course":"Engenharia de Software (CCET)","startPeriod":"2026.2","advisor":"Fulano de Tal"},
+                 "official":{"indices":{"IRA":7.5,"MC":7.1},"pendingMandatory":710,"pendingOptional":480,"pendingComplementary":190,
+                   "totalRequired":3600,"percent":62},
+                 "classes":[
+                   {"name":"Gerência de Configuração e Mudanças","room":"Sala 305","schedule":"Seg e qua, 13:00 às 14:40",
+                    "meeting":{"weekdays":[1,3],"time":"13:00","durationMinutes":100,"startDate":"%s","endDate":"%s"},
+                    "createCommitment":true},
+                   {"name":"PROCESSOS DE SOFTWARE","room":"Sala 102","schedule":"Seg e qua, 10:50 às 12:30","createCommitment":false}],
+                 "activities":[
+                   {"courseName":"GERÊNCIA DE CONFIGURAÇÃO E MUDANÇAS","kind":"ASSIGNMENT","title":"Projeto - Tarefa 1",
+                    "dueDate":"%s","dueTime":"23:59","createTask":true},
+                   {"courseName":"PROCESSOS DE SOFTWARE","kind":"EXAM","title":"Prova de reposição","dueDate":"%s","createTask":false},
+                   {"courseName":"MATÉRIA QUE NÃO EXISTE","kind":"ASSIGNMENT","title":"X","dueDate":"%s"}],
+                 "news":[{"courseName":"GERÊNCIA DE CONFIGURAÇÃO E MUDANÇAS","date":"%s","text":"Novo Tópico de Aula: Git"}]}""";
+        String args0 = today.minusDays(10).toString();
+        String args1 = today.plusDays(30).toString();
+
+        String preview = body(send("POST", alice, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("true", args0, args1, today.plusDays(2), today.plusDays(5), today, today)));
+        assertThat(JsonPath.<List<Boolean>>read(preview, "$.activities[*].matched")).containsExactly(true, true, false);
+        assertThat(JsonPath.<Integer>read(preview, "$.coursesCreated")).isEqualTo(1);
+        assertThat(JsonPath.<Integer>read(preview, "$.activitiesCreated")).isEqualTo(2);
+        assertThat(JsonPath.<Integer>read(preview, "$.newsAdded")).isEqualTo(1);
+        assertThat(JsonPath.<List<Object>>read(preview, "$.classes[1].courseId")).isNull();
+        assertThat(JsonPath.<List<Object>>read(body(send("GET", alice, "/api/school/enrollments/" + enrollment, null)), "$.courses"))
+                .hasSize(1);
+
+        String done = body(send("POST", alice, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("false", args0, args1, today.plusDays(2), today.plusDays(5), today, today)));
+        assertThat(JsonPath.<Integer>read(done, "$.commitmentsCreated")).isEqualTo(1);
+        assertThat(JsonPath.<List<Boolean>>read(done, "$.activities[*].taskCreated")).containsExactly(true, false, false);
+
+        String detail = body(send("GET", alice, "/api/school/enrollments/" + enrollment, null));
+        assertThat(JsonPath.<String>read(detail, "$.enrollment.advisor")).isEqualTo("Fulano de Tal");
+        assertThat(JsonPath.<Double>read(detail, "$.enrollment.official.indices.IRA")).isEqualTo(7.5);
+        assertThat(JsonPath.<Integer>read(detail, "$.enrollment.official.percent")).isEqualTo(62);
+        assertThat(JsonPath.<List<String>>read(detail, "$.courses[*].name"))
+                .containsExactlyInAnyOrder("GERÊNCIA DE CONFIGURAÇÃO E MUDANÇAS", "PROCESSOS DE SOFTWARE");
+        String course = JsonPath.<List<String>>read(detail, "$.courses[?(@.code == 'DIM0517')].id").getFirst();
+        String courseDetail = body(send("GET", alice, "/api/school/courses/" + course, null));
+        assertThat(JsonPath.<String>read(courseDetail, "$.course.room")).isEqualTo("Sala 305");
+        assertThat(JsonPath.<String>read(courseDetail, "$.course.attendance.name"))
+                .isEqualTo("DIM0517 - GERÊNCIA DE CONFIGURAÇÃO E MUDANÇAS");
+        assertThat(JsonPath.<Integer>read(body(send("GET", alice, "/api/attendance", null)), "$[0].maxAbsences")).isGreaterThan(0);
+        assertThat(JsonPath.<List<String>>read(courseDetail, "$.course.news[*].text")).containsExactly("Novo Tópico de Aula: Git");
+        assertThat(JsonPath.<Boolean>read(courseDetail, "$.assessments[0].fromSigaa")).isTrue();
+        String assessment = JsonPath.read(courseDetail, "$.assessments[0].id");
+        assertThat(jdbc.sql("select reminder_minutes from tasks where user_id = :u").param("u", UUID.fromString(userId(alice)))
+                .query(Integer.class).list()).containsExactly(60);
+
+        // De novo com outro prazo: atualiza a mesma, sem duplicar nem repetir a novidade.
+        String again = body(send("POST", alice, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("false", args0, args1, today.plusDays(3), today.plusDays(5), today, today)));
+        assertThat(JsonPath.<Integer>read(again, "$.activitiesUpdated")).isEqualTo(2);
+        assertThat(JsonPath.<Integer>read(again, "$.activitiesCreated")).isZero();
+        assertThat(JsonPath.<Integer>read(again, "$.newsAdded")).isZero();
+        assertThat(JsonPath.<Integer>read(again, "$.commitmentsCreated")).isZero();
+        assertThat(JsonPath.<List<String>>read(body(send("GET", alice, "/api/school/courses/" + course, null)), "$.assessments[*].dueDate"))
+                .containsExactly(today.plusDays(3).toString());
+
+        // Painel da semana e entregue.
+        assertThat(JsonPath.<List<String>>read(body(send("GET", alice, "/api/school", null)), "$.week[*].title"))
+                .containsExactly("Projeto - Tarefa 1", "Prova de reposição");
+        String delivered = body(send("PUT", alice, "/api/school/courses/" + course + "/assessments/" + assessment + "/done",
+                "{\"done\":true}"));
+        assertThat(JsonPath.<String>read(delivered, "$.assessments[0].doneAt")).isNotNull();
+        assertThat(jdbc.sql("select completed_at is not null from tasks where user_id = :u").param("u", UUID.fromString(userId(alice)))
+                .query(Boolean.class).single()).isTrue();
+        assertThat(JsonPath.<List<String>>read(body(send("GET", alice, "/api/school", null)), "$.week[*].title"))
+                .containsExactly("Prova de reposição");
+
+        assertThat(send("POST", alice, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("true", args0, args1, today, today, today, today).replace("\"2026.2\",\"dryRun\"", "\"2026\",\"dryRun\"")))
+                .hasStatus(400);
+        assertThat(send("POST", bob, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("true", args0, args1, today, today, today, today))).hasStatus(404);
+        assertThat(send("PUT", bob, "/api/school/courses/" + course + "/assessments/" + assessment + "/done", "{\"done\":true}"))
+                .hasStatus(404);
+    }
+
     private MvcTestResult upload(String bearer, byte[] bytes) {
         return mvc.perform(MockMvcRequestBuilders.multipart(HttpMethod.POST, "/api/school/import/ai")
                 .file(new MockMultipartFile("files", "historico.pdf", "application/pdf", bytes))

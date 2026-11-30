@@ -34,6 +34,19 @@ export type Change = {
 /** Mudanças do sistema, da mais nova para a mais antiga. Toda entrega visível para o usuário ganha uma entrada aqui. */
 export const CHANGES: Change[] = [
   {
+    id: 'escola-tela-inicial',
+    date: '2026-11-26',
+    title: 'Escola: cole a tela inicial do SIGAA e traga as atividades, horários e índices',
+    modules: ['Escola', 'Frequência', 'Tarefas', 'Agenda', 'Privacidade'],
+    details: [
+      'Copie a tela inicial do SIGAA e cole na Escola: as atividades viram trabalhos e provas na matéria certa, e você escolhe quais viram tarefa e com quanto tempo de lembrete.',
+      'Sala e horário de cada turma entram na matéria, com o horário traduzido (ex.: segunda e quarta, 14:55 às 16:35), e você escolhe quais viram compromisso na Frequência e aparecem na Agenda.',
+      'Índices do SIGAA (IRA, MC...), o quanto já foi integralizado, semestre de entrada, orientador e as novidades das turmas também são aproveitados.',
+      'Colar de novo atualiza os prazos sem duplicar nada.',
+      'Novo quadro Para entregar no topo da Escola, com as atrasadas e as dos próximos 7 dias, e um toque para marcar como entregue (a tarefa conclui junto).',
+    ],
+  },
+  {
     id: 'escola',
     date: '2026-11-23',
     title: 'Escola: matérias, notas, faltas e provas do curso num lugar só',

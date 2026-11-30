@@ -9,6 +9,8 @@ import type {
   EnrollmentInput,
   GradesInput,
   HistoryRead,
+  HomeImportInput,
+  HomeImportResult,
   ImportCourse,
   ImportResult,
   Hours,
@@ -115,6 +117,25 @@ export function useSaveAssessment() {
   return useSchoolMutation(({ courseId, id, ...body }: AssessmentInput & { courseId: string; id?: string }) =>
     api<CourseDetail>(id ? `${BASE}/courses/${courseId}/assessments/${id}` : `${BASE}/courses/${courseId}/assessments`,
       { method: id ? 'PUT' : 'POST', body }))
+}
+
+/** Prévia da tela inicial do SIGAA: só diz o que casaria (nada é gravado). */
+export function usePreviewHome() {
+  return useMutation({
+    mutationFn: ({ enrollmentId, ...body }: HomeImportInput & { enrollmentId: string }) =>
+      api<HomeImportResult>(`${BASE}/enrollments/${enrollmentId}/sigaa-home`, { method: 'POST', body: { ...body, dryRun: true } }),
+  })
+}
+
+export function useImportHome() {
+  return useSchoolMutation(({ enrollmentId, ...body }: HomeImportInput & { enrollmentId: string }) =>
+    api<HomeImportResult>(`${BASE}/enrollments/${enrollmentId}/sigaa-home`, { method: 'POST', body: { ...body, dryRun: false } }))
+}
+
+/** Entregue (conclui a tarefa ligada) ou de volta para pendente. */
+export function useAssessmentDone() {
+  return useSchoolMutation(({ courseId, id, done }: { courseId: string; id: string; done: boolean }) =>
+    api<CourseDetail>(`${BASE}/courses/${courseId}/assessments/${id}/done`, { method: 'PUT', body: { done } }))
 }
 
 export function useDeleteAssessment() {

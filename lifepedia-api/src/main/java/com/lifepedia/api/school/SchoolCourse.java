@@ -107,6 +107,10 @@ public class SchoolCourse extends BaseEntity {
     @Column(name = "group_id")
     private UUID groupId;
 
+    /** Novidades da turma lidas do SIGAA (JSON, mais nova primeiro). */
+    @Column(nullable = false, length = 8000)
+    private String news;
+
     /** Avisos de risco já mandados ("GRADE", "ABSENCES"), separados por vírgula. */
     @Column(name = "risk_warned", length = 20)
     private String riskWarned;
@@ -119,6 +123,7 @@ public class SchoolCourse extends BaseEntity {
         this.enrollmentId = enrollmentId;
         this.units = "[]";
         this.links = "[]";
+        this.news = "[]";
     }
 
     public void setBasics(String period, String code, String name, Integer hours, String classCode, Category category, Status status) {
@@ -149,6 +154,18 @@ public class SchoolCourse extends BaseEntity {
         this.units = units;
         this.recovery = recovery;
         this.absences = absences;
+    }
+
+    public void setNews(String news) {
+        this.news = news;
+    }
+
+    public void setRoom(String room) {
+        this.room = room;
+    }
+
+    public void setSchedule(String schedule) {
+        this.schedule = schedule;
     }
 
     public void setStatus(Status status) {
@@ -269,6 +286,10 @@ public class SchoolCourse extends BaseEntity {
 
     public UUID getGroupId() {
         return groupId;
+    }
+
+    public String getNews() {
+        return news;
     }
 
     public String getRiskWarned() {
