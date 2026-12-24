@@ -3,9 +3,14 @@
 Front web do [LifePedia](../README.md). React 19 · TypeScript · Vite · Tailwind CSS v4 · shadcn/ui ·
 React Router · TanStack Query · React Hook Form + Zod · Recharts · dnd-kit (arrastar para ordenar).
 
-**Visual**: shadcn no estilo `radix-maia` (cantos arredondados, botões em pílula), fonte Manrope, tema claro e
-escuro. Cores com significado fixo: **verde = ganho**, **vermelho = perda**, **azul = totais e indicadores**; totais
-em cards tingidos dessas cores. Todo valor leva sinal `+`/`−` e seta, para não depender só da cor.
+**Visual** (tema "Sóbrio Elétrico"): shadcn no estilo `radix-maia` (cantos arredondados, botões em pílula), fonte
+Manrope, tema escuro (preto com roxo) e claro (branco com roxo); logo = raio no quadrado roxo. **Roxo só para marca,
+botão principal, foco e item ativo** (fundo roxo suave + bolinha no menu). Status com significado fixo: **verde =
+ganho/feito**, **vermelho = perda/erro**, **âmbar = atenção**, **azul = totais e indicadores**. Cada módulo e categoria
+usa uma das 6 cores da **paleta categórica** (azul, laranja, rosa, turquesa, amarelo e cinza para "Outros"), sempre junto
+de nome ou ícone: Finanças turquesa, Tarefas azul, Notas amarelo, Escola laranja, Concursos rosa (mapa completo e tokens
+no [`AGENTS.md`](AGENTS.md), seção **Tema e cores**). Cards de totais são neutros, com o chip do ícone colorido e o valor em
+verde/vermelho só quando é ganho ou perda. Todo valor leva sinal `+`/`−` e seta, para não depender só da cor.
 
 ## Rodando
 
@@ -28,7 +33,8 @@ Atrás do proxy do Coolify, pega o IP real do cliente (`real_ip`, só de rede pr
 O site instala como app no celular e no desktop (Chrome, Edge, Android; no iPhone/iPad pelo Safari):
 
 - `public/manifest.webmanifest`: nome, cores, ícones (`icon-192/512.png`, `icon-maskable-512.png`,
-  `apple-touch-icon.png`, gerados do `favicon.svg`) e **atalhos** do ícone: *Nova tarefa* (`/tarefas?nova=1`),
+  `apple-touch-icon.png` e `badge-96.png` monocromático, todos gerados do raio do `favicon.svg` com o `sharp` que já vem
+  nas dependências) e **atalhos** do ícone: *Nova tarefa* (`/tarefas?nova=1`),
   *Novo lançamento* (`/financeiro?novo=1`) e *Agenda*.
 - `public/sw.js`: service worker registrado só no build (`lib/pwa.ts` → `setupPwa`). Guarda **apenas** a página
   `offline.html` ("Sem conexão", volta sozinha quando a internet volta). Nada da API nem das telas fica em cache.
@@ -71,7 +77,7 @@ O site instala como app no celular e no desktop (Chrome, Edge, Android; no iPhon
 | `/grupos` | Meus grupos (alfinete fixa na sidebar, até 3) e **Solicitações (n)** (convites recebidos: aceitar/recusar); criar grupo com imagem |
 | `/amigos` | **Meus amigos** (abre o perfil), **Pedidos (n)** (recebidos: aceitar/recusar; enviados: cancelar) e **Conquistas** (as minhas, com nível, data em que foi conquistado e barra até a próxima meta) (`?aba=pedidos\|conquistas`); *Adicionar amigo* busca por nome/@username |
 | `/amigos/:id` | Perfil do amigo: foto, desde quando são amigos e as conquistas dele (sem as "só você vê"); *Desfazer amizade* no ⋮ |
-| `/agenda` | **Agenda**: grade de horários por dia ou semana (`?vista=dia\|semana&dia=`; no celular abre em dia). Blocos no intervalo da duração (sem duração, 30 min), lado a lado quando se cruzam ("+N" na semana), cores por lista/grupo/prioridade, linha do "agora", "+N sem horário" no topo de cada dia (leva para *Tarefas*), arrastar muda dia/horário (repetida: só esta ou todas), clicar no vazio cria, horário visível nos ajustes, filtro pessoais/grupos. Na pessoal, **indicadores da semana** no fim (botão *Indicadores* no topo rola até eles): horas ocupadas (semana, seg-sex, fim de semana), sono da semana, livres e barra por dia, descontando o **sono por dia** (editável, salvo na conta; dia alterado e não salvo fica em laranja com aviso e *Descartar*). Os indicadores somam os compromissos da *Frequência*. Compromissos aparecem como bloco tracejado (tocar marca presença, falta ou sem aula); com tarefa ligada no dia, só o bloco da tarefa com o selo do compromisso. Eventos do **Google Agenda** (contas ligadas em *Integrações*) aparecem listrados na cor da conta, só leitura (tocar mostra horário, local, *Entrar na chamada* e *Abrir no Google Agenda*) |
+| `/agenda` | **Agenda**: grade de horários por dia ou semana (`?vista=dia\|semana&dia=`; no celular abre em dia). Blocos no intervalo da duração (sem duração, 30 min), lado a lado quando se cruzam ("+N" na semana), cores por lista/grupo/prioridade, linha do "agora", "+N sem horário" no topo de cada dia (leva para *Tarefas*), arrastar muda dia/horário (repetida: só esta ou todas), clicar no vazio cria, horário visível nos ajustes, filtro pessoais/grupos. Na pessoal, **indicadores da semana** no fim (botão *Indicadores* no topo rola até eles): horas ocupadas (semana, seg-sex, fim de semana), sono da semana, livres e barra por dia, descontando o **sono por dia** (editável, salvo na conta; dia alterado e não salvo fica em âmbar (atenção) com aviso e *Descartar*). Os indicadores somam os compromissos da *Frequência*. Compromissos aparecem como bloco tracejado (tocar marca presença, falta ou sem aula); com tarefa ligada no dia, só o bloco da tarefa com o selo do compromisso. Eventos do **Google Agenda** (contas ligadas em *Integrações*) aparecem listrados na cor da conta, só leitura (tocar mostra horário, local, *Entrar na chamada* e *Abrir no Google Agenda*) |
 | `/frequencia` | **Frequência**: compromissos (ex.: matérias) em cartões com dias/horário, período, barra de faltas (azul, laranja perto do limite, vermelha ao passar, sempre com texto), presenças/pendentes e tarefa ligada; *Marcar pendentes* abre os dias com Presente / Falta / Sem aula; ⋮ edita ou exclui. **Importar do SIGAA**: cola o texto da página de frequência (passo a passo no "i"), confere o que foi lido (nome, dias, horário, período, limite, marcações, opções de *Sem aula* pelas notícias e feriados) e cria, ou atualiza só as marcações de uma matéria que já existe |
 | `/financiamentos` | **Financiamentos**: em andamento (pessoais e dos grupos) em cartões com % quitado, saldo e próxima parcela; **simulações salvas** (abrir refaz com as taxas do dia); *Simular* e *Cadastrar financiamento* (dados do contrato; sem a taxa, botões com as médias dos bancos) |
 | `/financiamentos/simular` | **Simulador** (`?grupo=` salva no grupo; `?preco=&nome=` vindo do planejamento): tipo do bem, novo/usado, preço, entrada, FGTS (imóvel), mês da entrada, prazo, renda e, em *Avançado*, a taxa de uma proposta. Resultado da API: cenários (taxa boa/média/alta e a sua), SAC x Price com CET, cabe na renda, prazos lado a lado, gastos padrão editáveis, bancos do mais barato ao mais caro, gráfico juros x amortização e tabela de parcelas (CSV). *Salvar simulação* e *Cadastrar como financiamento* (pré-preenchido) |
@@ -192,11 +198,11 @@ src/
 │   ├── ActionSheet.tsx       folha de opções mobile (vaul/drawer)
 │   ├── DialogLayout.tsx      dialog com altura máxima: cabeçalho/rodapé fixos, miolo rola
 │   ├── ThemeColor.tsx        cor da barra do sistema igual ao tema do app
-│   ├── StatCard.tsx          total/indicador em card tingido (ganho verde, perda vermelha, dados azul)
+│   ├── StatCard.tsx          total/indicador em card neutro: chip do ícone colorido (status ou `accent` do módulo), valor verde/vermelho em ganho/perda
 │   ├── ScrollTabsList.tsx    abas que rolam na faixa no celular, com a ativa sempre à vista
 │   ├── DatePicker.tsx        campo de data do sistema (calendário pt-BR)
 │   ├── MonthField.tsx        campo de mês do sistema (grade de meses, opcionalmente limpável)
-│   ├── ColorPicker.tsx       paleta (lib/colors) + cor livre
+│   ├── ColorPicker.tsx       as 6 cores da paleta (lib/colors, com nome) + cor livre
 │   ├── ConfirmDelete.tsx     confirmação de exclusão (com botão próprio ou controlada)
 │   ├── ListSearch.tsx        campo de busca das listas (pausa na digitação, Esc limpa) + NoMatches; use-list-search (`?busca=`)
 │   ├── Highlight.tsx         destaca as palavras da busca (sem acento)
@@ -320,6 +326,6 @@ src/
 │       ├── group/                    financeiro dentro dos grupos: visão geral, abas de itens, BringItemsDialog, GroupShareSection
 │       └── pages/                    Dashboard, Fixos, Lançamentos, Importar, Categorias
 ├── hooks/use-mobile.ts       gerado pelo shadcn (sidebar); celular = abaixo de 1024px
-├── lib/                      pwa (service worker, instalar, cor da barra), api (fetch com cookie + X-Requested-With), format (moeda/mês/data, formatInstantDate no fuso local), hide-values (ocultar valores: `useMoney`, preferência no aparelho), search-text (sem acento, erro de digitação, trechos), colors (paleta), utils (cn), skipAutoFocusOnTouch
+├── lib/                      pwa (service worker, instalar, cor da barra), api (fetch com cookie + X-Requested-With), format (moeda/mês/data, formatInstantDate no fuso local), hide-values (ocultar valores: `useMoney`, preferência no aparelho), search-text (sem acento, erro de digitação, trechos), colors (paleta do seletor e `colorChipStyle` para etiqueta com cor do usuário), tones (classes da paleta categórica por cor), utils (cn), skipAutoFocusOnTouch
 └── index.css                 tema shadcn (maia) + Manrope + cores de significado (--income/--expense/--data)
 ```

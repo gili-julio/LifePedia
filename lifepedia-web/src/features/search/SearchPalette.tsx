@@ -171,7 +171,7 @@ export function SearchPalette({ open, onOpenChange, initialText, groupId }: Prop
                   ))}
                   {section.key !== 'actions' && section.key !== 'recent' && section.key !== 'queries' && search.data?.groups
                     .find((g) => g.kind === section.key)?.more && !filters.kinds && (
-                    <button type="button" className="ml-3 text-xs font-medium text-primary hover:underline"
+                    <button type="button" className="ml-3 text-xs font-medium text-brand-text hover:underline"
                       onClick={() => changeFilters({ ...filters, kinds: [section.key as SearchHit['kind']] })}>
                       Ver mais em {KINDS[section.key as SearchHit['kind']].label.toLowerCase()}
                     </button>
@@ -243,7 +243,7 @@ function TotalsLine({ totals, to, onGo }: { totals: SearchTotals; to: string; on
       <span className="font-medium">{totals.count} {totals.count === 1 ? 'lançamento' : 'lançamentos'}</span>
       {totals.expense > 0 && <Money value={totals.expense} type="EXPENSE" />}
       {totals.income > 0 && <Money value={totals.income} type="INCOME" />}
-      <Link to={to} onClick={(e) => { e.preventDefault(); onGo(to) }} className="ml-auto font-medium text-primary hover:underline">
+      <Link to={to} onClick={(e) => { e.preventDefault(); onGo(to) }} className="ml-auto font-medium text-brand-text hover:underline">
         Ver todos e editar em lote
       </Link>
     </div>

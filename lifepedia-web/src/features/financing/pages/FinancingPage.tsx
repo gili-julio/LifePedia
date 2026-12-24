@@ -82,7 +82,7 @@ function FinancingView({ financing: f }: { financing: Financing }) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Saldo devedor" tone="data" icon={CircleDollarSignIcon}
+        <StatCard label="Saldo devedor" tone="data" accent="teal" icon={CircleDollarSignIcon}
           hint={`de ${formatCurrency(f.financed)} financiados`}>
           {formatCurrency(p.balance)}
         </StatCard>
@@ -90,13 +90,13 @@ function FinancingView({ financing: f }: { financing: Financing }) {
           hint={p.next ? `${p.next.number}ª, vence ${formatDate(p.next.date)}${me && f.groupId ? ` · sua parte ${formatCurrency(me.nextAmount)}` : ''}` : 'Tudo pago'}>
           {p.next ? formatCurrency(p.next.amount) : '-'}
         </StatCard>
-        <StatCard label="Quitado" tone="data" icon={PercentIcon} hint={`${p.paid} de ${p.totalMonths} parcelas pagas`}>
+        <StatCard label="Quitado" tone="data" accent="teal" icon={PercentIcon} hint={`${p.paid} de ${p.totalMonths} parcelas pagas`}>
           <span className="block">{formatRate(p.percent, 1)}</span>
-          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-data/15" role="presentation">
-            <span className="block h-full rounded-full bg-data" style={{ width: `${p.percent}%` }} />
+          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-track" role="presentation">
+            <span className="block h-full rounded-full bg-cat-teal" style={{ width: `${p.percent}%` }} />
           </span>
         </StatCard>
-        <StatCard label="Termina em" tone="data" icon={CalendarClockIcon}
+        <StatCard label="Termina em" tone="data" accent="teal" icon={CalendarClockIcon}
           hint={p.remaining ? `faltam ${formatMonths(p.remaining)}` : undefined}>
           {p.lastMonth ? formatMonth(p.lastMonth, 'short') : '-'}
         </StatCard>

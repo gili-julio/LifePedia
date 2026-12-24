@@ -55,15 +55,15 @@ export function SummaryTab({ detail }: { detail: VehicleDetail }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Gasto total" tone="expense" icon={ReceiptIcon}>{stats ? formatCurrency(stats.total) : undefined}</StatCard>
-        <StatCard label="Custo por km" tone="data" icon={RouteIcon}
+        <StatCard label="Custo por km" tone="data" accent="yellow" icon={RouteIcon}
           hint={stats?.kmDriven ? `${formatKm(stats.kmDriven)} rodados` : 'Precisa de leituras de km'}>
           {stats ? stats.costPerKm != null ? formatCurrency(stats.costPerKm) : '-' : undefined}
         </StatCard>
-        <StatCard label="Consumo médio" tone="data" icon={GaugeIcon}
+        <StatCard label="Consumo médio" tone="data" accent="yellow" icon={GaugeIcon}
           hint={stats?.lastKmPerLiter != null ? `Último: ${formatNumber(stats.lastKmPerLiter)} km/l` : 'Dois tanques cheios com km'}>
           {stats ? stats.avgKmPerLiter != null ? `${formatNumber(stats.avgKmPerLiter)} km/l` : '-' : undefined}
         </StatCard>
-        <StatCard label="Litro em média" tone="data" icon={FuelIcon}
+        <StatCard label="Litro em média" tone="data" accent="yellow" icon={FuelIcon}
           hint={stats?.liters != null ? `${formatNumber(stats.liters)} L abastecidos` : undefined}>
           {stats ? stats.avgFuelPrice != null ? formatCurrency(stats.avgFuelPrice) : '-' : undefined}
         </StatCard>

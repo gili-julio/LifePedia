@@ -10,9 +10,9 @@ export function UsageBar({ usage, label = 'Seu espaço' }: { usage: Usage; label
         <span>{label}</span>
         <span className="tabular-nums text-muted-foreground">{formatBytes(usage.usedBytes)} de {formatBytes(usage.quotaBytes)}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={usage.quotaBytes}
+      <div className="h-2 overflow-hidden rounded-full bg-track" role="meter" aria-valuemin={0} aria-valuemax={usage.quotaBytes}
         aria-valuenow={usage.usedBytes} aria-label={label}>
-        <div className={used >= 90 ? 'h-full bg-destructive' : 'h-full bg-data'} style={{ width: `${used}%` }} />
+        <div className={used >= 90 ? 'h-full bg-destructive' : 'h-full bg-cat-yellow'} style={{ width: `${used}%` }} />
       </div>
     </div>
   )

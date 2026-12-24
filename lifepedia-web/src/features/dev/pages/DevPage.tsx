@@ -165,7 +165,7 @@ function ReportsNotice({ missing, total }: { missing: ReportStatus[]; total: num
   if (missing.length === 0) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <CheckCircle2Icon className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+        <CheckCircle2Icon className="size-4 text-income" aria-hidden />
         {total > 1 ? 'Dia anotado em todos os projetos.' : 'Dia anotado.'}
       </p>
     )
@@ -201,7 +201,7 @@ function ProjectCard({ project, written }: { project: DevProject; written: boole
           <CardTitle className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate">{project.name}</span>
             {written && (
-              <span className="flex items-center gap-1 text-xs font-normal text-emerald-600 dark:text-emerald-400">
+              <span className="flex items-center gap-1 text-xs font-normal text-income">
                 <CheckCircle2Icon className="size-3.5" aria-hidden />Anotado hoje
               </span>
             )}

@@ -14,7 +14,7 @@ export function StageBar({ delivery, compact = false }: { delivery: Delivery; co
     <div className={cn('relative', !compact && 'pb-9')} style={style}>
       <span aria-hidden className="absolute inset-x-[calc(var(--dot)/2)] top-[calc(var(--dot)/2-1px)] h-0.5 rounded-full bg-border" />
       <span aria-hidden className={cn('absolute left-[calc(var(--dot)/2)] top-[calc(var(--dot)/2-1px)] h-0.5 rounded-full',
-        done ? 'bg-income' : 'bg-data')} style={{ width: `calc((100% - var(--dot)) * ${fraction})` }} />
+        done ? 'bg-income' : 'bg-cat-yellow')} style={{ width: `calc((100% - var(--dot)) * ${fraction})` }} />
       <ol className="relative flex justify-between" aria-label={`Andamento: ${STATUS_LABEL[delivery.status]}`}>
         {STAGES.map((stage, i) => {
           const reached = i <= current
@@ -25,7 +25,7 @@ export function StageBar({ delivery, compact = false }: { delivery: Delivery; co
             <li key={stage.label} aria-current={active ? 'step' : undefined} className="relative flex w-[var(--dot)] flex-col items-center">
               <span className={cn('flex size-[var(--dot)] items-center justify-center rounded-full border-2 bg-card',
                 problem ? 'border-destructive text-destructive'
-                  : reached ? (done ? 'border-income bg-income text-white' : active ? 'border-data bg-data text-white' : 'border-data text-data')
+                  : reached ? (done ? 'border-income bg-income text-background' : active ? 'border-cat-yellow bg-cat-yellow text-black' : 'border-cat-yellow text-cat-yellow-icon')
                   : 'border-border text-muted-foreground')}>
                 <Icon className={compact ? 'size-3' : 'size-4'} aria-hidden />
               </span>

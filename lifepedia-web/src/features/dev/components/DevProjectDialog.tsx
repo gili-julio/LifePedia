@@ -43,7 +43,7 @@ function DevProjectForm({ onOpenChange, project, onSaved }: Props) {
   const integrations = useIntegrations()
   const googleAccounts = (integrations.data?.accounts ?? []).filter((a) => a.provider === 'GOOGLE')
   const [name, setName] = useState(project?.name ?? '')
-  const [color, setColor] = useState(project?.color ?? '#4a3aa7')
+  const [color, setColor] = useState(project?.color ?? '#3b82f6')
   const [description, setDescription] = useState(project?.description ?? '')
   const [links, setLinks] = useState<DevLink[]>(project?.links ?? [])
   const [calendar, setCalendar] = useState(project?.calendarAccountId ?? NONE)

@@ -81,7 +81,7 @@ function RulesForm({ repo, onDone }: { repo: DevRepo; onDone: () => void }) {
       <DialogBody>
         <form id="rules-form" onSubmit={submit} className="space-y-5">
           {!repo.canWrite && (
-            <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+            <p className="rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning-text">
               O token desta conta é só de leitura: as raias e o fechamento de issues não vão funcionar. Troque por um token com
               permissão {repo.provider === 'GITHUB' ? 'de escrita em Issues' : 'api'} em Integrações.
             </p>

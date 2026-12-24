@@ -38,6 +38,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { AppModule } from '@/features/auth/types'
+import type { Tone } from '@/lib/tones'
 
 export type NavLink = {
   /** Caminho, podendo ter `?aba=` (ativo só com essa aba). */
@@ -46,6 +47,8 @@ export type NavLink = {
   /** Ativo só no caminho exato. */
   end?: boolean
   icon?: LucideIcon
+  /** Cor do módulo no ícone (paleta categórica); no subitem, só quando difere do item (ex.: Concursos). */
+  tone?: Tone
   /** Atalho de grupo (subitem vindo da API): foto no lugar do ícone e opção de fixar. */
   /** `unread` = mensagens do chat não lidas (bolinha na foto) */
   group?: { id: string; name: string; imageUrl: string | null; pinned: boolean; unread: number }
@@ -79,6 +82,7 @@ export const NAV_SECTIONS: NavSection[] = [
         to: '/financeiro',
         label: 'Financeiro',
         icon: WalletIcon,
+        tone: 'teal',
         module: 'FINANCE',
         children: [
           { to: '/financeiro', label: 'Visão geral', end: true, icon: LayoutDashboardIcon },
@@ -91,8 +95,8 @@ export const NAV_SECTIONS: NavSection[] = [
           { to: '/financeiro/categorias', label: 'Categorias', icon: TagsIcon },
         ],
       },
-      { to: '/financiamentos', label: 'Financiamentos', icon: LandmarkIcon, module: 'FINANCING' },
-      { to: '/precos', label: 'Preços', icon: TagIcon, module: 'PRICES' },
+      { to: '/financiamentos', label: 'Financiamentos', icon: LandmarkIcon, tone: 'teal', module: 'FINANCING' },
+      { to: '/precos', label: 'Preços', icon: TagIcon, tone: 'teal', module: 'PRICES' },
     ],
   },
   {
@@ -102,6 +106,7 @@ export const NAV_SECTIONS: NavSection[] = [
         to: '/tarefas',
         label: 'Tarefas',
         icon: ListTodoIcon,
+        tone: 'blue',
         module: 'TASKS',
         children: [
           { to: '/tarefas', label: 'Hoje', end: true, icon: SunIcon },
@@ -112,21 +117,22 @@ export const NAV_SECTIONS: NavSection[] = [
           { to: '/tarefas?aba=concluidas', label: 'Concluídas', icon: CircleCheckIcon },
         ],
       },
-      { to: '/agenda', label: 'Agenda', icon: CalendarRangeIcon, module: 'AGENDA' },
-      { to: '/frequencia', label: 'Frequência', icon: CalendarCheck2Icon, module: 'ATTENDANCE' },
-      { to: '/notas', label: 'Notas', icon: NotebookPenIcon, module: 'NOTES' },
+      { to: '/agenda', label: 'Agenda', icon: CalendarRangeIcon, tone: 'blue', module: 'AGENDA' },
+      { to: '/frequencia', label: 'Frequência', icon: CalendarCheck2Icon, tone: 'blue', module: 'ATTENDANCE' },
+      { to: '/notas', label: 'Notas', icon: NotebookPenIcon, tone: 'yellow', module: 'NOTES' },
       {
         to: '/escola',
         label: 'Escola',
         icon: GraduationCapIcon,
+        tone: 'orange',
         module: 'SCHOOL',
         children: [
           { to: '/escola', label: 'Faculdade', end: true, icon: SchoolIcon },
-          { to: '/escola/concursos', label: 'Concursos', icon: BriefcaseIcon },
+          { to: '/escola/concursos', label: 'Concursos', icon: BriefcaseIcon, tone: 'pink' },
         ],
       },
-      { to: '/entregas', label: 'Entregas', icon: PackageIcon, module: 'DELIVERIES' },
-      { to: '/veiculos', label: 'Veículos', icon: CarIcon, module: 'VEHICLES' },
+      { to: '/entregas', label: 'Entregas', icon: PackageIcon, tone: 'yellow', module: 'DELIVERIES' },
+      { to: '/veiculos', label: 'Veículos', icon: CarIcon, tone: 'yellow', module: 'VEHICLES' },
     ],
   },
   {
@@ -136,6 +142,7 @@ export const NAV_SECTIONS: NavSection[] = [
         to: '/grupos',
         label: 'Grupos',
         icon: UsersIcon,
+        tone: 'pink',
         dynamic: 'groups',
         module: 'GROUPS',
         children: [{ to: '/grupos', label: 'Ver todos', end: true, icon: LayoutGridIcon }],
@@ -144,6 +151,7 @@ export const NAV_SECTIONS: NavSection[] = [
         to: '/amigos',
         label: 'Amigos',
         icon: HeartHandshakeIcon,
+        tone: 'pink',
         module: 'FRIENDS',
         children: [
           { to: '/amigos', label: 'Meus amigos', icon: UsersRoundIcon },
@@ -155,15 +163,15 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     title: 'Trabalho',
-    items: [{ to: '/dev', label: 'Dev', icon: CodeXmlIcon, module: 'DEV' }],
+    items: [{ to: '/dev', label: 'Dev', icon: CodeXmlIcon, tone: 'blue', module: 'DEV' }],
   },
   {
     title: 'Casa',
-    items: [{ to: '/arquitetura', label: 'Arquitetura', icon: Building2Icon, module: 'ARCHITECTURE' }],
+    items: [{ to: '/arquitetura', label: 'Arquitetura', icon: Building2Icon, tone: 'yellow', module: 'ARCHITECTURE' }],
   },
   {
     title: 'Conexões',
-    items: [{ to: '/integracoes', label: 'Integrações', icon: PlugZapIcon }],
+    items: [{ to: '/integracoes', label: 'Integrações', icon: PlugZapIcon, tone: 'gray' }],
   },
 ]
 
@@ -195,6 +203,18 @@ export function itemLinks(item: NavItem, dynamic: DynamicLinks): NavLink[] {
 /** Se os subitens apontam para abas da mesma página. */
 export function linksByTab(links: NavLink[]) {
   return links.some((link) => link.to.includes('?'))
+}
+
+/** Ícone e cor de um caminho do menu (item ou subitem; o subitem herda a cor do item), para títulos e cards. */
+export function navStyle(to: string): { icon?: LucideIcon; tone?: Tone } | null {
+  for (const section of NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (item.to === to) return { icon: item.icon, tone: item.tone }
+      const child = item.children?.find((link) => link.to === to)
+      if (child) return { icon: child.icon, tone: child.tone ?? item.tone }
+    }
+  }
+  return null
 }
 
 /** Item e subitem ativos na localização atual (caminho mostrado no topo). */

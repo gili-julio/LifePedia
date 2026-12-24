@@ -21,6 +21,7 @@ import {
   ChevronsRightLeftIcon,
   ClockIcon,
   EllipsisVerticalIcon,
+  FlagIcon,
   FlameIcon,
   GripVerticalIcon,
   PlusIcon,
@@ -37,7 +38,7 @@ import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAgenda } from '../api'
 import { useBoard } from '../board'
-import { addDays, formatTime, isoWeekday, mondayOf, PRIORITY_COLOR, WEEKDAYS_SHORT } from '../dates'
+import { addDays, formatTime, isoWeekday, mondayOf, PRIORITY_COLOR, priorityText, WEEKDAYS_SHORT } from '../dates'
 import { occurrenceKey } from '../labels'
 import { isDoneFor } from '../progress'
 import type { Agenda, TaskFilters, TaskItem } from '../types'
@@ -319,7 +320,8 @@ function CardBody({ item, overlay, busy, onToggle, onOpen, handle, menu }: Reado
         overlay && 'shadow-lg ring-1 ring-border', item.overdue && 'border-destructive/50')}>
         {handle}
         <button type="button" role="checkbox" aria-checked={done} disabled={busy || overlay} onClick={onToggle}
-          aria-label={done ? `Desmarcar ${item.title}` : `Concluir ${item.title}`}
+          aria-label={`${done ? 'Desmarcar' : 'Concluir'} ${item.title}${priorityText(item.priority) ? `, ${priorityText(item.priority)?.toLowerCase()}` : ''}`}
+          title={priorityText(item.priority) ?? undefined}
           className={cn('relative mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 outline-none after:absolute after:-inset-2',
             'focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60',
             done ? 'border-transparent bg-income text-background' : 'border-muted-foreground/60 hover:bg-muted')}
@@ -332,8 +334,14 @@ function CardBody({ item, overlay, busy, onToggle, onOpen, handle, menu }: Reado
               done && 'text-muted-foreground line-through')}>
             <span className="line-clamp-2">{item.title}</span>
           </button>
-          {(time || item.streak || item.recurringEntryId || (item.groupId && item.groupId !== groupId)) && (
+          {(time || item.streak || item.recurringEntryId || (color && !done) || (item.groupId && item.groupId !== groupId)) && (
             <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+              {color && !done && (
+                <span className="flex items-center" title={priorityText(item.priority) ?? undefined}>
+                  <FlagIcon className="size-3 fill-current" style={{ color }} aria-hidden />
+                  <span className="sr-only">{priorityText(item.priority)}</span>
+                </span>
+              )}
               {time && (
                 <span className="flex items-center gap-0.5">
                   <ClockIcon className="size-3" aria-hidden />{time}
@@ -342,7 +350,7 @@ function CardBody({ item, overlay, busy, onToggle, onOpen, handle, menu }: Reado
               )}
               {!!item.streak && (
                 <span className="flex items-center gap-0.5" aria-label={`Sequência de ${item.streak}`}>
-                  <FlameIcon className="size-3 text-orange-500" aria-hidden /><span aria-hidden>{item.streak}</span>
+                  <FlameIcon className="size-3 text-cat-orange" aria-hidden /><span aria-hidden>{item.streak}</span>
                 </span>
               )}
               {item.recurringEntryId && <WalletIcon className="size-3" aria-label="Ligada a um fixo" />}

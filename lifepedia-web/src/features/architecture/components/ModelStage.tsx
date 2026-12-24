@@ -405,9 +405,9 @@ export function ModelStage(props: Props) {
               <Loader2Icon className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
               <p>Abrindo a maquete{progress != null && progress > 0 ? ` (${Math.round(progress * 100)}%)` : '…'}</p>
               {progress != null && (
-                <div className="h-1.5 w-48 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0}
+                <div className="h-1.5 w-48 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuemin={0}
                   aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} aria-label="Baixando a maquete">
-                  <div className="h-full bg-data transition-[width] motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
+                  <div className="h-full bg-cat-yellow transition-[width] motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
                 </div>
               )}
             </>

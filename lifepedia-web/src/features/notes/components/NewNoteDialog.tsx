@@ -98,7 +98,7 @@ function Choices({ groupId, defaults, onDone }: { groupId: string | null; defaul
           </div>
         )}
         <button type="button" disabled={!!busy} onClick={() => void start('new-template', 'Novo modelo', '', null, true)}
-          className="flex items-center gap-1.5 text-sm font-medium text-data underline-offset-2 hover:underline disabled:opacity-50">
+          className="flex items-center gap-1.5 text-sm font-medium text-brand-text underline-offset-2 hover:underline disabled:opacity-50">
           <LayoutTemplateIcon className="size-4" aria-hidden /> Criar um modelo
         </button>
       </div>

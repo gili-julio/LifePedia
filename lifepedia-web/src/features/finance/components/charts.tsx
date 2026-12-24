@@ -79,7 +79,7 @@ export function FixedVsOccasionalChart({ summary }: { summary: MonthlySummary })
 }
 
 /** Ganhos x despesas por mês. */
-const investedConfig = { invested: { label: 'Investido', color: 'var(--data)' } } satisfies ChartConfig
+const investedConfig = { invested: { label: 'Investido', color: 'var(--cat-teal)' } } satisfies ChartConfig
 
 /** Investido por mês (despesas em categoria de investimento), fora das despesas. */
 export function InvestedChart({ points }: { points: MonthPoint[] }) {
@@ -99,7 +99,7 @@ export function InvestedChart({ points }: { points: MonthPoint[] }) {
             const row = payload[0].payload as (typeof data)[number]
             return (
               <TooltipBox title={formatMonth(row.month)}>
-                <TooltipLine color="var(--data)" label="Investido" value={row.invested} />
+                <TooltipLine color="var(--cat-teal)" label="Investido" value={row.invested} />
               </TooltipBox>
             )
           }}
@@ -110,15 +110,9 @@ export function InvestedChart({ points }: { points: MonthPoint[] }) {
   )
 }
 
-/** Paleta categórica validada para daltonismo; a ordem é a das chaves, não a dos valores, para a cor seguir o banco. */
-const BANK_COLORS = [
-  { light: '#2a78d6', dark: '#3987e5' },
-  { light: '#eb6834', dark: '#d95926' },
-  { light: '#1baf7a', dark: '#199e70' },
-  { light: '#eda100', dark: '#c98500' },
-  { light: '#e87ba4', dark: '#d55181' },
-]
-const REST_COLOR = 'var(--muted-foreground)'
+/** Paleta categórica do tema (`--chart-1..5`); a ordem é a das chaves, não a dos valores, para a cor seguir o banco. */
+const BANK_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
+const REST_COLOR = 'var(--cat-gray)'
 
 /** Gastos por mês nos 5 bancos com mais gastos; o resto soma em "Outros". */
 export function BankHistoryChart({ overview }: { overview: BankOverview }) {
@@ -130,7 +124,7 @@ export function BankHistoryChart({ overview }: { overview: BankOverview }) {
   const top = lines.filter((b) => b.code).sort((a, b) => sum(b) - sum(a)).slice(0, BANK_COLORS.length)
     .sort((a, b) => a.key.localeCompare(b.key))
   const rest = lines.filter((b) => !top.includes(b))
-  const chartConfig: ChartConfig = Object.fromEntries(top.map((b, i) => [`s${i}`, { label: b.name, theme: BANK_COLORS[i] }]))
+  const chartConfig: ChartConfig = Object.fromEntries(top.map((b, i) => [`s${i}`, { label: b.name, color: BANK_COLORS[i] }]))
   if (rest.length) chartConfig.rest = { label: 'Outros', color: REST_COLOR }
   const data = overview.months.map((month, m) => ({
     month,
@@ -203,7 +197,7 @@ export function HistoryChart({ points }: { points: MonthPoint[] }) {
                 <TooltipLine color="var(--expense)" label="Despesas" value={row.expense} />
                 <TooltipLine label="fixas" value={row.fixedExpense} muted />
                 <TooltipLine label="ocasionais" value={row.occasionalExpense} muted />
-                {row.invested > 0 && <TooltipLine color="var(--data)" label="Investido" value={row.invested} />}
+                {row.invested > 0 && <TooltipLine color="var(--cat-teal)" label="Investido" value={row.invested} />}
                 <div className="my-0.5 border-t" />
                 <TooltipLine label="Saldo" value={row.balance} />
               </TooltipBox>

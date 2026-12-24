@@ -70,7 +70,7 @@ export function HabitsView({ today, labels, onEdit }: {
               </div>
               <div className="flex shrink-0 items-center gap-1 text-lg font-semibold tabular-nums"
                 aria-label={`Sequência de ${habit.streak}`}>
-                <FlameIcon className={cn('size-5', habit.streak > 0 ? 'text-orange-500' : 'text-muted-foreground')} aria-hidden />
+                <FlameIcon className={cn('size-5', habit.streak > 0 ? 'text-cat-orange' : 'text-muted-foreground')} aria-hidden />
                 <span aria-hidden>{habit.streak}</span>
               </div>
             </div>

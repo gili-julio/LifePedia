@@ -11,7 +11,7 @@ export function ChangeBadge({ value, period, className }: { value: number | null
   return (
     <span title={label} aria-label={label}
       className={cn('inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums',
-        value < 0 ? 'bg-income/10 text-income' : value > 0 ? 'bg-expense/10 text-expense' : 'bg-muted text-muted-foreground', className)}>
+        value < 0 ? 'bg-income/10 text-income-text' : value > 0 ? 'bg-expense/10 text-expense' : 'bg-muted text-muted-foreground', className)}>
       <Icon className="size-3" aria-hidden /> {text} <span className="font-normal opacity-80">{period}</span>
     </span>
   )

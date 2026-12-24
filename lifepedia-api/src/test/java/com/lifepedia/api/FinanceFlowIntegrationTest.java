@@ -71,7 +71,7 @@ class FinanceFlowIntegrationTest extends ApiTestSupport {
                     assertThat(json).extractingPath("$.total.balance").asNumber().isEqualTo(3949.5);
                     assertThat(json).extractingPath("$.fixedCommitmentPercent").asNumber().isEqualTo(30.0);
                     assertThat(json).extractingPath("$.expensesByCategory[0].name").isEqualTo("Moradia");
-                    assertThat(json).extractingPath("$.expensesByCategory[0].color").isEqualTo("#2a78d6");
+                    assertThat(json).extractingPath("$.expensesByCategory[0].color").isEqualTo("#3b82f6");
                 });
 
         assertThat(send("GET", bearer, "/api/finance/summary/history?months=3", null))

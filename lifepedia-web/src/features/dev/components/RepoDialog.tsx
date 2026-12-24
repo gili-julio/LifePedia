@@ -103,7 +103,7 @@ function RepoPicker({ projectId, onDone }: { projectId: string; onDone: () => vo
                         'disabled:cursor-not-allowed disabled:opacity-50', chosen === repo.externalId && 'bg-muted font-medium')}>
                       <span className="min-w-0 flex-1 truncate">{repo.fullName}</span>
                       {repo.linked ? <span className="text-xs text-muted-foreground">Já ligado</span>
-                        : chosen === repo.externalId ? <CheckIcon className="size-4 text-primary" aria-hidden /> : null}
+                        : chosen === repo.externalId ? <CheckIcon className="size-4 text-brand" aria-hidden /> : null}
                     </button>
                   </li>
                 ))}

@@ -158,9 +158,9 @@ function CommentsPanel({ projectId, comments, active, onSelect, onNew }: PanelPr
               <div role="button" tabIndex={0} onClick={() => onSelect(c)}
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(c)}
                 className={cn('space-y-2 rounded-xl border p-3 text-sm transition-colors motion-reduce:transition-none hover:bg-muted/60',
-                  c.id === active && 'border-data bg-data/5', c.resolved && 'opacity-70')}>
+                  c.id === active && 'border-primary bg-primary/5', c.resolved && 'opacity-70')}>
                 <div className="flex items-center gap-2">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-data text-xs font-semibold text-white">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background">
                     {i + 1}
                   </span>
                   <UserAvatar user={c.author} size="xs" />

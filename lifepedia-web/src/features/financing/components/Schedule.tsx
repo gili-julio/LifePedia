@@ -12,7 +12,7 @@ import { downloadText, scheduleCsv } from '../labels'
 import type { ScheduleRow } from '../types'
 
 const config = {
-  amortization: { label: 'Abate a dívida', color: 'var(--data)' },
+  amortization: { label: 'Abate a dívida', color: 'var(--cat-teal)' },
   interest: { label: 'Juros', color: 'var(--expense)' },
   charges: { label: 'Seguros e tarifas', color: 'var(--chart-4)' },
 } satisfies ChartConfig

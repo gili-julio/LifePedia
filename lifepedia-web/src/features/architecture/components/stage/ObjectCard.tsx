@@ -43,7 +43,7 @@ export function ObjectCard({ object, material, onFinish, onClose }: Props) {
       )}
       {object.link && (
         <a href={object.link} target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-xs font-medium text-data underline-offset-2 hover:underline">
+          className="flex items-center gap-1.5 text-xs font-medium text-brand-text underline-offset-2 hover:underline">
           <ExternalLinkIcon className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">Link no nome da peça: {new URL(object.link).host}</span>
         </a>

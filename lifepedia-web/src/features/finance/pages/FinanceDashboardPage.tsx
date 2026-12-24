@@ -74,16 +74,16 @@ export function FinanceDashboardPage() {
               hint={`Fixas ${formatCurrency(data.fixed.expense)} · Ocasionais ${formatCurrency(data.occasional.expense)}`}>
               <Money value={data.total.expense} type="EXPENSE" />
             </StatCard>
-            <StatCard label="Investido" tone="data" icon={PiggyBankIcon}
+            <StatCard label="Investido" tone="data" accent="teal" icon={PiggyBankIcon}
               hint={data.investedPercent === null ? 'Fora das despesas; desconta do saldo.'
                 : `${data.investedPercent.toLocaleString('pt-BR')}% dos ganhos do mês.`}>
               <Money value={data.total.invested} />
             </StatCard>
-            <StatCard label="Saldo do mês" tone="data" icon={ScaleIcon}
+            <StatCard label="Saldo do mês" tone="data" accent="teal" icon={ScaleIcon}
               hint={`Só com os fixos: ${formatCurrency(data.fixed.balance)}`}>
               <Money value={data.total.balance} signed />
             </StatCard>
-            <StatCard label="Renda fixa comprometida" tone="data" icon={PercentIcon} hint={commitmentHint(data.fixedCommitmentPercent)}>
+            <StatCard label="Renda fixa comprometida" tone="data" accent="teal" icon={PercentIcon} hint={commitmentHint(data.fixedCommitmentPercent)}>
               <span className={cn('tabular-nums', (data.fixedCommitmentPercent ?? 0) > 100 && 'text-destructive')}>
                 {data.fixedCommitmentPercent === null ? '—' : `${data.fixedCommitmentPercent.toLocaleString('pt-BR')}%`}
               </span>

@@ -32,8 +32,8 @@ export function ConflictWarning({ control, groupId, taskId }: Props) {
   const where = (id: string | null) => (id === null ? 'pessoal' : id === groupId ? null : groups?.find((g) => g.id === id)?.name ?? 'outro grupo')
 
   return (
-    <div role="status" className="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
-      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+    <div role="status" className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 space-y-0.5">
         <p className="font-medium">Choque de horário</p>
         <ul className="text-xs text-muted-foreground">

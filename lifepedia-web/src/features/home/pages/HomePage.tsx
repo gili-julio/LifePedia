@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { navStyle } from '@/components/layout/nav-items'
 import { Skeleton } from '@/components/ui/skeleton'
 import { absenceTone, remainingLabel, TONE_BAR, TONE_TEXT } from '@/features/attendance/absences'
 import { useCommitments } from '@/features/attendance/api'
@@ -116,14 +117,19 @@ function HomeCard({ title, description, to, children, className }: {
   children: ReactNode
   className?: string
 }) {
+  const style = navStyle(to)
+  const Icon = style?.icon
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle className="flex min-w-0 items-center gap-2">
+          {Icon && <Icon className={cn('size-4 shrink-0', style?.tone && TONE_CLASS[style.tone].icon)} aria-hidden />}
+          <span className="min-w-0 truncate" title={title}>{title}</span>
+        </CardTitle>
         <CardDescription>{description}</CardDescription>
         <CardAction>
           <Button asChild variant="ghost" size="sm">
-            <Link to={to} aria-label={`Abrir ${title.toLowerCase()}`}>Abrir <ArrowRightIcon /></Link>
+            <Link to={to} aria-label={`Abrir ${title.toLowerCase()}`}><span className="lg:max-xl:hidden">Abrir</span> <ArrowRightIcon /></Link>
           </Button>
         </CardAction>
       </CardHeader>
@@ -213,7 +219,7 @@ function HabitsCard() {
                 {h.monthRate !== null && <span className="text-xs text-muted-foreground tabular-nums">{h.monthRate}% no mês</span>}
                 <span className="flex w-10 shrink-0 items-center justify-end gap-0.5 font-semibold tabular-nums"
                   aria-label={`Sequência de ${h.streak}`}>
-                  <FlameIcon className={cn('size-4', h.streak > 0 ? 'text-orange-500' : 'text-muted-foreground')} aria-hidden />
+                  <FlameIcon className={cn('size-4', h.streak > 0 ? 'text-cat-orange' : 'text-muted-foreground')} aria-hidden />
                   <span aria-hidden>{h.streak}</span>
                 </span>
               </li>
@@ -248,7 +254,7 @@ function AttendanceCard() {
                     <span className="min-w-0 flex-1 truncate">{c.name}</span>
                     <span className="shrink-0 font-semibold tabular-nums">{c.stats.absences}/{c.maxAbsences}</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-track" aria-hidden>
                     <div className={cn('h-full rounded-full', TONE_BAR[tone])}
                       style={{ width: `${c.maxAbsences > 0 ? Math.min(100, (c.stats.absences / c.maxAbsences) * 100) : c.stats.absences > 0 ? 100 : 0}%` }} />
                   </div>
@@ -361,7 +367,7 @@ function FinanceCard() {
             ))}
             <div className="col-span-2 min-w-0 space-y-0.5 sm:col-span-1">
               <dt className="text-xs text-muted-foreground">Saldo</dt>
-              <dd className={cn('truncate font-semibold tabular-nums text-data sm:text-lg', data.total.balance < 0 && 'text-destructive')}>
+              <dd className={cn('truncate font-semibold tabular-nums text-foreground sm:text-lg', data.total.balance < 0 && 'text-destructive')}>
                 {formatCurrency(data.total.balance)}
               </dd>
             </div>
@@ -399,8 +405,8 @@ function FinancingsCard() {
                       <span className="shrink-0 tabular-nums">{formatCurrency(amount)}</span>
                     </span>
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="presentation">
-                        <span className="block h-full rounded-full bg-data" style={{ width: `${f.progress.percent}%` }} />
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-track" role="presentation">
+                        <span className="block h-full rounded-full bg-cat-teal" style={{ width: `${f.progress.percent}%` }} />
                       </span>
                       <span className="shrink-0">vence {formatDate(next.date)}</span>
                     </span>
@@ -489,7 +495,7 @@ function VehiclesCard() {
         {data.upcoming.map((u) => (
           <li key={`${u.vehicleId}-${u.upcoming.kind}-${u.upcoming.id}`}>
             <Link to={`/veiculos/${u.vehicleId}`} className="flex items-start gap-2 hover:underline">
-              <WrenchIcon className={cn('mt-0.5 size-4 shrink-0', u.upcoming.due.stage === 'DUE' ? 'text-destructive' : 'text-data')} aria-hidden />
+              <WrenchIcon className={cn('mt-0.5 size-4 shrink-0', u.upcoming.due.stage === 'DUE' ? 'text-destructive' : 'text-cat-yellow-icon')} aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{u.upcoming.name} ({u.vehicleName})</span>
                 <span className="block truncate text-xs text-muted-foreground">
@@ -517,7 +523,7 @@ function DeliveriesCard() {
             {data.today.slice(0, 4).map((d) => (
               <li key={d.id}>
                 <Link to={`/entregas/${d.id}`} className="flex items-center gap-2 hover:underline">
-                  <TruckIcon className="size-4 shrink-0 text-data" aria-hidden />
+                  <TruckIcon className="size-4 shrink-0 text-cat-yellow-icon" aria-hidden />
                   <span className="truncate">{d.name}</span>
                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                     {d.status === 'OUT_FOR_DELIVERY' ? 'saiu para entrega' : 'chega hoje'}
@@ -554,7 +560,7 @@ function AccountsCard() {
       <div className="space-y-3 text-sm">
         {data.duolingo && (
           <div className="flex items-center gap-3">
-            <FlameIcon className={cn('size-8', data.duolingo.doneToday ? 'text-orange-500' : 'text-muted-foreground')} aria-hidden />
+            <FlameIcon className={cn('size-8', data.duolingo.doneToday ? 'text-cat-orange' : 'text-muted-foreground')} aria-hidden />
             <div>
               <p className="font-semibold">Ofensiva de {data.duolingo.streak} {data.duolingo.streak === 1 ? 'dia' : 'dias'}</p>
               <p className="text-xs text-muted-foreground">

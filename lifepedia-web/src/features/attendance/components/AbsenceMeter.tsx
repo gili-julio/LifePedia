@@ -11,7 +11,7 @@ export function AbsenceMeter({ absences, max, compact = false }: { absences: num
         <span className="font-medium tabular-nums">Faltas {absences} de {max}</span>
         {!compact && <span className={cn('text-xs', TONE_TEXT[tone])}>{remainingLabel(absences, max)}</span>}
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={max}
+      <div className="h-2 overflow-hidden rounded-full bg-track" role="meter" aria-valuemin={0} aria-valuemax={max}
         aria-valuenow={absences} aria-label={`Faltas: ${absences} de ${max}. ${remainingLabel(absences, max)}`}>
         <div className={cn('h-full rounded-full transition-[width] motion-reduce:transition-none', TONE_BAR[tone])}
           style={{ width: `${pct}%` }} />

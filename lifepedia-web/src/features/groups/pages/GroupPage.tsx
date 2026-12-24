@@ -123,7 +123,7 @@ export function GroupPage() {
           <TabsTrigger value="chat">
             Chat
             {unread > 0 && tab !== 'chat' && (
-              <span className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-white">{unread > 99 ? '99+' : unread}</span>
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{unread > 99 ? '99+' : unread}</span>
             )}
           </TabsTrigger>
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>

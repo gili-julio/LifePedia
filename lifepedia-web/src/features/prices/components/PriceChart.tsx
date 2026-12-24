@@ -4,7 +4,7 @@ import { formatDate } from '@/lib/format'
 import { useMoney } from '@/lib/hide-values'
 import type { HistoryPoint } from '../types'
 
-const config = { price: { label: 'Menor preço', color: 'var(--data)' } } satisfies ChartConfig
+const config = { price: { label: 'Menor preço', color: 'var(--cat-teal)' } } satisfies ChartConfig
 
 /** Menor preço de cada dia (qualquer loja), com o preço-alvo tracejado. */
 export function PriceChart({ history, target }: { history: HistoryPoint[]; target: number | null }) {

@@ -5,7 +5,7 @@ import type { DevItem } from '../types'
 
 const TONE = {
   normal: 'border-border bg-muted text-foreground',
-  warning: 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+  warning: 'border-warning/40 bg-warning/10 text-warning-text',
   danger: 'border-destructive/40 bg-destructive/10 text-destructive',
 }
 

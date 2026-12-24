@@ -6,7 +6,7 @@ export const TYPE_LABEL: Record<EntryType, string> = {
 }
 
 /** Cor para categoria inexistente. */
-export const FALLBACK_COLOR = '#94a3b8'
+export const FALLBACK_COLOR = '#71717a'
 
 export function sortCategories(categories: Category[]) {
   return [...categories].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))

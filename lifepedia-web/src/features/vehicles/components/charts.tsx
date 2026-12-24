@@ -52,7 +52,7 @@ export function SpendChart({ months }: { months: MonthStat[] }) {
   )
 }
 
-const consumptionConfig = { kmPerLiter: { label: 'km/l', color: 'var(--data)' } } satisfies ChartConfig
+const consumptionConfig = { kmPerLiter: { label: 'km/l', color: 'var(--cat-yellow)' } } satisfies ChartConfig
 
 /** Consumo de cada trecho entre tanques cheios. */
 export function ConsumptionChart({ points }: { points: VehicleStats['consumption'] }) {

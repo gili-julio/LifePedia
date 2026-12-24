@@ -36,7 +36,7 @@ export function LimitsCard() {
                     <p className="flex items-center gap-1.5 text-destructive"><AlertTriangleIcon className="size-4" aria-hidden />{item.error}</p>
                   ) : known ? (
                     <>
-                      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={item.limit!}
+                      <div className="h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuemin={0} aria-valuemax={item.limit!}
                         aria-valuenow={item.used!} aria-label={info.label}>
                         <div className={cn('h-full rounded-full', warn ? 'bg-destructive' : 'bg-data')} style={{ width: `${Math.min(100, pct)}%` }} />
                       </div>

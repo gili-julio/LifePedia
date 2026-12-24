@@ -119,7 +119,7 @@ function CommitmentCard({ commitment: c, onDays, onMenu }: { commitment: Commitm
           <span>{stats.presences} {stats.presences === 1 ? 'presença' : 'presenças'}</span>
           {stats.canceled > 0 && <span>{stats.canceled} sem aula</span>}
           {stats.pending > 0 && (
-            <span className="font-medium text-orange-700 dark:text-orange-300">
+            <span className="font-medium text-warning-text">
               {stats.pending} {stats.pending === 1 ? 'pendente' : 'pendentes'}
             </span>
           )}

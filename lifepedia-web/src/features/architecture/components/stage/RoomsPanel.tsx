@@ -134,7 +134,7 @@ export function RoomNameDialog({ open, title, initial, room, onSave, onClose }: 
             </div>
           </div>
           {room && room.area > 150 && (
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+            <p className="text-xs text-warning-text">
               A área ficou grande: o contorno pode ter escapado por uma abertura. Tente tocar mais no meio do cômodo.
             </p>
           )}

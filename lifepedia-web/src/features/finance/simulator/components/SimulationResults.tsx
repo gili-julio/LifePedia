@@ -24,10 +24,10 @@ export function SimulationResults({ data, invest }: { data: SimulationResult; in
         </p>
       )}
       <div className="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
-        <StatCard label={`Saldo em ${end}`} tone="data" icon={WalletIcon} hint={`Sem mudanças: ${formatCurrency(s.finalCurrent)}`}>
+        <StatCard label={`Saldo em ${end}`} tone="data" accent="teal" icon={WalletIcon} hint={`Sem mudanças: ${formatCurrency(s.finalCurrent)}`}>
           <span className={s.finalSimulated < 0 ? 'text-destructive' : undefined}>{formatCurrency(s.finalSimulated)}</span>
         </StatCard>
-        <StatCard label="Diferença" tone={s.difference < 0 ? 'expense' : 'income'} icon={s.difference < 0 ? TrendingDownIcon : TrendingUpIcon}
+        <StatCard label="Diferença" tone={s.difference < 0 ? 'expense' : s.difference > 0 ? 'income' : 'data'} accent="teal" icon={s.difference < 0 ? TrendingDownIcon : TrendingUpIcon}
           hint="Simulado menos sem mudanças">
           {signed(s.difference)}
         </StatCard>
@@ -37,7 +37,7 @@ export function SimulationResults({ data, invest }: { data: SimulationResult; in
             {signed(s.interest)}
           </StatCard>
         )}
-        <StatCard label="Saldo negativo" tone={s.firstNegativeSimulated ? 'expense' : 'data'} icon={AlertTriangleIcon}
+        <StatCard label="Saldo negativo" tone={s.firstNegativeSimulated ? 'expense' : 'data'} accent="teal" icon={AlertTriangleIcon}
           hint={s.firstNegativeCurrent ? `Sem mudanças: a partir de ${formatMonth(s.firstNegativeCurrent, 'short')}` : 'Sem mudanças: nunca'}>
           {s.firstNegativeSimulated ? formatMonth(s.firstNegativeSimulated, 'short') : 'Nunca'}
         </StatCard>

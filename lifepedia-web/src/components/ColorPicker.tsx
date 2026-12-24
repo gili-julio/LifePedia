@@ -1,5 +1,5 @@
 import { CheckIcon } from 'lucide-react'
-import { COLOR_SWATCHES } from '@/lib/colors'
+import { COLOR_SWATCHES, SWATCH_NAME } from '@/lib/colors'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -20,10 +20,11 @@ export function ColorPicker({ value, onChange }: Props) {
           type="button"
           role="radio"
           aria-checked={normalized === color}
-          aria-label={color}
+          aria-label={SWATCH_NAME[color] ?? color}
+          title={SWATCH_NAME[color] ?? color}
           onClick={() => onChange(color)}
           className={cn(
-            'flex size-7 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition',
+            'flex size-8 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition md:size-7',
             'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             normalized === color && 'ring-2 ring-foreground',
           )}
@@ -34,7 +35,7 @@ export function ColorPicker({ value, onChange }: Props) {
       ))}
       <label
         className={cn(
-          'relative flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2 text-xs text-muted-foreground',
+          'relative flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2 text-xs text-muted-foreground md:h-7',
           isCustom && 'border-foreground text-foreground',
         )}
         title="Escolher outra cor"

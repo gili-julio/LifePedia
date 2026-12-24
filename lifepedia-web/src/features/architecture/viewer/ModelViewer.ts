@@ -507,7 +507,7 @@ export class ModelViewer {
         + 'rounded-full rounded-bl-none border-2 border-background text-xs font-semibold shadow-md transition-transform '
         + 'motion-reduce:transition-none '
         + (pin.active ? 'scale-125 bg-primary text-primary-foreground ' : pin.resolved ? 'bg-muted text-muted-foreground '
-          : 'bg-data text-white ')
+          : 'bg-foreground text-background ')
       button.addEventListener('click', () => this.callbacks.onPinClick?.(pin.id))
       this.overlay.appendChild(button)
       return { element: button, position: new Vector3(...pin.point) }

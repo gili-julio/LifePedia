@@ -89,11 +89,11 @@ export function NoteEditor({ value, onChange, readOnly = false, refs, onOpenLink
     <div className="space-y-2">
       {!readOnly && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="radiogroup" aria-label="Como ver a nota" className="flex rounded-full bg-muted p-0.5">
+          <div role="radiogroup" aria-label="Como ver a nota" className="flex rounded-full border bg-card p-0.5">
             {MODES.map((m) => (
               <button key={m.mode} type="button" role="radio" aria-checked={effective === m.mode} onClick={() => changeMode(m.mode)}
                 className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors motion-reduce:transition-none',
-                  effective === m.mode && 'bg-background text-foreground shadow-sm', m.desktopOnly && 'hidden lg:flex')}>
+                  effective === m.mode && 'bg-brand-soft text-brand-soft-foreground', m.desktopOnly && 'hidden lg:flex')}>
                 <m.icon className="size-3.5" aria-hidden /> {m.label}
               </button>
             ))}

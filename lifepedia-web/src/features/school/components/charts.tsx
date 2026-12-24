@@ -6,7 +6,7 @@ import type { OfficialPoint, PeriodView } from '../types'
 
 type TooltipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }> }
 
-const config = { average: { label: 'Média', color: 'var(--data)' } } satisfies ChartConfig
+const config = { average: { label: 'Média', color: 'var(--cat-orange)' } } satisfies ChartConfig
 
 /** Média ponderada pela carga horária de cada semestre (da API), com a linha da média para aprovar. */
 export function PeriodsChart({ periods, passAverage }: { periods: PeriodView[]; passAverage: number | null }) {

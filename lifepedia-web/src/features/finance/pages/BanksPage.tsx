@@ -96,11 +96,11 @@ export function BanksPage() {
             <StatCard label="Gastos no mês" tone="expense" icon={ArrowDownRightIcon}>
               <Money value={data.expense} type="EXPENSE" />
             </StatCard>
-            <StatCard label="Banco com mais gastos" tone="data" icon={TrendingUpIcon}
+            <StatCard label="Banco com mais gastos" tone="data" accent="teal" icon={TrendingUpIcon}
               hint={top ? formatCurrency(top.expense) : 'Defina o banco dos seus lançamentos.'}>
               {top ? <span className="flex items-center gap-2 truncate"><BankLogo code={top.code} name={top.name} /> {top.name}</span> : '-'}
             </StatCard>
-            <StatCard label="Sem banco" tone="data" icon={CircleHelpIcon}
+            <StatCard label="Sem banco" tone="data" accent="teal" icon={CircleHelpIcon}
               hint={none && none.expense > 0 ? <Link className="underline" to={listUrl('NONE', month)}>Definir o banco desses itens</Link> : 'Tudo com banco definido.'}>
               <Money value={none?.expense ?? 0} />
             </StatCard>

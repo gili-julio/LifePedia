@@ -44,7 +44,7 @@ export function ItemRow({ item, showProject, provider }: Props) {
           {item.draft && <Badge variant="outline">Rascunho</Badge>}
           {item.kind === 'ISSUE' && !item.mine && <Badge variant="outline">Participando</Badge>}
           {item.approved && (
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+            <span className="flex items-center gap-1 text-income">
               <CheckCircle2Icon className="size-3.5" aria-hidden />Aprovado
             </span>
           )}

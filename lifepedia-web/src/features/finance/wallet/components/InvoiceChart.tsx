@@ -5,7 +5,7 @@ import { useMoney } from '@/lib/hide-values'
 import { STATUS } from '../labels'
 import type { MonthTotal } from '../types'
 
-const config = { total: { label: 'Fatura', color: 'var(--data)' } } satisfies ChartConfig
+const config = { total: { label: 'Fatura', color: 'var(--cat-teal)' } } satisfies ChartConfig
 
 type Props = {
   months: MonthTotal[]

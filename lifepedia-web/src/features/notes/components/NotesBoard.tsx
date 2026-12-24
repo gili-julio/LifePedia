@@ -173,7 +173,7 @@ export function NotesBoard({ groupId, header, link, initialFolderId = null }: Pr
       </div>
 
       {link && (link.taskId || link.commitmentId) && (
-        <div className="flex items-center gap-2 rounded-lg bg-data/10 px-3 py-2 text-sm">
+        <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
           <span className="min-w-0 flex-1 truncate">
             Notas ligadas a {link.taskId ? 'tarefa' : 'compromisso'} <strong>{linkName ?? '…'}</strong>
           </span>

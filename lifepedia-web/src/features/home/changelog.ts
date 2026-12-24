@@ -34,6 +34,25 @@ export type Change = {
 /** Mudanças do sistema, da mais nova para a mais antiga. Toda entrega visível para o usuário ganha uma entrada aqui. */
 export const CHANGES: Change[] = [
   {
+    id: 'visual-sobrio-eletrico',
+    date: '2026-12-24',
+    title: 'Visual novo: tema escuro e claro com roxo, e cada módulo com a sua cor',
+    modules: ['Geral'],
+    details: [
+      'Novo logo: um raio no quadrado roxo, também no ícone da aba do navegador.',
+      'Tema escuro mais profundo (preto com roxo) e tema claro mais limpo (branco com roxo).',
+      'Botões principais, contadores de novidades, item aberto no menu e abas escolhidas agora em roxo, com uma bolinha marcando onde você está no menu.',
+      'Cada módulo tem a sua cor no menu e nos cartões do Início: Finanças em turquesa, Tarefas em azul, Notas em amarelo, Escola em laranja e Concursos em rosa.',
+      'Cartões de totais mais limpos, com o ícone colorido e o valor em verde ou vermelho só quando é ganho ou gasto.',
+      'Gráficos, etiquetas de categoria nas tabelas e avisos de atenção com cores mais fáceis de ler nos dois temas.',
+      'Seis cores sugeridas, com nome, ao escolher a cor de categorias e etiquetas; as cores que você já escolheu continuam as mesmas.',
+      'Prioridade da tarefa agora aparece escrita ao lado da bandeira, e as etiquetas da tarefa ganharam a cor delas.',
+      'No celular, cada lançamento mostra o nome inteiro da categoria e o ícone na cor dela.',
+      'Avisos que aparecem no canto não cobrem mais a busca nem o botão de esconder valores.',
+      'Ícone do app instalado no celular e no computador com o raio novo.',
+    ],
+  },
+  {
     id: 'escola-concursos',
     date: '2026-12-13',
     title: 'Escola ganhou a parte de Concursos: questões, simulados e discursivas corrigidas pela IA',

@@ -228,9 +228,9 @@ function GradesCard({ detail, onEdit }: { detail: CourseDetail; onEdit: () => vo
               <dt className="text-xs text-muted-foreground">Reposição</dt>
               <dd className="text-lg font-semibold tabular-nums">{formatGrade(course.recovery)}</dd>
             </div>
-            <div className="rounded-xl bg-data/10 p-2.5">
-              <dt className="text-xs text-data">{ongoing ? (result.average != null ? 'Média' : 'Parcial') : 'Média final'}</dt>
-              <dd className="text-lg font-semibold tabular-nums text-data">
+            <div className="rounded-xl bg-cat-orange/12 p-2.5 dark:bg-cat-orange/15">
+              <dt className="text-xs text-cat-orange-text">{ongoing ? (result.average != null ? 'Média' : 'Parcial') : 'Média final'}</dt>
+              <dd className="text-lg font-semibold tabular-nums text-cat-orange-text">
                 {formatGrade(ongoing ? result.average ?? result.partial : course.average ?? result.average)}
               </dd>
             </div>
@@ -268,7 +268,7 @@ function AttendanceCard({ detail, onEdit }: { detail: CourseDetail; onEdit: () =
         {attendance ? (
           <>
             <p>{attendance.presences} presença(s) e {attendance.absences} falta(s) em {attendance.name}.</p>
-            <p className={cn(attendance.remaining < 0 ? 'text-expense' : result.absenceRisk ? 'font-medium text-amber-700 dark:text-amber-400'
+            <p className={cn(attendance.remaining < 0 ? 'text-expense' : result.absenceRisk ? 'font-medium text-warning-text'
               : 'text-muted-foreground')}>
               {attendance.remaining < 0 ? `Passou ${-attendance.remaining} falta(s) do limite.` : `Cabem mais ${attendance.remaining} falta(s).`}
             </p>

@@ -31,6 +31,7 @@ import { GroupAvatar } from '@/features/groups/components/GroupAvatar'
 import { useHiddenModules } from '@/features/auth/preferences'
 import { usePinGroup } from '@/features/groups/api'
 import { ApiError } from '@/lib/api'
+import { TONE_CLASS } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { isLinkActive, itemLinks, linksByTab, type NavItem, type NavLink, visibleSections } from './nav-items'
 import { useDynamicLinks } from './use-dynamic-links'
@@ -90,12 +91,15 @@ function NavEntry({ item, links }: { item: NavItem; links: NavLink[] }) {
     if (active) setOpen(true)
   }
   const Icon = item.icon
+  const iconClass = item.tone ? TONE_CLASS[item.tone].icon : active ? 'text-brand' : undefined
 
   if (links.length === 0) {
     return (
       <SidebarMenuItem>
-        <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-          <Link to={item.to}><Icon /><span>{item.label}</span></Link>
+        <SidebarMenuButton asChild isActive={active} tooltip={item.label} className={ACTIVE_CLASS}>
+          <Link to={item.to} aria-current={active ? 'page' : undefined}>
+            <Icon className={iconClass} /><span className="truncate">{item.label}</span>{active && <ActiveDot />}
+          </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
     )
@@ -107,7 +111,7 @@ function NavEntry({ item, links }: { item: NavItem; links: NavLink[] }) {
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton isActive={active} tooltip={item.label}><Icon /><span>{item.label}</span></SidebarMenuButton>
+            <SidebarMenuButton isActive={active} tooltip={item.label} className={ACTIVE_CLASS}><Icon className={iconClass} /><span>{item.label}</span></SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start" className="min-w-48">
             <DropdownMenuLabel>{item.label}</DropdownMenuLabel>
@@ -115,7 +119,7 @@ function NavEntry({ item, links }: { item: NavItem; links: NavLink[] }) {
               <DropdownMenuItem key={link.to} asChild>
                 <Link to={link.to} aria-current={linkActive(link) ? 'page' : undefined}
                   className={cn(linkActive(link) && 'font-semibold')}>
-                  <LinkIcon link={link} />
+                  <LinkIcon link={link} className={link.tone && TONE_CLASS[link.tone].icon} />
                   <span className="truncate">{link.label}</span>
                   {link.group?.pinned && <PinIcon className="ml-auto size-3 text-muted-foreground" aria-label="Fixado" />}
                 </Link>
@@ -132,7 +136,7 @@ function NavEntry({ item, links }: { item: NavItem; links: NavLink[] }) {
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
           <SidebarMenuButton tooltip={item.label}>
-            <Icon /><span>{item.label}</span>
+            <Icon className={iconClass} /><span>{item.label}</span>
             <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 motion-reduce:transition-none" />
           </SidebarMenuButton>
         </CollapsibleTrigger>
@@ -140,10 +144,12 @@ function NavEntry({ item, links }: { item: NavItem; links: NavLink[] }) {
           <SidebarMenuSub>
             {links.map((link) => (
               <SidebarMenuSubItem key={link.to}>
-                <SidebarMenuSubButton asChild isActive={linkActive(link)} className={cn(link.group && 'pr-8')}>
+                <SidebarMenuSubButton asChild isActive={linkActive(link)}
+                  className={cn(ACTIVE_CLASS, link.group && 'pr-8', link.tone && TONE_CLASS[link.tone].subIcon)}>
                   <Link to={link.to} aria-current={linkActive(link) ? 'page' : undefined}>
                     <LinkIcon link={link} />
-                    <span>{link.label}</span>
+                    <span className="truncate">{link.label}</span>
+                    {linkActive(link) && !link.group && <ActiveDot />}
                   </Link>
                 </SidebarMenuSubButton>
                 {link.group && <PinButton group={link.group} alwaysVisible={isMobile} />}
@@ -156,14 +162,22 @@ function NavEntry({ item, links }: { item: NavItem; links: NavLink[] }) {
   )
 }
 
-function LinkIcon({ link }: { link: NavLink }) {
+/** Item ativo: fundo roxo suave e texto roxo (a bolinha vem de `ActiveDot`). */
+const ACTIVE_CLASS = 'data-active:bg-sidebar-active data-active:text-brand-text'
+
+/** Bolinha roxa do item ativo (escondida com o menu recolhido). */
+function ActiveDot() {
+  return <i aria-hidden className="ml-auto size-1.5 shrink-0 rounded-full bg-brand shadow-[0_0_8px_var(--brand)] group-data-[collapsible=icon]:hidden" />
+}
+
+function LinkIcon({ link, className }: { link: NavLink; className?: string }) {
   if (link.group) {
     const { unread } = link.group
     return (
       <span className="relative -ml-0.5 shrink-0">
         <GroupAvatar name={link.group.name} imageUrl={link.group.imageUrl} size="xs" />
         {unread > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-destructive px-1 text-center text-[9px] leading-4 font-semibold text-white ring-2 ring-sidebar"
+          <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[9px] leading-4 font-semibold text-primary-foreground ring-2 ring-sidebar"
             aria-label={`${unread} ${unread === 1 ? 'mensagem não lida' : 'mensagens não lidas'}`}>
             {unread > 99 ? '99+' : unread}
           </span>
@@ -172,7 +186,7 @@ function LinkIcon({ link }: { link: NavLink }) {
     )
   }
   const Icon = link.icon
-  return Icon ? <Icon /> : null
+  return Icon ? <Icon className={className} /> : null
 }
 
 /** Fixa/desafixa o grupo (até 3). Fixado: alfinete cheio sempre à vista; os outros aparecem ao passar o mouse ou focar. */

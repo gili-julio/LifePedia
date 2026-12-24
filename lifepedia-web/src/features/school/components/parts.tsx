@@ -9,9 +9,9 @@ import { ASSESSMENT_LABEL, formatGrade, STATUS_LABEL, statusTone } from '../labe
 import type { Course, CourseStatus, SchoolLink, SharedCourse } from '../types'
 
 const TONE = {
-  income: 'bg-income/15 text-income',
+  income: 'bg-income/15 text-income-text',
   expense: 'bg-expense/15 text-expense',
-  data: 'bg-data/15 text-data',
+  data: 'bg-cat-orange/12 text-cat-orange-text dark:bg-cat-orange/15',
   muted: 'bg-muted text-muted-foreground',
 }
 
@@ -97,7 +97,7 @@ export function CourseCard({ course }: { course: Course }) {
         )}
         {course.concept && <p className="text-sm">Conceito <strong>{course.concept}</strong></p>}
         {attendance && (
-          <p className={cn('text-sm', attendance.remaining < 0 ? 'text-expense' : result.absenceRisk ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+          <p className={cn('text-sm', attendance.remaining < 0 ? 'text-expense' : result.absenceRisk ? 'text-warning-text' : 'text-muted-foreground')}>
             {attendance.absences} falta(s) · {attendance.remaining < 0 ? `passou ${-attendance.remaining} do limite` : `cabem mais ${attendance.remaining}`}
           </p>
         )}

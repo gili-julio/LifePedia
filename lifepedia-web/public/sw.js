@@ -1,5 +1,5 @@
 // Service worker do app instalável: página offline e notificações push. Não guarda nada da API (dados sensíveis) nem das telas.
-const CACHE = 'lifepedia-offline-v1'
+const CACHE = 'lifepedia-offline-v2'
 const OFFLINE = ['/offline.html', '/offline.js', '/favicon.svg']
 
 self.addEventListener('install', (event) => {

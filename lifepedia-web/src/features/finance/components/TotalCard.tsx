@@ -13,7 +13,7 @@ const KIND = {
 export function TotalCard({ label, value, kind }: { label: string; value?: number; kind: EntryType | 'BALANCE' }) {
   const { tone, icon } = KIND[kind]
   return (
-    <StatCard label={label} tone={tone} icon={icon}>
+    <StatCard label={label} tone={tone} icon={icon} accent="teal">
       {value === undefined ? undefined
         : kind === 'BALANCE' ? <Money value={value} signed /> : <Money value={value} type={kind} />}
     </StatCard>

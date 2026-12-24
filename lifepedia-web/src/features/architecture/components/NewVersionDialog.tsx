@@ -154,7 +154,7 @@ function NewVersionForm({ onOpenChange, project, onBusy }: Props & { onBusy: (bu
       <DialogBody>
         {step.kind === 'pick' && (
           <div
-            className={`flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition-colors motion-reduce:transition-none ${dragging ? 'border-data bg-data/5' : ''}`}
+            className={`flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition-colors motion-reduce:transition-none ${dragging ? 'border-primary bg-primary/5' : ''}`}
             onDragOver={(e) => {
               e.preventDefault()
               setDragging(true)
@@ -190,7 +190,7 @@ function NewVersionForm({ onOpenChange, project, onBusy }: Props & { onBusy: (bu
               {step.model.triangles.toLocaleString('pt-BR')} triângulos
             </p>
             {step.model.missing.length > 0 && (
-              <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm" role="alert">
+              <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" role="alert">
                 <p className="flex items-center gap-2 font-medium">
                   <TriangleAlertIcon className="size-4 shrink-0" aria-hidden />
                   {step.model.missing.length === 1 ? '1 textura não veio' : `${step.model.missing.length} texturas não vieram`}:
@@ -300,8 +300,8 @@ function Working({ text, progress }: { text: string; progress?: number | null })
       <Loader2Icon className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
       <p>{text}</p>
       {progress != null && (
-        <div className="h-1.5 w-56 overflow-hidden rounded-full bg-muted">
-          <div className="h-full bg-data transition-[width] motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
+        <div className="h-1.5 w-56 overflow-hidden rounded-full bg-track">
+          <div className="h-full bg-cat-yellow transition-[width] motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
         </div>
       )}
       <p className="text-xs">Não feche esta janela.</p>

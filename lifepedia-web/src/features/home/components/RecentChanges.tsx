@@ -42,7 +42,7 @@ function ChangeCard({ change, isNew }: { change: Change; isNew: boolean }) {
         <span className="min-w-0 flex-1 space-y-2">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-medium leading-snug">{change.title}</span>
-            {isNew && <Badge className="bg-data/15 text-data">Novo</Badge>}
+            {isNew && <Badge className="bg-brand-soft text-brand-soft-foreground">Novo</Badge>}
           </span>
           <span className="flex flex-wrap gap-1.5">
             {change.modules.map((module) => <Badge key={module} variant="secondary">{module}</Badge>)}

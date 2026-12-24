@@ -191,7 +191,7 @@ export function DeliveryPage() {
                 {d.events.map((e, i) => (
                   <li key={e.id ?? `${e.at}-${i}`} className="relative flex items-start gap-2">
                     <span aria-hidden className={cn('absolute top-1 -left-[1.6rem] size-3 rounded-full border-2 border-card',
-                      i === 0 ? (d.problem ? 'bg-destructive' : d.status === 'DELIVERED' ? 'bg-income' : 'bg-data') : 'bg-muted-foreground/40')} />
+                      i === 0 ? (d.problem ? 'bg-destructive' : d.status === 'DELIVERED' ? 'bg-income' : 'bg-cat-yellow') : 'bg-muted-foreground/40')} />
                     <div className="min-w-0 flex-1">
                       <p className={cn('text-sm', i === 0 && 'font-medium')}>{e.text}</p>
                       <p className="text-xs text-muted-foreground">

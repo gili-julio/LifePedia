@@ -25,7 +25,7 @@ public class Category extends BaseEntity {
     @Column(nullable = false, length = 10)
     private EntryType type;
 
-    /** Hex minúsculo, ex.: {@code #2a78d6}. */
+    /** Hex minúsculo, ex.: {@code #3b82f6}. */
     @Column(nullable = false, length = 7)
     private String color;
 

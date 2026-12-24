@@ -40,7 +40,7 @@ export function BankList({ banks, total, limit }: Props) {
               <span className="block text-xs text-muted-foreground tabular-nums">{percent.format(b.expense / total)}</span>
             </span>
           </div>
-          <div className="h-1.5 rounded-full bg-data/80" style={{ width: `${(b.expense / max) * 100}%` }} aria-hidden />
+          <div className={b.code === null ? 'h-1.5 rounded-full bg-cat-gray' : 'h-1.5 rounded-full bg-cat-teal/80'} style={{ width: `${(b.expense / max) * 100}%` }} aria-hidden />
         </li>
       ))}
     </ul>

@@ -220,7 +220,7 @@ function TaskForm({ target, task, onDone }: { target: TaskTarget; task?: Task; o
                     onClick={() => form.setValue('priority', p)}
                     className={cn('flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm outline-none transition-colors motion-reduce:transition-none',
                       'focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                      priority === p ? 'border-foreground bg-muted font-medium' : 'hover:bg-muted')}>
+                      priority === p ? 'border-brand-border bg-brand-soft font-medium text-brand-soft-foreground' : 'hover:bg-muted')}>
                     {PRIORITY_COLOR[p] && <FlagIcon className="size-3.5" style={{ color: PRIORITY_COLOR[p] }} aria-hidden />}
                     {PRIORITY_LABEL[p]}
                   </button>
@@ -290,7 +290,7 @@ function TaskForm({ target, task, onDone }: { target: TaskTarget; task?: Task; o
                             onClick={() => field.onChange(on ? field.value.filter((id) => id !== tag.id) : [...field.value, tag.id])}
                             className={cn('flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs outline-none transition-colors motion-reduce:transition-none',
                               'focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                              on ? 'border-foreground bg-muted font-medium' : 'hover:bg-muted')}>
+                              on ? 'border-brand-border bg-brand-soft font-medium text-brand-soft-foreground' : 'hover:bg-muted')}>
                             <span className="size-2 rounded-full" style={{ background: tag.color }} aria-hidden />{tag.name}
                           </button>
                         )

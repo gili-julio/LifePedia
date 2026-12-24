@@ -85,7 +85,7 @@ export function AccountRow({ account, onReconnect }: Props) {
         </p>
         {account.duolingo && (
           <p className="flex items-center gap-1.5 text-xs">
-            <FlameIcon className={cn('size-3.5', account.duolingo.doneToday ? 'text-orange-500' : 'text-muted-foreground')} aria-hidden />
+            <FlameIcon className={cn('size-3.5', account.duolingo.doneToday ? 'text-cat-orange' : 'text-muted-foreground')} aria-hidden />
             Ofensiva de {account.duolingo.streak} {account.duolingo.streak === 1 ? 'dia' : 'dias'}
             <span className="text-muted-foreground">· {account.duolingo.totalXp.toLocaleString('pt-BR')} XP</span>
           </p>
@@ -100,7 +100,7 @@ export function AccountRow({ account, onReconnect }: Props) {
           </p>
         )}
         {expiresSoon && account.tokenExpiresAt && (
-          <p className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+          <p className="flex items-start gap-1.5 text-xs text-warning-text">
             <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             Token vence em {formatDate(account.tokenExpiresAt)}. Gere outro e use "Trocar token".
           </p>
@@ -198,7 +198,7 @@ function HistoryDialog({ account, onOpenChange }: { account: IntegrationAccount 
               {data.map((entry) => (
                 <li key={entry.at} className="space-y-0.5 py-2 text-sm">
                   <p className="flex items-center gap-2">
-                    <span className={cn('size-2 rounded-full', entry.outcome === 'SUCCESS' ? 'bg-emerald-500' : 'bg-destructive')} aria-hidden />
+                    <span className={cn('size-2 rounded-full', entry.outcome === 'SUCCESS' ? 'bg-income' : 'bg-destructive')} aria-hidden />
                     {entry.outcome === 'SUCCESS' ? `${entry.items} ${entry.items === 1 ? 'item' : 'itens'}` : 'Falhou'}
                     <span className="text-xs text-muted-foreground">
                       {formatRelative(entry.at)} · {entry.manual ? 'na hora' : 'automática'} · {(entry.durationMs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s

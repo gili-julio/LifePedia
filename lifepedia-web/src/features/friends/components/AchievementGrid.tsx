@@ -21,7 +21,7 @@ function AchievementCard({ achievement: a }: { achievement: Achievement }) {
   return (
     <li className="flex gap-3 rounded-xl border bg-card p-3">
       <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-full',
-        unlocked ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-muted text-muted-foreground')}>
+        unlocked ? 'bg-cat-yellow/12 text-cat-yellow-text dark:bg-cat-yellow/15' : 'bg-muted text-muted-foreground')}>
         <Icon className="size-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1 space-y-1.5">
@@ -30,8 +30,8 @@ function AchievementCard({ achievement: a }: { achievement: Achievement }) {
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">Nível {a.level}/{a.maxLevel}</span>
         </div>
         <div role="progressbar" aria-label={`Progresso de ${info.title}`} aria-valuemin={0} aria-valuemax={100}
-          aria-valuenow={percent} className="h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className={cn('h-full rounded-full transition-[width] motion-reduce:transition-none', unlocked ? 'bg-amber-500' : 'bg-muted-foreground/40')}
+          aria-valuenow={percent} className="h-1.5 overflow-hidden rounded-full bg-track">
+          <div className={cn('h-full rounded-full transition-[width] motion-reduce:transition-none', unlocked ? 'bg-cat-yellow' : 'bg-muted-foreground/40')}
             style={{ width: `${percent}%` }} />
         </div>
         <p className="text-xs text-muted-foreground">

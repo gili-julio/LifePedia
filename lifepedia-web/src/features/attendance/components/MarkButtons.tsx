@@ -5,7 +5,7 @@ import type { DayStatus, Mark } from '../types'
 
 const OPTIONS: { mark: Mark; label: string; icon: typeof CheckIcon; on: string }[] = [
   { mark: 'PRESENT', label: 'Presente', icon: CheckIcon, on: 'border-income bg-income text-background hover:bg-income/90' },
-  { mark: 'ABSENT', label: 'Falta', icon: XIcon, on: 'border-destructive bg-destructive text-white hover:bg-destructive/90' },
+  { mark: 'ABSENT', label: 'Falta', icon: XIcon, on: 'border-destructive bg-destructive text-background hover:bg-destructive/90' },
   { mark: 'CANCELED', label: 'Sem aula', icon: BanIcon, on: 'border-foreground bg-foreground text-background hover:bg-foreground/90' },
 ]
 

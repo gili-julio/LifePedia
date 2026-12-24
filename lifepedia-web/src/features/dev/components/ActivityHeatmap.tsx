@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { formatDate } from '@/lib/format'
 import type { DayActivity } from '../types'
 
-/** Tons do mais claro ao mais forte (uma cor só, a principal do tema). */
-const LEVELS = ['var(--muted)', 'color-mix(in oklab, var(--primary) 30%, var(--card))', 'color-mix(in oklab, var(--primary) 55%, var(--card))',
-  'color-mix(in oklab, var(--primary) 80%, var(--card))', 'var(--primary)']
+/** Tons do mais claro ao mais forte (uma cor só, o azul do módulo Dev). */
+const LEVELS = ['var(--track)', 'color-mix(in oklab, var(--cat-blue) 30%, var(--card))', 'color-mix(in oklab, var(--cat-blue) 55%, var(--card))',
+  'color-mix(in oklab, var(--cat-blue) 80%, var(--card))', 'var(--cat-blue)']
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 
 const total = (d: DayActivity) => d.commits + d.mergeRequests + d.merged + d.reviews

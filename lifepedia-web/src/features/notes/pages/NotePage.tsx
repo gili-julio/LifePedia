@@ -298,7 +298,7 @@ function SaveStatus({ state, onRetry }: { state: SaveState; onRetry: () => void 
 function Banner({ tone, text, children }: { tone: 'info' | 'warning' | 'danger'; text: string; children?: ReactNode }) {
   return (
     <div role={tone === 'info' ? 'note' : 'alert'} className={cn('flex flex-col items-start gap-2 rounded-lg px-3 py-2 text-sm sm:flex-row sm:items-center',
-      tone === 'info' && 'bg-data/10', tone === 'warning' && 'bg-orange-500/10 text-orange-800 dark:text-orange-200',
+      tone === 'info' && 'bg-muted', tone === 'warning' && 'bg-warning/10 text-warning-text',
       tone === 'danger' && 'bg-destructive/10')}>
       <p className="min-w-0 flex-1">{text}</p>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}

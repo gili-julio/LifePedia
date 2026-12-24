@@ -30,8 +30,8 @@ export function Warnings({ items }: { items: string[] }) {
   return (
     <ul className="space-y-2">
       {items.map((w) => (
-        <li key={w} className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+        <li key={w} className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
+          <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           {w}
         </li>
       ))}
@@ -278,7 +278,7 @@ export function IncomeCard({ income }: { income: IncomeCheck }) {
               {formatRate(income.percent, 1)} da renda {over ? '(acima)' : '(dentro)'}
             </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted" role="presentation">
+          <div className="h-2 overflow-hidden rounded-full bg-track" role="presentation">
             <div className={cn('h-full rounded-full', over ? 'bg-destructive' : 'bg-income')}
               style={{ width: `${Math.min(100, (income.percent / income.limit) * 100)}%` }} />
           </div>

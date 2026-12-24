@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 type InstallPromptEvent = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
 /** Cor da barra do sistema no app instalado: o fundo do tema (`--background`). */
-const THEME_COLORS = { light: '#f7f7f5', dark: '#070707' }
+const THEME_COLORS = { light: '#f5f5f7', dark: '#0a0a0c' }
 const RELOADED_KEY = 'lifepedia.chunkReloadAt'
 
 let installPrompt: InstallPromptEvent | null = null

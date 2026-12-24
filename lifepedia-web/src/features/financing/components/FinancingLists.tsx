@@ -27,7 +27,7 @@ export function FinancingCard({ item }: { item: FinancingSummary }) {
       <Card className="h-full transition-colors hover:bg-accent/40 motion-reduce:transition-none">
         <CardContent className="space-y-3">
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-data/15 text-data">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-cat-teal/12 text-cat-teal-icon dark:bg-cat-teal/15">
               <kind.icon className="size-5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
@@ -44,8 +44,8 @@ export function FinancingCard({ item }: { item: FinancingSummary }) {
               <span>{p.paid} de {p.totalMonths} parcelas</span>
               <span>{formatRate(p.percent, 1)} quitado</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="presentation">
-              <div className="h-full rounded-full bg-data" style={{ width: `${p.percent}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-track" role="presentation">
+              <div className="h-full rounded-full bg-cat-teal" style={{ width: `${p.percent}%` }} />
             </div>
           </div>
           <dl className="grid grid-cols-2 gap-2 text-sm">

@@ -38,7 +38,7 @@ export function VersionsTab({ project, onOpen }: Props) {
               <CardContent className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 truncate font-medium">{versionName(v)}</span>
-                  {v.id === project.currentVersionId && <Badge>Atual</Badge>}
+                  {v.id === project.currentVersionId && <Badge className="bg-brand-soft text-brand-soft-foreground">Atual</Badge>}
                 </div>
                 {v.note && <p className="whitespace-pre-wrap text-sm">{v.note}</p>}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

@@ -47,6 +47,7 @@ import { TypeIcon } from '../components/TypeIcon'
 import type { EntryType, Transaction } from '../types'
 import { toBankFilter } from '../bank-filter'
 import { parseInstallment } from '../installments'
+import { useCategoryColor } from '../use-category-lookup'
 import { useMonthParam } from '../use-month-param'
 import { useSelection } from '../use-selection'
 
@@ -60,6 +61,7 @@ const SORT_OPTIONS = [
 ]
 
 export function TransactionsPage() {
+  const categoryColor = useCategoryColor()
   const [month, setMonthParam] = useMonthParam()
   const [params, setParams] = useSearchParams()
   const [filter, setFilter] = useState<Filter>(() => typeParam(params.get('tipo')))
@@ -220,6 +222,7 @@ export function TransactionsPage() {
                     <EntryListItem
                       key={t.id}
                       type={t.type}
+                      color={categoryColor(t.categoryId)}
                       title={t.description}
                       highlight={searching ? text : undefined}
                       details={<>{t.bank && <BankMark bank={t.bank} />}<CategoryBadge categoryId={t.categoryId} /> · {searching ? formatDate(t.date) : formatDate(t.date).slice(0, 5)}
@@ -269,7 +272,7 @@ export function TransactionsPage() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell><CategoryBadge categoryId={t.categoryId} /></TableCell>
+                      <TableCell><CategoryBadge categoryId={t.categoryId} chip /></TableCell>
                       <TableCell className="hidden xl:table-cell"><BankBadge bank={t.bank} /></TableCell>
                       <TableCell className="text-right"><Money value={t.amount} type={t.type} /></TableCell>
                       <TableCell>

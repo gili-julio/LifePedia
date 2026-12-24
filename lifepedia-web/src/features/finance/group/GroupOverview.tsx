@@ -87,7 +87,7 @@ export function GroupOverview({ groupId, month, onBring }: Props) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TotalCard label="Ganhos do grupo" value={data.total.income} kind="INCOME" />
         <TotalCard label="Despesas do grupo" value={data.total.expense} kind="EXPENSE" />
-        <StatCard label="Investido no mês" tone="data" icon={PiggyBankIcon}
+        <StatCard label="Investido no mês" tone="data" accent="teal" icon={PiggyBankIcon}
           hint={data.investedPercent === null ? 'Fora das despesas; desconta do saldo.'
             : `${data.investedPercent.toLocaleString('pt-BR')}% dos ganhos do mês.`}>
           <Money value={data.total.invested} />
@@ -101,7 +101,7 @@ export function GroupOverview({ groupId, month, onBring }: Props) {
             </p>
           </CardContent>
         </Card>
-        <StatCard label="Reserva total" tone="data" icon={VaultIcon}
+        <StatCard label="Reserva total" tone="data" accent="teal" icon={VaultIcon}
           hint={`${formatCurrency(data.reserve.manual)} informados no planejamento + ${formatCurrency(data.reserve.invested)} investidos até este mês.`}>
           <Money value={data.reserve.total} />
         </StatCard>

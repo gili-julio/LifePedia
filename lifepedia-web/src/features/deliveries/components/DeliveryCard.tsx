@@ -22,7 +22,7 @@ export function DeliveryBadges({ delivery }: { delivery: Delivery }) {
   const stalled = delivery.stalledDays != null && delivery.stalledDays >= STALL_DAYS
   return (
     <div className="flex flex-wrap gap-1.5">
-      {delivery.arrivesToday && <Badge className="bg-data/15 text-data"><TruckIcon aria-hidden /> Chega hoje</Badge>}
+      {delivery.arrivesToday && <Badge className="bg-cat-yellow/12 text-cat-yellow-text dark:bg-cat-yellow/15"><TruckIcon aria-hidden /> Chega hoje</Badge>}
       {delivery.taxPending && <Badge variant="destructive"><BanknoteIcon aria-hidden /> Aguardando pagamento</Badge>}
       {delivery.problem && <Badge variant="destructive"><AlertTriangleIcon aria-hidden /> {STATUS_LABEL[delivery.status]}</Badge>}
       {stalled && !delivery.problem && <Badge variant="outline"><ClockIcon aria-hidden /> Parada há {delivery.stalledDays} dias</Badge>}
@@ -46,7 +46,7 @@ export function DeliveryCard({ delivery }: { delivery: Delivery }) {
             {!delivery.mine && delivery.owner ? ` · de ${delivery.owner.name}` : ''}
           </p>
         </div>
-        <span className={cn('shrink-0 text-xs font-medium', delivery.problem ? 'text-destructive' : delivery.status === 'DELIVERED' ? 'text-income' : 'text-data')}>
+        <span className={cn('shrink-0 text-xs font-medium', delivery.problem ? 'text-destructive' : delivery.status === 'DELIVERED' ? 'text-income-text' : 'text-cat-yellow-text')}>
           {STATUS_LABEL[delivery.status]}
         </span>
       </div>

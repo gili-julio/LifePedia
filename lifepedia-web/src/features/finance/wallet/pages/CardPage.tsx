@@ -104,24 +104,24 @@ export function CardPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <CardFace label={card.label} bank={card.bank} lastDigits={card.lastDigits} color={card.color} invoice={summary} today={today} />
         <div className="grid content-start gap-4 sm:grid-cols-2">
-          <StatCard label="Previsão de fechamento" tone="data" icon={TrendingUpIcon}
+          <StatCard label="Previsão de fechamento" tone="data" accent="teal" icon={TrendingUpIcon}
             hint={invoice.projection.projected == null
               ? (summary.status === 'OPEN' ? 'Aparece a partir do 3º dia do ciclo.' : 'Só para a fatura aberta.')
               : `Pelo ritmo de ${invoice.projection.elapsedDays} de ${invoice.projection.cycleDays} dias do ciclo.`}>
             {invoice.projection.projected == null ? '-' : formatCurrency(invoice.projection.projected)}
           </StatCard>
-          <StatCard label="Média das últimas" tone="data" icon={RepeatIcon}
+          <StatCard label="Média das últimas" tone="data" accent="teal" icon={RepeatIcon}
             hint={invoice.projection.average == null ? 'Sem faturas anteriores com valor.' : compare(summary.total, invoice.projection.average)}>
             {invoice.projection.average == null ? '-' : formatCurrency(invoice.projection.average)}
           </StatCard>
           {card.budget != null && (
-            <StatCard label="Meta da fatura" tone={(invoice.projection.budgetPercent ?? 0) >= 100 ? 'expense' : 'data'} icon={GaugeIcon}
+            <StatCard label="Meta da fatura" tone={(invoice.projection.budgetPercent ?? 0) >= 100 ? 'expense' : 'data'} accent="teal" icon={GaugeIcon}
               hint={`${invoice.projection.budgetPercent ?? 0}% de ${formatCurrency(card.budget)}`}>
               <Meter percent={invoice.projection.budgetPercent ?? 0} />
             </StatCard>
           )}
           {card.limit && (
-            <StatCard label="Limite livre" tone="data" icon={GaugeIcon}
+            <StatCard label="Limite livre" tone="data" accent="teal" icon={GaugeIcon}
               hint={`Usado ${formatCurrency(card.limit.used)} de ${formatCurrency(card.limit.limit)}, com parcelas futuras.`}>
               {formatCurrency(card.limit.available)}
             </StatCard>
@@ -206,9 +206,9 @@ function compare(total: number, average: number) {
 function Meter({ percent }: { percent: number }) {
   return (
     <div className="space-y-1 pt-1">
-      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+      <div className="h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuemin={0} aria-valuemax={100}
         aria-valuenow={Math.min(100, percent)} aria-label="Meta usada">
-        <div className={cn('h-full rounded-full', percent >= 100 ? 'bg-expense' : percent >= 80 ? 'bg-amber-500' : 'bg-data')}
+        <div className={cn('h-full rounded-full', percent >= 100 ? 'bg-expense' : percent >= 80 ? 'bg-warning' : 'bg-cat-teal')}
           style={{ width: `${Math.min(100, percent)}%` }} />
       </div>
       <span className="text-base">{percent}%</span>
@@ -232,8 +232,8 @@ function Breakdown({ invoice }: { invoice: InvoiceDetail }) {
           <dd className="font-semibold tabular-nums">{r.value < 0 ? '−' : ''}{formatCurrency(Math.abs(r.value))}</dd>
         </div>
       ))}
-      <div className="rounded-lg bg-data/10 px-3 py-2">
-        <dt className="text-xs text-data">Total</dt>
+      <div className="rounded-lg bg-cat-teal/12 px-3 py-2 dark:bg-cat-teal/15">
+        <dt className="text-xs text-cat-teal-text">Total</dt>
         <dd className="font-semibold tabular-nums">{formatCurrency(invoice.summary.total)}</dd>
       </div>
     </dl>

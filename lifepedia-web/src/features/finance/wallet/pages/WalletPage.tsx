@@ -75,7 +75,7 @@ export function WalletPage() {
             <StatCard label="Faturas abertas" tone="expense" icon={ReceiptIcon} hint="Soma do que já entrou nas faturas em aberto.">
               {formatCurrency(data.openTotal)}
             </StatCard>
-            <StatCard label="Fechadas a pagar" tone="data" icon={AlertTriangleIcon}
+            <StatCard label="Fechadas a pagar" tone="data" accent="teal" icon={AlertTriangleIcon}
               hint={data.toPay > 0 ? 'Faturas que já fecharam e ainda não foram marcadas como pagas.' : 'Nada fechado esperando pagamento.'}>
               {formatCurrency(data.toPay)}
             </StatCard>
@@ -140,7 +140,7 @@ function CardTile({ card, today }: { card: CardView; today: string }) {
       {card.pending && (
         <Link to={`/financeiro/carteira/${card.id}?fatura=${card.pending.month}`}
           className={cn('flex items-center gap-2 rounded-xl border px-3 py-2 text-sm',
-            card.pending.status === 'OVERDUE' ? 'border-expense/40 bg-expense/10' : 'border-amber-500/40 bg-amber-500/10')}>
+            card.pending.status === 'OVERDUE' ? 'border-expense/40 bg-expense/10' : 'border-warning/40 bg-warning/10')}>
           <AlertTriangleIcon className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             {card.pending.status === 'OVERDUE' ? 'Fatura vencida' : 'Fatura fechada'} de {formatCurrency(card.pending.total)}: {invoiceHint(card.pending).toLowerCase()}
@@ -149,9 +149,9 @@ function CardTile({ card, today }: { card: CardView; today: string }) {
       )}
       {card.limit && (
         <div className="space-y-1 px-1">
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+          <div className="h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-valuemin={0} aria-valuemax={100}
             aria-valuenow={Math.round(Math.min(100, (card.limit.used / card.limit.limit) * 100))} aria-label="Limite usado">
-            <div className="h-full rounded-full bg-data" style={{ width: `${Math.min(100, (card.limit.used / card.limit.limit) * 100)}%` }} />
+            <div className="h-full rounded-full bg-cat-teal" style={{ width: `${Math.min(100, (card.limit.used / card.limit.limit) * 100)}%` }} />
           </div>
           <p className="flex justify-between gap-2 text-xs text-muted-foreground">
             <span>Limite livre <span className="font-medium text-foreground tabular-nums">{formatCurrency(card.limit.available)}</span></span>

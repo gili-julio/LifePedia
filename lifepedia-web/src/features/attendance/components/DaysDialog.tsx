@@ -16,10 +16,10 @@ import { MarkButtons } from './MarkButtons'
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' })
 
 const STATUS_STYLE: Record<CommitmentDay['status'], string> = {
-  PRESENT: 'bg-income/15 text-income',
+  PRESENT: 'bg-income/15 text-income-text',
   ABSENT: 'bg-destructive/15 text-destructive',
   CANCELED: 'bg-muted text-muted-foreground',
-  PENDING: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+  PENDING: 'bg-warning/15 text-warning-text',
   UPCOMING: 'bg-muted text-muted-foreground',
 }
 

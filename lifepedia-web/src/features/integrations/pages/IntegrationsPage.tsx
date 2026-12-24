@@ -80,7 +80,7 @@ export function IntegrationsPage() {
                         <ul className="space-y-1">
                           {meta.benefits.map((b) => (
                             <li key={b} className="flex items-start gap-2 text-sm">
-                              <CheckIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{b}
+                              <CheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />{b}
                             </li>
                           ))}
                         </ul>

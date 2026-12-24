@@ -172,7 +172,7 @@ export function FriendsPage() {
               <TabsTrigger value="amigos">Meus amigos</TabsTrigger>
               <TabsTrigger value="pedidos">
                 Pedidos
-                {received > 0 && <span className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-white">{received}</span>}
+                {received > 0 && <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{received}</span>}
               </TabsTrigger>
               <TabsTrigger value="conquistas">Conquistas</TabsTrigger>
             </ScrollTabsList>

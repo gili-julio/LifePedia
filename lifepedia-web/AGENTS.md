@@ -7,7 +7,7 @@ atualizada**). Aqui ficam só as regras do front. Mudou tela, rota, estrutura ou
 ## Stack
 
 React 19 · TypeScript 6 · Vite 8 · Tailwind CSS v4 (sem `tailwind.config`, tema em `src/index.css`) ·
-shadcn/ui (estilo `radix-maia`: cantos bem arredondados, botões em pílula) · fonte Manrope (`@fontsource-variable/manrope`) · React Router 8 (data router) · TanStack Query 5 · React Hook Form + Zod 4 ·
+shadcn/ui (estilo `radix-maia`: cantos bem arredondados, botões em pílula) · tema "Sóbrio Elétrico" (ver **Tema e cores**) · fonte Manrope (`@fontsource-variable/manrope`) · React Router 8 (data router) · TanStack Query 5 · React Hook Form + Zod 4 ·
 Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · Tiptap 3 + lowlight (editor das notas) · three.js + three-mesh-bvh + gltf-transform + meshoptimizer + fflate (maquetes 3D) · pdfjs-dist (histórico da Escola, lido no navegador) · next-themes · sonner · lucide-react. Lint com oxlint.
 
 ## Convenções
@@ -16,7 +16,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Por feature**: `src/features/<modulo>/{types.ts, api.ts, components/, pages/}`. Páginas entram em
   `src/app/router.tsx` com `lazy`.
 - Import com alias `@/` (→ `src/`).
-- **Componentes shadcn**: adicione com `npx shadcn@latest add <nome>`; não reescreva `components/ui/*` à mão.
+- **Componentes shadcn**: adicione com `npx shadcn@latest add <nome>`; não reescreva `components/ui/*` à mão (exceção: textos em inglês para leitor de tela traduzidos, "Fechar" em `dialog`/`sheet` e "Abrir ou fechar menu" em `sidebar`; refaça ao atualizar o componente).
   Atenção: o CLI atual às vezes gera `import { cn } from "cn"` e instala o pacote npm `cn` — troque o import por
   `@/lib/utils` e rode `npm uninstall cn`. Trocar o estilo: `style` no `components.json` + `add <todos> --overwrite`.
 - **Dados do servidor só via TanStack Query**. Chaves começam com o nome do módulo (`['finance', ...]`) e as
@@ -33,7 +33,8 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Categorias** vêm da API (`useCategoryLookup()`); nunca fixe lista de categorias no código. Use `CategorySelect`,
   `CategoryBadge` e `ColorDot` para exibi-las.
 - **Totais**: sempre do `/summary` (componente `TotalCard`); não somar no front. Totais e indicadores usam
-  `components/StatCard` (card tingido pelo tom: `income`, `expense` ou `data`).
+  `components/StatCard` (card neutro; o tom `income`/`expense`/`data` pinta o valor e o chip do ícone, e `accent` põe a cor
+  do módulo no chip dos indicadores `data`).
 - **Listagens**: sempre paginadas e ordenadas pela API com o kit `components/data-table/`: `useListState` (página,
   tamanho, ordenação → `params` da query), `SortableHead` (cabeçalho clicável), `SortSelect` (ordenação no mobile),
   `DataTablePagination` (rodapé: intervalo, total, 10/25/50/100, páginas) e `useClampPage`. Mudou filtro/mês/aba?
@@ -73,7 +74,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Reordenar arrastando**: `components/SortableItems` (`@dnd-kit`: alça com `setActivatorNodeRef` e `touch-none`,
   `KeyboardSensor`, anúncios em pt-BR); mostre a nova ordem na hora (estado local até a API responder). No
   planejamento também há setas.
-- **Compartilhados**: `ColorPicker` (paleta em `lib/colors.ts`), `ConfirmDelete` e `SortableItems` ficam em
+- **Compartilhados**: `ColorPicker` (paleta em `lib/colors.ts`: só as 6 de `CATEGORY_SWATCHES`, com nome em `SWATCH_NAME`, + "Outra"), `ConfirmDelete` e `SortableItems` ficam em
   `src/components` — não importe componente de outro módulo.
 - **Tarefas** (`features/tasks`): chaves `['tasks', 'me' | groupId, ...]` (mutações invalidam o módulo e as
   notificações; mutações de grupo invalidam as tarefas). Rotas por `tasksBase(groupId)`; ação numa linha usa o
@@ -115,7 +116,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   `parseInstallment` (só para mostrar a ação; a API decide quais seguem).
 - **Frequência** (`features/attendance`): chaves `['attendance', ...]`; mutações invalidam o módulo, e as de tarefas
   também (tarefa ligada concluída conta presença). Contagem, status do dia e "pendente" sempre da API; o front só
-  escolhe o tom (`absenceTone`: laranja com falta e até 2 sobrando, vermelho ao passar) e sempre mostra o texto junto.
+  escolhe o tom (`absenceTone`: atenção/âmbar com falta e até 2 sobrando, vermelho ao passar) e sempre mostra o texto junto.
   Dia futuro só aceita "Sem aula" (`MarkButtons future`). Agenda pessoal: `useAttendanceAgenda` no `AgendaBoard`, bloco
   `CommitmentBlock` (posição pela grade, `blockStyle`); compromisso com a tarefa ligada no mesmo dia vira selo no bloco
   da tarefa (sem duplicar). Indicadores somam os compromissos (menos "sem aula") em `metrics.ts`.
@@ -171,7 +172,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   `AgendaBoard`, só leitura; dia/minutos em `calendar.ts`, no fuso do navegador).
 - **Dev** (`features/dev`): chaves `['dev', ...]`; mutações invalidam também `['integrations']` e `['tasks']` (issue vira
   tarefa). Busca de repositório espera 400 ms antes de chamar (`RepoDialog`). Link externo (MR, issue, atalho, chamada)
-  sempre `target="_blank" rel="noopener noreferrer"`. Mapa de calor (`ActivityHeatmap`) num tom só (`--primary` misturado
+  sempre `target="_blank" rel="noopener noreferrer"`. Mapa de calor (`ActivityHeatmap`) num tom só (`--cat-blue`, a cor do Dev, misturado
   com `--card`), legenda Menos/Mais e números do dia em texto (`aria-live`) ao passar o mouse ou focar. Raia e dias
   (`laneDays`, `laneLimit`) e a ordem das issues sempre da API; o front só escolhe o tom (`laneTone`: amarelo ao passar do
   limite, vermelho no dobro) em `LaneBadge`, sempre com o texto e ícone. Quadro (`LaneBoard`) agrupa pelas `lanes` do
@@ -181,7 +182,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   só o simulador). **Nenhuma conta no front**: saldo, rendimento, IR, inflação e o líquido de cada mês (`invested`) vêm
   da API; o front monta o pedido (`form.ts`, campos como texto, saldo aceita "-") e refaz com debounce de 400 ms sobre o
   pedido em JSON (`keepPreviousData`), como o simulador de financiamentos. Gráficos em `components/charts.tsx` (comparar
-  usa a paleta categórica validada do gráfico de bancos, cor pela posição escolhida). Dinheiro por `useMoney`.
+  usa `--chart-1..3`, cor pela posição escolhida). Dinheiro por `useMoney`.
 - **Entregas** (`features/deliveries`): chaves `['deliveries', ...]`; mutações invalidam o módulo e as notificações.
   Lista recarrega a cada 5 min com a tela aberta. Etapa, problema, dias em trânsito, parada e "chega hoje" sempre da API
   (`stage`, `problem`, `daysInTransit`, `stalledDays`, `arrivesToday`); textos e ícones das etapas em `labels.ts`
@@ -196,8 +197,8 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   texto. FIPE só pela API (`useFipeBrands/Models/Years/Price`, `FipePicker` com filtro de modelos). "Lançar no meu
   financeiro" por `FinanceFields` + `finance-link.ts` (padrão: categoria Transporte; grupos só ao criar); formulários que o
   usam esperam as categorias carregarem (Select não mostra valor que chega depois). Comprovante por `shrinkPhoto` (1600 px,
-  sem recorte), foto do veículo por `ImagePicker shape="rect"`. Gráfico de gasto empilhado com a paleta categórica validada
-  em ordem fixa por grupo (`GROUPS`), legenda na mesma ordem; consumo em linha com `--data`.
+  sem recorte), foto do veículo por `ImagePicker shape="rect"`. Gráfico de gasto empilhado com a paleta categórica do tema
+  em ordem fixa por grupo (`GROUPS`, "Outros" em cinza), legenda na mesma ordem; consumo em linha com `--cat-yellow` (cor do módulo).
 - **Admin, limites**: `LimitsCard` (aba Sistema) lê `useAdminLimits`; texto e unidade de cada chave em `LIMIT_LABEL`.
 - **Arquitetura** (`features/architecture`): chaves `['architecture', ...]`; mutações invalidam o módulo e as
   notificações. Papel sempre da API (`canAct(role, 'EDIT')` só esconde botões). **Conversão no navegador**
@@ -314,13 +315,53 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   prompt da IA; campo de formulário usa `amountToInput`). Preferência lembrada no `localStorage` (só ligado/desligado).
   Botão: `HideValuesButton` no `TopBar` e `PageHeader hideValues` nas telas com dinheiro (financeiro, abas de dinheiro
   do grupo). Tela nova com valores? Use `useMoney` e passe `hideValues`.
-- **Cores de significado**: `--income` (verde, ganho), `--expense` (vermelho, perda) e `--data` (azul, totais e
-  indicadores: saldo, %, planejado), com contraste AA também como texto em claro e escuro. Verde e vermelho se
-  confundem para quem tem daltonismo: nunca dependa só da cor — valor sempre com sinal `+`/`−` (`Money` com `type`),
-  ícone de seta (`TypeIcon`) e, nos gráficos, ganho à esquerda e perda à direita com legenda. Saldo negativo:
-  `text-destructive`. Botão principal é neutro (branco/preto), não verde. Tarefa/hábito feito usa `bg-income`.
-  Cores de **categoria** são do usuário: use-as em marcas (bolinha, barras), nunca como cor de texto.
-- **Navegação**: só em `components/layout/nav-items.ts` (seção → item com ícone → subitens, todos com `icon`;
+- **Tema e cores** ("Sóbrio Elétrico"; tokens em `src/index.css`, `:root` = claro, `.dark` = escuro, todos com contraste AA
+  como texto onde viram texto):
+  - **Base**: `background`, `card`/`popover`, `muted`/`accent` (superfície elevada e hover), `border`, `input`, `track`
+    (trilho de barras de progresso, `bg-track`), `sidebar-*`. Fonte Manrope; números com `tabular-nums`.
+  - **Roxo só para marca, botão principal, foco e item ativo**: `primary` (#7C3AED, texto branco), `ring` e `brand`
+    (destaque: ícone ativo, foco, raio), `brand-text` (links e texto ativo), `brand-soft`/`brand-soft-foreground` (aba
+    escolhida, seleção), `brand-border`, `sidebar-active` (fundo do item ativo do menu, com bolinha `bg-brand`). Link do
+    `Button`/`Badge` e aba ativa do `TabsList` ganham o roxo por regras em `index.css` (sem mexer em `components/ui`).
+  - **Status** (reservados, sempre com ícone ou texto): `income` (ganho, acerto, feito, Fácil), `expense`/`destructive`
+    (perda, erro, atrasado, Difícil), `warning` (atenção, revisar, Média) e `data` (azul da paleta, `cat-blue` no claro e
+    `#93C5FD` no escuro: só totais e indicadores neutros e módulos azuis; dentro de um módulo de outra cor use a cor do módulo
+    ou neutro, ex.: Concursos rosa, Escola laranja, Financeiro turquesa). Livre, zero e "ok" sem significado = neutro. Chip de
+    status = fundo com ~15% de alfa + texto `text-income-text`/`text-expense`/`text-warning-text` (as versões `-text`
+    passam AA sobre o fundo tingido no claro). Verde e vermelho se confundem para quem tem daltonismo: valor sempre com
+    sinal `+`/`−` (`Money` com `type`), ícone de seta (`TypeIcon`) e, nos gráficos, ganho à esquerda e perda à direita com
+    legenda. Saldo negativo: `text-destructive`. Tarefa/hábito feito usa `bg-income`.
+  - **Paleta categórica** (6 cores, ordem fixa, nunca uma 7ª: o que sobra vira cinza/"Outros"): `cat-blue`, `cat-orange`,
+    `cat-pink`, `cat-teal`, `cat-yellow`, `cat-gray` (marca: barras, bolinhas, ícones, fatias) e `cat-*-text` (texto de
+    chip). Classes prontas por cor em `lib/tones.ts` (`TONE_CLASS[tone].icon | text | soft | chip | mark | subIcon`); use-as em
+    vez de montar a classe. **Ícone x texto**: ícone usa `cat-*-icon` (no claro a cor da marca, >= 3:1 no branco e no
+    `#F5F5F7`; amarelo vira `#A16207` e rosa `#BE185D`; no escuro = texto de chip); texto usa `cat-*-text` (AA). Texto sobre
+    fundo de status sólido (`bg-income`, `bg-expense`, `bg-warning`) é `text-background`, nunca branco. Gráficos: `--chart-1..5` = azul, laranja, rosa, turquesa e amarelo; sem eixo duplo; legenda sempre.
+  - **Cor do módulo**: campo `tone` do item em `nav-items.ts` (o subitem só leva `tone` quando difere do item) e
+    `navStyle(to)` para achar ícone + cor de um caminho (títulos dos cartões do Início). Mapa: Financeiro, Financiamentos
+    e Preços = turquesa; Tarefas, Agenda, Frequência e Dev = azul; Notas, Entregas, Veículos e Arquitetura = amarelo;
+    Escola = laranja; Concursos (subitem da Escola), Grupos e Amigos = rosa; Integrações = cinza; Início sem cor (roxo
+    quando ativo). Nunca roxo nem cor de status para módulo. `StatCard` aceita `accent` (cor do módulo no chip do ícone
+    dos indicadores `data`).
+  - **Regra**: cor **sempre** junto de nome ou ícone, nunca sozinha.
+  - **Prioridade da tarefa** (`PRIORITY_COLOR` em `tasks/dates.ts`): baixa `cat-blue`, média `cat-yellow`, alta `expense`
+    (vermelho de status, como no mockup de tarefas). Sempre com o rótulo: bandeira + "Baixa/Média/Alta" na `TaskRow`, `title` +
+    `sr-only` na `WeekView` e no nome acessível do check.
+  - **Seleção** (aba ativa, segmentado Dia/Semana, Visual/Markdown, Faculdade/Concursos, prioridade e etiquetas no
+    diálogo): `bg-brand-soft text-brand-soft-foreground` (+ `border-brand-border` em pílulas). Folha de respostas do
+    simulado: respondida em `brand-soft`, atual em `primary`, marcada para voltar com borda `warning` e legenda.
+  - **Desvios do design system** (contraste): `--accent` no escuro = `#1F1F24` (igual a `muted`, hover visível no
+    `#131316`); textos de chip laranja/turquesa/amarelo mais escuros no claro; `warning-text`/`income-text` para texto;
+    rótulo de grupo do menu (`--sidebar-label`) e skeleton (`--skeleton`) por regra em `index.css`; avisos do sonner com as
+    cores de status por variáveis em `index.css` e abaixo da barra do topo (`offset` no `main.tsx`).
+  - **Cores do usuário** (categorias, etiquetas, listas, matérias): dado salvo no banco, nunca sobrescreva. Use-as em
+    marcas (bolinha, barras) e, como etiqueta, só por `colorChipStyle(cor)` de `lib/colors.ts` (fundo com alfa + texto
+    puxado para `--foreground`, legível nos dois temas); nunca a cor pura como texto. `CategoryBadge chip` nas tabelas,
+    etiquetas da tarefa em chip, ícone da linha de lançamento no celular com a cor da categoria (`EntryListItem color`,
+    o valor segue verde/vermelho). O seletor só sugere as 6 cores da paleta; cor antiga ou "Outra" continua valendo.
+    Cores padrão da API (categorias novas, etiqueta de Concursos rosa, tarefa da Escola laranja) usam os hex de
+    `CATEGORY_SWATCHES`; dados existentes não mudam.
+- **Navegação**: só em `components/layout/nav-items.ts` (seção → item com ícone e `tone` → subitens, todos com `icon`;
   `dynamic` para subitens da API, em `use-dynamic-links.ts`; subitem de grupo leva `group` e mostra a foto + alfinete).
   Grupos na sidebar = `useGroupShortcuts` (`/api/groups/shortcuts`, ordem da API); o `MutationCache` do `main.tsx`
   invalida `['groups', 'shortcuts']` após qualquer mutação (atividade de grupo vem de todo módulo). A sidebar (`AppSidebar`) é fixa a partir de `lg` (o `useIsMobile` de

@@ -111,7 +111,7 @@ function PasteGrades({ courses, registration, onDone }: { courses: Course[]; reg
               </div>
             )}
             {mismatch && (
-              <p className="flex gap-2 text-sm text-amber-700 dark:text-amber-400">
+              <p className="flex gap-2 text-sm text-warning-text">
                 <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
                 O texto é de {parsed.code} ({parsed.period}), mas a matéria é {course?.code ?? 'sem código'} ({course?.period ?? 'sem semestre'}).
               </p>

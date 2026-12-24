@@ -19,7 +19,7 @@ export function VehicleThumb({ vehicle, className }: { vehicle: { type: VehicleT
 
 const STAGE_STYLE = {
   OK: { icon: CheckCircle2Icon, className: 'text-income' },
-  SOON: { icon: ClockIcon, className: 'text-amber-600 dark:text-amber-400' },
+  SOON: { icon: ClockIcon, className: 'text-warning-text' },
   DUE: { icon: AlertTriangleIcon, className: 'text-destructive' },
 } as const
 

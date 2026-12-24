@@ -124,7 +124,7 @@ function AiBody({ data }: { data: AiOverview }) {
           <span>Leituras nas últimas 24 h</span>
           <span className="font-medium tabular-nums">{number(data.last24h)} de {number(data.dailyLimit)}</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={data.dailyLimit}
+        <div className="h-2 overflow-hidden rounded-full bg-track" role="meter" aria-valuemin={0} aria-valuemax={data.dailyLimit}
           aria-valuenow={data.last24h} aria-label="Leituras nas últimas 24 horas">
           <div className={used >= 90 ? 'h-full bg-destructive' : 'h-full bg-data'} style={{ width: `${Math.min(used, 100)}%` }} />
         </div>
@@ -181,7 +181,7 @@ function ModulesCard() {
                     <span className="min-w-0 truncate font-medium">{MODULE_LABEL[m.key]?.label ?? m.key}</span>
                     <span className="shrink-0 tabular-nums text-muted-foreground">{number(m.users)} ({share}%)</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-track">
                     <div className="h-full rounded-full bg-data" style={{ width: `${share}%` }} />
                   </div>
                   <p className="text-xs text-muted-foreground">{number(m.items)} {MODULE_LABEL[m.key]?.items ?? 'itens'}</p>

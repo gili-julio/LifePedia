@@ -58,7 +58,7 @@ export function AssignmentFields({ control, errors, groupId, repeatOn, fromCompl
                   onClick={() => field.onChange(on ? field.value.filter((id) => id !== m.user.id) : [...field.value, m.user.id])}
                   className={cn('flex h-8 items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-sm outline-none transition-colors motion-reduce:transition-none',
                     'focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                    on ? 'border-foreground bg-muted font-medium' : 'hover:bg-muted')}>
+                    on ? 'border-brand-border bg-brand-soft font-medium text-brand-soft-foreground' : 'hover:bg-muted')}>
                   <UserAvatar user={m.user} size="xs" />
                   {name(m.user.id)}
                   {on && <CheckIcon className="size-3.5" aria-hidden />}

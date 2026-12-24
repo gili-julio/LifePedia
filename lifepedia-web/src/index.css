@@ -7,8 +7,36 @@
 
 @theme inline {
     --color-income: var(--income);
+    --color-income-text: var(--income-text);
     --color-expense: var(--expense);
     --color-data: var(--data);
+    --color-warning: var(--warning);
+    --color-warning-text: var(--warning-text);
+    --color-brand: var(--brand);
+    --color-brand-text: var(--brand-text);
+    --color-brand-soft: var(--brand-soft);
+    --color-brand-soft-foreground: var(--brand-soft-foreground);
+    --color-brand-border: var(--brand-border);
+    --color-track: var(--track);
+    --color-sidebar-active: var(--sidebar-active);
+    --color-cat-blue: var(--cat-blue);
+    --color-cat-blue-text: var(--cat-blue-text);
+    --color-cat-orange: var(--cat-orange);
+    --color-cat-orange-text: var(--cat-orange-text);
+    --color-cat-pink: var(--cat-pink);
+    --color-cat-pink-text: var(--cat-pink-text);
+    --color-cat-teal: var(--cat-teal);
+    --color-cat-teal-text: var(--cat-teal-text);
+    --color-cat-yellow: var(--cat-yellow);
+    --color-cat-yellow-text: var(--cat-yellow-text);
+    --color-cat-gray: var(--cat-gray);
+    --color-cat-gray-text: var(--cat-gray-text);
+    --color-cat-blue-icon: var(--cat-blue-icon);
+    --color-cat-orange-icon: var(--cat-orange-icon);
+    --color-cat-pink-icon: var(--cat-pink-icon);
+    --color-cat-teal-icon: var(--cat-teal-icon);
+    --color-cat-yellow-icon: var(--cat-yellow-icon);
+    --color-cat-gray-icon: var(--cat-gray-icon);
     --font-heading: var(--font-sans);
     --font-sans: 'Manrope Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -52,79 +80,134 @@
 }
 
 :root {
-    /* LifePedia: ganho (verde), perda (vermelho) e dados/totais (azul); contraste AA também como texto. */
+    /* Tema "Sóbrio Elétrico" (ver AGENTS.md): status, marca roxa, paleta categórica `cat-*` e base; contraste AA como texto. */
     --income: #15803d;
+    --income-text: #166534;
     --expense: #b91c1c;
     --data: #1d4ed8;
-    --background: oklch(0.975 0.002 90);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.94 0.002 90);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.94 0.002 90);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.94 0.002 90);
-    --accent-foreground: oklch(0.205 0 0);
+    --warning: #b45309;
+    --warning-text: #92400e;
+    --brand: #7c3aed;
+    --brand-text: #6d28d9;
+    --brand-soft: #efe9fd;
+    --brand-soft-foreground: #5b21b6;
+    --brand-border: #dcd2fa;
+    --track: #e9e9ed;
+    --cat-blue: #1d4ed8;
+    --cat-blue-text: #1d4ed8;
+    --cat-orange: #c2410c;
+    --cat-orange-text: #9a3412;
+    --cat-pink: #ec4899;
+    --cat-pink-text: #be185d;
+    --cat-teal: #0d9488;
+    --cat-teal-text: #115e59;
+    --cat-yellow: #ca8a04;
+    --cat-yellow-text: #854d0e;
+    --cat-gray: #52525b;
+    --cat-gray-text: #3f3f46;
+    --cat-blue-icon: #1d4ed8;
+    --cat-orange-icon: #c2410c;
+    --cat-pink-icon: #be185d;
+    --cat-teal-icon: #0d9488;
+    --cat-yellow-icon: #a16207;
+    --cat-gray-icon: #52525b;
+    --sidebar-label: #71717a;
+    --skeleton: #dcdce0;
+    --background: #f5f5f7;
+    --foreground: #18181b;
+    --card: #ffffff;
+    --card-foreground: #18181b;
+    --popover: #ffffff;
+    --popover-foreground: #18181b;
+    --primary: #7c3aed;
+    --primary-foreground: #ffffff;
+    --secondary: #f4f4f6;
+    --secondary-foreground: #18181b;
+    --muted: #ececef;
+    --muted-foreground: #52525b;
+    --accent: #f4f4f6;
+    --accent-foreground: #18181b;
     --destructive: #b91c1c;
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: #1d4ed8;
-    --chart-2: #15803d;
-    --chart-3: #b91c1c;
-    --chart-4: oklch(0.556 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.95 0.002 90);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.91 0.002 90);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.9 0.002 90);
-    --sidebar-ring: oklch(0.708 0 0);
+    --border: #e4e4e7;
+    --input: #d4d4d8;
+    --ring: #7c3aed;
+    --chart-1: var(--cat-blue);
+    --chart-2: var(--cat-orange);
+    --chart-3: var(--cat-pink);
+    --chart-4: var(--cat-teal);
+    --chart-5: var(--cat-yellow);
+    --radius: 0.5rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #3f3f46;
+    --sidebar-primary: #7c3aed;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f4f4f6;
+    --sidebar-accent-foreground: #18181b;
+    --sidebar-active: #f1ecfe;
+    --sidebar-border: #ececef;
+    --sidebar-ring: #7c3aed;
 }
 
 .dark {
     --income: #4ade80;
+    --income-text: #4ade80;
     --expense: #f87171;
-    --data: #60a5fa;
-    --background: oklch(0.13 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.195 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --data: #93c5fd;
+    --warning: #fcd34d;
+    --warning-text: #fcd34d;
+    --brand: #a78bfa;
+    --brand-text: #c4b5fd;
+    --brand-soft: #221b35;
+    --brand-soft-foreground: #ede9fe;
+    --brand-border: #2e2546;
+    --track: #26262c;
+    --cat-blue: #3b82f6;
+    --cat-blue-text: #93c5fd;
+    --cat-orange: #fb923c;
+    --cat-orange-text: #fdba74;
+    --cat-pink: #ec4899;
+    --cat-pink-text: #f9a8d4;
+    --cat-teal: #5eead4;
+    --cat-teal-text: #99f6e4;
+    --cat-yellow: #fde047;
+    --cat-yellow-text: #fef08a;
+    --cat-gray: #71717a;
+    --cat-gray-text: #d4d4d8;
+    --cat-blue-icon: var(--cat-blue-text);
+    --cat-orange-icon: var(--cat-orange-text);
+    --cat-pink-icon: var(--cat-pink-text);
+    --cat-teal-icon: var(--cat-teal-text);
+    --cat-yellow-icon: var(--cat-yellow-text);
+    --cat-gray-icon: var(--cat-gray-text);
+    --sidebar-label: #8a8a93;
+    --skeleton: #26262c;
+    --background: #0a0a0c;
+    --foreground: #f4f4f5;
+    --card: #131316;
+    --card-foreground: #f4f4f5;
+    --popover: #131316;
+    --popover-foreground: #f4f4f5;
+    --primary: #7c3aed;
+    --primary-foreground: #ffffff;
+    --secondary: #17171b;
+    --secondary-foreground: #f4f4f5;
+    --muted: #1f1f24;
+    --muted-foreground: #a1a1aa;
+    --accent: #1f1f24;
+    --accent-foreground: #f4f4f5;
     --destructive: #f87171;
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: #60a5fa;
-    --chart-2: #4ade80;
-    --chart-3: #f87171;
-    --chart-4: oklch(0.556 0 0);
-    --chart-5: oklch(0.371 0 0);
-    --sidebar: oklch(0.1 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.922 0 0);
-    --sidebar-primary-foreground: oklch(0.205 0 0);
-    --sidebar-accent: oklch(0.22 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --border: #222228;
+    --input: #2e2e35;
+    --ring: #a78bfa;
+    --sidebar: #0e0e11;
+    --sidebar-foreground: #c8c8ce;
+    --sidebar-primary: #7c3aed;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #17171b;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-active: #1c1a24;
+    --sidebar-border: #1f1f24;
+    --sidebar-ring: #a78bfa;
 }
 
 @layer base {
@@ -140,6 +223,51 @@
   html {
     @apply font-sans;
     }
+}
+/* Botão principal com leve brilho roxo (mais forte no escuro). */
+@layer components {
+  [data-slot="button"][data-variant="default"] {
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  .dark [data-slot="button"][data-variant="default"] {
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 33%, transparent);
+  }
+}
+/* Link e aba ativa em roxo, rótulo de grupo do menu e skeleton com contraste nos dois temas. */
+@layer utilities {
+  .text-primary[data-variant="link"] {
+    color: var(--brand-text);
+  }
+  [data-slot="sidebar-group-label"][data-sidebar] {
+    color: var(--sidebar-label);
+  }
+  div[data-slot="skeleton"] {
+    background-color: var(--skeleton);
+  }
+  [data-slot="tabs-list"][data-variant="default"] {
+    background-color: var(--card);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  [data-slot="tabs-list"][data-variant="default"] [data-slot="tabs-trigger"][data-state="active"] {
+    border-color: transparent;
+    background-color: var(--brand-soft);
+    color: var(--brand-soft-foreground);
+  }
+}
+/* Avisos (sonner) com as cores de status do tema; fora de camada e mais específico que o CSS do próprio sonner. */
+html [data-sonner-toaster][data-sonner-theme] {
+  --success-bg: color-mix(in srgb, var(--income) 12%, var(--popover));
+  --success-border: color-mix(in srgb, var(--income) 35%, var(--popover));
+  --success-text: var(--income-text);
+  --error-bg: color-mix(in srgb, var(--expense) 12%, var(--popover));
+  --error-border: color-mix(in srgb, var(--expense) 35%, var(--popover));
+  --error-text: var(--expense);
+  --warning-bg: color-mix(in srgb, var(--warning) 12%, var(--popover));
+  --warning-border: color-mix(in srgb, var(--warning) 35%, var(--popover));
+  --warning-text: var(--warning-text);
+  --info-bg: color-mix(in srgb, var(--data) 12%, var(--popover));
+  --info-border: color-mix(in srgb, var(--data) 35%, var(--popover));
+  --info-text: var(--data);
 }
 /* Conteúdo das notas (editor e leitura). */
 @layer components {
@@ -195,7 +323,7 @@
     @apply border-l-4 pl-4 text-muted-foreground;
   }
   .note-content a {
-    @apply text-data underline underline-offset-2;
+    @apply text-brand-text underline underline-offset-2;
   }
   .note-content code {
     @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.9em];
@@ -235,7 +363,7 @@
     @apply pointer-events-none float-left h-0 text-muted-foreground content-[attr(data-placeholder)];
   }
   .note-wiki-link {
-    @apply rounded bg-data/10 px-0.5 text-data;
+    @apply rounded bg-brand/10 px-0.5 text-brand-text;
   }
   .note-wiki-link-missing {
     @apply bg-transparent text-muted-foreground underline decoration-dashed;

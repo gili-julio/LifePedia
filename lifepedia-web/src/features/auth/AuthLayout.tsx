@@ -1,18 +1,20 @@
-import { HeartPulseIcon, TargetIcon, WalletIcon } from 'lucide-react'
+import { HeartPulseIcon, type LucideIcon, TargetIcon, WalletIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/Logo'
+import { TONE_CLASS, type Tone } from '@/lib/tones'
+import { cn } from '@/lib/utils'
 import { LegalLinks } from '@/features/legal/LegalLinks'
 
-const highlights = [
-  { icon: WalletIcon, title: 'Finanças', text: 'Ganhos e despesas fixas, lançamentos do dia a dia e o saldo do mês.' },
-  { icon: TargetIcon, title: 'Metas', text: 'Em breve: objetivos pessoais acompanhados de perto.' },
-  { icon: HeartPulseIcon, title: 'Saúde e rotina', text: 'Em breve: hábitos, consultas e tudo que importa.' },
+const highlights: { icon: LucideIcon; tone: Tone; title: string; text: string }[] = [
+  { icon: WalletIcon, tone: 'teal', title: 'Finanças', text: 'Ganhos e despesas fixas, lançamentos do dia a dia e o saldo do mês.' },
+  { icon: TargetIcon, tone: 'gray', title: 'Metas', text: 'Em breve: objetivos pessoais acompanhados de perto.' },
+  { icon: HeartPulseIcon, tone: 'gray', title: 'Saúde e rotina', text: 'Em breve: hábitos, consultas e tudo que importa.' },
 ]
 
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between bg-muted p-10 lg:flex">
+      <aside className="hidden flex-col justify-between border-r bg-sidebar p-10 lg:flex">
         <Logo className="text-lg" />
         <div className="max-w-md space-y-8">
           <div className="space-y-3">
@@ -22,10 +24,10 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             </p>
           </div>
           <ul className="space-y-5">
-            {highlights.map(({ icon: Icon, title, text }) => (
+            {highlights.map(({ icon: Icon, tone, title, text }) => (
               <li key={title} className="flex gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
-                  <Icon className="size-4" />
+                <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', TONE_CLASS[tone].soft)}>
+                  <Icon className={cn('size-4', TONE_CLASS[tone].icon)} aria-hidden />
                 </span>
                 <div>
                   <p className="font-medium">{title}</p>

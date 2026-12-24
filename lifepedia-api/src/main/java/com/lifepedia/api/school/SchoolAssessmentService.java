@@ -19,7 +19,7 @@ import java.util.UUID;
 public class SchoolAssessmentService {
 
     static final int MAX_ASSESSMENTS = 40;
-    static final String TASK_COLOR = "#2563eb";
+    static final String TASK_COLOR = "#ea580c";
 
     private final SchoolService school;
     private final SchoolAssessmentRepository assessments;

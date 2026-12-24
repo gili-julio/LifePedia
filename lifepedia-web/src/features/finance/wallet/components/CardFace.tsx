@@ -32,7 +32,7 @@ export function CycleBar({ invoice, today, onColor }: { invoice: InvoiceSummary;
       <div className={cn('relative h-2 overflow-hidden rounded-full', onColor ? 'bg-white/25' : 'bg-muted')}
         role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
         aria-label={`Ciclo da fatura: ${percent}% passado`}>
-        <div className={cn('h-full rounded-full', onColor ? 'bg-white' : 'bg-data')} style={{ width: `${percent}%` }} />
+        <div className={cn('h-full rounded-full', onColor ? 'bg-white' : 'bg-cat-teal')} style={{ width: `${percent}%` }} />
       </div>
       <div className={cn('flex justify-between gap-2 text-[11px] tabular-nums', muted)}>
         <span>Abriu {formatDate(invoice.opensOn).slice(0, 5)}</span>

@@ -91,12 +91,17 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
   HIGH: 'Alta',
 }
 
-/** Cor da marca de prioridade (borda do círculo, bandeira); nunca em texto. */
+/** Cor da marca de prioridade (borda do círculo, bandeira): baixa azul, média amarela, alta vermelho de status; nunca em texto nem sozinha (sempre com o rótulo). */
 export const PRIORITY_COLOR: Record<Priority, string | null> = {
   NONE: null,
-  LOW: '#2a78d6',
-  MEDIUM: '#eda100',
-  HIGH: '#e34948',
+  LOW: 'var(--cat-blue)',
+  MEDIUM: 'var(--cat-yellow)',
+  HIGH: 'var(--expense)',
+}
+
+/** "Prioridade alta" (para leitor de tela e dica); sem prioridade, nada. */
+export function priorityText(priority: Priority) {
+  return priority === 'NONE' ? null : `Prioridade ${PRIORITY_LABEL[priority].toLowerCase()}`
 }
 
 /** Opções de lembrete (minutos antes do horário; a API aceita até 30 dias). */

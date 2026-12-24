@@ -1,4 +1,4 @@
-import { COLOR_SWATCHES } from '@/lib/colors'
+import { CATEGORY_SWATCHES } from '@/lib/colors'
 import { PRIORITY_COLOR } from '../dates'
 import type { LabelLookup } from '../labels'
 import type { TaskItem } from '../types'
@@ -13,8 +13,8 @@ export const COLOR_BY_LABEL: Record<ColorBy, string> = {
   group: 'Grupo',
 }
 
-export const NEUTRAL = '#64748b'
-const PALETTE = COLOR_SWATCHES.filter((c) => c !== NEUTRAL)
+export const NEUTRAL = '#71717a'
+const PALETTE = CATEGORY_SWATCHES.filter((c) => c !== NEUTRAL)
 
 /** Cor estável para um id (grupo sem posição conhecida). */
 export function hashColor(id: string) {

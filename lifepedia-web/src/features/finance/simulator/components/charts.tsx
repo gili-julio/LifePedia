@@ -31,7 +31,7 @@ function Row({ label, value, color, dashed, negative }: { label: string; value: 
 }
 
 const balanceConfig = {
-  simulated: { label: 'Simulado', color: 'var(--data)' },
+  simulated: { label: 'Simulado', color: 'var(--cat-teal)' },
   current: { label: 'Sem mudanças', color: 'var(--muted-foreground)' },
 } satisfies ChartConfig
 
@@ -53,7 +53,7 @@ export function BalanceChart({ points, invest }: { points: SimulationPoint[]; in
             const row = payload[0].payload as (typeof data)[number]
             return (
               <Box title={formatMonth(row.month)}>
-                <Row color="var(--data)" label="Simulado" value={row.simulated} negative />
+                <Row color="var(--cat-teal)" label="Simulado" value={row.simulated} negative />
                 {invest && <Row label="Em conta" value={row.cash} negative />}
                 {invest && <Row label="Investido (líquido)" value={row.invested} />}
                 <Row color="var(--muted-foreground)" dashed label="Sem mudanças" value={row.current} negative />
@@ -70,7 +70,7 @@ export function BalanceChart({ points, invest }: { points: SimulationPoint[]; in
 }
 
 const investConfig = {
-  contributed: { label: 'Aportado', color: 'var(--data)' },
+  contributed: { label: 'Aportado', color: 'var(--cat-teal)' },
   interest: { label: 'Rendimento', color: 'var(--income)' },
 } satisfies ChartConfig
 
@@ -91,7 +91,7 @@ export function InvestmentChart({ points }: { points: SimulationPoint[] }) {
             const row = payload[0].payload as (typeof data)[number]
             return (
               <Box title={formatMonth(row.month)}>
-                <Row color="var(--data)" label="Aportado" value={row.contributed} />
+                <Row color="var(--cat-teal)" label="Aportado" value={row.contributed} />
                 <Row color="var(--income)" label="Rendimento" value={row.interest} />
                 {row.tax > 0 && <Row label="IR se resgatar" value={-row.tax} />}
                 <div className="my-0.5 border-t" />
@@ -110,17 +110,13 @@ export function InvestmentChart({ points }: { points: SimulationPoint[] }) {
   )
 }
 
-/** Mesma paleta categórica validada do gráfico de bancos; a cor segue a posição escolhida, não o valor. */
-const COMPARE_COLORS = [
-  { light: '#2a78d6', dark: '#3987e5' },
-  { light: '#eb6834', dark: '#d95926' },
-  { light: '#1baf7a', dark: '#199e70' },
-]
+/** Paleta categórica do tema (`--chart-1..3`); a cor segue a posição escolhida, não o valor. */
+const COMPARE_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)']
 
 /** Saldo simulado de 2 ou 3 simulações salvas, mês a mês. */
 export function CompareChart({ items }: { items: CompareItem[] }) {
   const { formatCompactCurrency } = useMoney()
-  const config: ChartConfig = Object.fromEntries(items.map((item, i) => [`s${i}`, { label: item.name, theme: COMPARE_COLORS[i] }]))
+  const config: ChartConfig = Object.fromEntries(items.map((item, i) => [`s${i}`, { label: item.name, color: COMPARE_COLORS[i] }]))
   const longest = items.reduce((max, item) => (item.points.length > max.points.length ? item : max), items[0])
   const data = longest.points.map((p, t) => ({
     month: p.month,

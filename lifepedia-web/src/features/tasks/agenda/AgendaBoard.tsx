@@ -269,8 +269,8 @@ export function AgendaBoard({ group, header }: Props) {
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex rounded-full border p-0.5" role="group" aria-label="Visualização">
         {(['dia', 'semana'] as const).map((v) => (
-          <Button key={v} size="sm" variant={view === v ? 'secondary' : 'ghost'} aria-pressed={view === v}
-            className="h-7 rounded-full px-3" onClick={() => update({ vista: v })}>
+          <Button key={v} size="sm" variant="ghost" aria-pressed={view === v}
+            className={cn('h-7 rounded-full px-3', view === v && 'bg-brand-soft text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground')} onClick={() => update({ vista: v })}>
             {v === 'dia' ? 'Dia' : 'Semana'}
           </Button>
         ))}
@@ -473,7 +473,7 @@ function WeekStrip({ day, today, onPick }: { day: string; today: string; onPick:
         <button key={d} type="button" aria-pressed={d === day} onClick={() => onPick(d)}
           className={cn('flex flex-col items-center rounded-lg py-1 text-xs outline-none transition-colors motion-reduce:transition-none',
             'focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            d === day ? 'bg-foreground text-background' : 'hover:bg-muted', d === today && d !== day && 'font-semibold text-primary')}>
+            d === day ? 'bg-primary text-primary-foreground' : 'hover:bg-muted', d === today && d !== day && 'font-semibold text-brand-text')}>
           <span>{WEEKDAYS_SHORT[isoWeekday(d) - 1]}</span>
           <span className="text-sm tabular-nums">{Number(d.slice(8))}</span>
         </button>
@@ -629,8 +629,8 @@ function DayColumn({ date, range, max, items, commitments, events, now, onCreate
       {now !== null && now >= startMin && now < endMin && (
         <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: (now - startMin) * PX }}
           aria-label={`Agora, ${fromMinutes(now)}`}>
-          <span className="-ml-1 size-2 rounded-full bg-destructive" />
-          <span className="h-0.5 flex-1 bg-destructive" />
+          <span className="-ml-1 size-2 rounded-full bg-brand" />
+          <span className="h-0.5 flex-1 bg-brand" />
         </div>
       )}
     </div>

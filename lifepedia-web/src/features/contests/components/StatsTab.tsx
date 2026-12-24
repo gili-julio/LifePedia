@@ -36,16 +36,16 @@ export function StatsTab() {
         : (
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard label="Acerto" tone="data" icon={TargetIcon} hint={`${s.correct} de ${s.answered} questões`}>
+              <StatCard label="Acerto" tone="data" accent="pink" icon={TargetIcon} hint={`${s.correct} de ${s.answered} questões`}>
                 {s.rate == null ? '-' : `${s.rate}%`}
               </StatCard>
-              <StatCard label="Hoje" tone={s.today >= s.dailyGoal ? 'income' : 'data'} icon={CheckCheckIcon} hint={`Meta: ${s.dailyGoal} por dia`}>
+              <StatCard label="Hoje" tone={s.today >= s.dailyGoal ? 'income' : 'data'} accent="pink" icon={CheckCheckIcon} hint={`Meta: ${s.dailyGoal} por dia`}>
                 {s.today}
               </StatCard>
-              <StatCard label="Sequência" tone="data" icon={FlameIcon} hint="Dias seguidos resolvendo">
+              <StatCard label="Sequência" tone="data" accent="pink" icon={FlameIcon} hint="Dias seguidos resolvendo">
                 {s.streak} dia{s.streak === 1 ? '' : 's'}
               </StatCard>
-              <StatCard label="Discursivas" tone="data" icon={PenLineIcon} hint={s.essayRate == null ? 'Nenhuma corrigida' : `Nota média: ${s.essayRate}% dos pontos`}>
+              <StatCard label="Discursivas" tone="data" accent="pink" icon={PenLineIcon} hint={s.essayRate == null ? 'Nenhuma corrigida' : `Nota média: ${s.essayRate}% dos pontos`}>
                 {s.essays}
               </StatCard>
             </div>

@@ -76,15 +76,12 @@ export const DOCUMENT_LABEL: Record<DocumentKind, string> = {
   OTHER: 'Outro',
 }
 
-/**
- * Grupos dos gráficos (espelha `ExpenseKind.Group`), na ordem fixa da paleta categórica validada
- * (azul, laranja, verde-água, amarelo; ver o gráfico de bancos).
- */
+/** Grupos dos gráficos (espelha `ExpenseKind.Group`), em ordem fixa na paleta categórica do tema; "Outros" em cinza. */
 export const GROUPS = [
-  { key: 'fuel', label: 'Combustível', color: '#2a78d6' },
-  { key: 'maintenance', label: 'Manutenção', color: '#eb6834' },
-  { key: 'documents', label: 'Documentos e taxas', color: '#1baf7a' },
-  { key: 'other', label: 'Outros', color: '#eda100' },
+  { key: 'fuel', label: 'Combustível', color: 'var(--cat-blue)' },
+  { key: 'maintenance', label: 'Manutenção', color: 'var(--cat-orange)' },
+  { key: 'documents', label: 'Documentos e taxas', color: 'var(--cat-teal)' },
+  { key: 'other', label: 'Outros', color: 'var(--cat-gray)' },
 ] as const
 
 export const STAGE_LABEL: Record<Stage, string> = { OK: 'Em dia', SOON: 'Chegando', DUE: 'Passou da hora' }

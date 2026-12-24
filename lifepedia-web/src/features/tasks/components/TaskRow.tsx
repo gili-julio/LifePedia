@@ -7,9 +7,9 @@ import {
   ChevronDownIcon,
   ClockIcon,
   EllipsisVerticalIcon,
+  FlagIcon,
   FlameIcon,
   GripVerticalIcon,
-  HashIcon,
   ListChecksIcon,
   type LucideIcon,
   MessageCircleIcon,
@@ -23,9 +23,10 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { colorChipStyle } from '@/lib/colors'
 import { cn } from '@/lib/utils'
 import { useBoard } from '../board'
-import { dayLabel, describeRepeat, formatTime, PRIORITY_COLOR, PRIORITY_LABEL, reminderLabel } from '../dates'
+import { dayLabel, describeRepeat, formatTime, PRIORITY_COLOR, PRIORITY_LABEL, priorityText, reminderLabel } from '../dates'
 import type { LabelLookup } from '../labels'
 import { eachProgress, isDoneFor } from '../progress'
 import type { TaskItem } from '../types'
@@ -82,14 +83,14 @@ export function TaskRow({ item, labels, today, sortId, dragDisabled, showDate, e
         </button>
       )}
       <button type="button" role="checkbox" aria-checked={done} disabled={busy} onClick={onToggle}
-        aria-label={done ? `Desmarcar ${item.title}` : `Concluir ${item.title}`}
-        title={item.priority !== 'NONE' ? `Prioridade ${PRIORITY_LABEL[item.priority].toLowerCase()}` : undefined}
+        aria-label={`${done ? 'Desmarcar' : 'Concluir'} ${item.title}${priorityText(item.priority) ? `, ${priorityText(item.priority)?.toLowerCase()}` : ''}`}
+        title={priorityText(item.priority) ?? undefined}
         className={cn(
           'relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 outline-none transition-colors motion-reduce:transition-none after:absolute after:-inset-2',
           'focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50',
           done ? 'border-transparent bg-income text-background' : 'border-muted-foreground/60 hover:bg-muted',
         )}
-        style={!done && color ? { borderColor: color, background: `${color}1a` } : undefined}>
+        style={!done && color ? { borderColor: color, background: `color-mix(in srgb, ${color} 10%, transparent)` } : undefined}>
         {done && <CheckIcon className="size-3.5" strokeWidth={3} />}
       </button>
 
@@ -107,13 +108,19 @@ export function TaskRow({ item, labels, today, sortId, dragDisabled, showDate, e
             </span>
           )}
           {time && <span className="flex items-center gap-1"><ClockIcon className="size-3.5" aria-hidden />{time}</span>}
+          {color && !done && (
+            <span className="flex items-center gap-1" title={priorityText(item.priority) ?? undefined}>
+              <FlagIcon className="size-3.5 fill-current" style={{ color }} aria-hidden />
+              <span className="sr-only">Prioridade</span>{PRIORITY_LABEL[item.priority]}
+            </span>
+          )}
           {item.reminderMinutes !== null && item.dueTime && (
             <BellIcon className="size-3.5" aria-label={`Lembrete: ${reminderLabel(item.reminderMinutes).toLowerCase()}`} />
           )}
           {item.habit && item.streak !== null && item.streak > 0 && (
             <span className="flex items-center gap-0.5 font-medium text-foreground"
               title={`Sequência de ${item.streak}`} aria-label={`Sequência de ${item.streak}`}>
-              <FlameIcon className="size-3.5 text-orange-500" aria-hidden />
+              <FlameIcon className="size-3.5 text-cat-orange" aria-hidden />
               <span className="tabular-nums" aria-hidden>{item.streak}</span>
             </span>
           )}
@@ -166,8 +173,8 @@ export function TaskRow({ item, labels, today, sortId, dragDisabled, showDate, e
             </span>
           )}
           {tags.map((tag) => (
-            <span key={tag.id} className="flex items-center gap-0.5">
-              <HashIcon className="size-3" style={{ color: tag.color }} aria-hidden />{tag.name}
+            <span key={tag.id} className="inline-flex max-w-40 items-center rounded-full px-2 py-0.5 font-medium" style={colorChipStyle(tag.color)}>
+              <span className="sr-only">Etiqueta </span><span className="truncate">{tag.name}</span>
             </span>
           ))}
           {extra}

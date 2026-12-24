@@ -50,7 +50,7 @@ createRoot(document.getElementById('root')!).render(
         <AuthProvider>
           <TooltipProvider>
             <RouterProvider router={router} />
-            <Toaster richColors position="top-right" />
+            <Toaster richColors position="top-right" offset={{ top: 64, right: 16 }} mobileOffset={{ top: 56 }} />
           </TooltipProvider>
         </AuthProvider>
       </QueryClientProvider>

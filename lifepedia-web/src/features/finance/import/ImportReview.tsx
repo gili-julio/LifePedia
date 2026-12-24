@@ -303,7 +303,7 @@ function useMissing(selected: ImportRow[]) {
 function MissingList({ items }: { items: Transaction[] }) {
   const { formatCurrency } = useMoney()
   return (
-    <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm" role="note">
+    <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm" role="note">
       <p className="flex items-center gap-1.5 font-medium"><AlertTriangleIcon className="size-4 shrink-0" /> Lançados por você e que não vieram no documento</p>
       <p className="text-xs text-muted-foreground">
         Se a fatura já fechou, confira: podem ter caído em outra fatura, sido estornados ou digitados com valor diferente.

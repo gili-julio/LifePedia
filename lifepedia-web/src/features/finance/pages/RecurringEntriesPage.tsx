@@ -35,6 +35,7 @@ import { TypeIcon } from '../components/TypeIcon'
 import { toBankFilter } from '../bank-filter'
 import { isActiveIn, valueIn } from '../fixed'
 import type { EntryType, RecurringEntry } from '../types'
+import { useCategoryColor } from '../use-category-lookup'
 import { useSelection } from '../use-selection'
 
 const isCurrent = (entry: RecurringEntry) => isActiveIn(entry, currentYearMonth())
@@ -83,6 +84,7 @@ type EntryListProps = {
 
 function EntryList({ data, list, type, total, onCreate, onEdit, onDelete, onMore, selection, filtered, search }: EntryListProps) {
   const { formatCurrency } = useMoney()
+  const categoryColor = useCategoryColor()
   const entries = data?.items ?? []
   const noun = type === 'INCOME' ? 'ganho fixo' : 'despesa fixa'
   const totalLabel = total === undefined ? '—' : formatCurrency(total)
@@ -115,6 +117,7 @@ function EntryList({ data, list, type, total, onCreate, onEdit, onDelete, onMore
             <EntryListItem
               key={entry.id}
               type={entry.type}
+              color={categoryColor(entry.categoryId)}
               title={entry.description}
               highlight={search || undefined}
               muted={!isCurrent(entry)}
@@ -171,7 +174,7 @@ function EntryList({ data, list, type, total, onCreate, onEdit, onDelete, onMore
                   <span className="font-medium"><Highlight text={entry.description} query={search} /></span>
                 </div>
               </TableCell>
-              <TableCell><CategoryBadge categoryId={entry.categoryId} /></TableCell>
+              <TableCell><CategoryBadge categoryId={entry.categoryId} chip /></TableCell>
               <TableCell className="hidden xl:table-cell"><BankBadge bank={entry.bank} /></TableCell>
               <TableCell>{entry.dayOfMonth ?? '—'}</TableCell>
               <TableCell className="hidden lg:table-cell">{period(entry)}</TableCell>

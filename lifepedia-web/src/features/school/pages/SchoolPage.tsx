@@ -163,17 +163,17 @@ function EnrollmentView({ detail, onImport, onCourse, onHome }: {
       {enrollment.active && enrollment.sigaaReadAt && <SigaaRead enrollment={enrollment} onHome={onHome} />}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={enrollment.rules.scale === 'CONCEPT' ? 'Média' : 'Índice (IRA)'} tone="data" icon={GaugeIcon}
+        <StatCard label={enrollment.rules.scale === 'CONCEPT' ? 'Média' : 'Índice (IRA)'} tone="data" accent="orange" icon={GaugeIcon}
           hint={enrollment.official?.indices.IRA != null
             ? `No SIGAA: IRA ${formatGrade(enrollment.official.indices.IRA)}${enrollment.official.indices.MC != null ? `, MC ${formatGrade(enrollment.official.indices.MC)}` : ''}`
             : 'Média final ponderada pela carga horária'}>
           {formatGrade(enrollment.index)}
         </StatCard>
-        <StatCard label="Carga cumprida" tone="data" icon={BookOpenCheckIcon}
+        <StatCard label="Carga cumprida" tone="data" accent="orange" icon={BookOpenCheckIcon}
           hint={progress.totalRequired ? `de ${progress.totalRequired} h (${percent}%)` : 'Informe a carga exigida no vínculo'}>
           {progress.totalDone} h
         </StatCard>
-        <StatCard label="Semestres que faltam" tone="data" icon={HourglassIcon}
+        <StatCard label="Semestres que faltam" tone="data" accent="orange" icon={HourglassIcon}
           hint={progress.ongoing ? `${progress.ongoing} h em andamento` : 'Pelo ritmo dos semestres cursados'}>
           {progress.termsLeft ?? '-'}
         </StatCard>
@@ -277,9 +277,9 @@ function ProgressRow({ label, done, required }: { label: string; done: number; r
         <span>{label}</span>
         <span className="tabular-nums text-muted-foreground">{done} h{required ? ` de ${required} h (${percent}%)` : ''}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label}
+      <div className="h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-label={label}
         aria-valuenow={percent ?? undefined} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-data transition-all motion-reduce:transition-none" style={{ width: `${percent ?? 0}%` }} />
+        <div className="h-full rounded-full bg-cat-orange transition-all motion-reduce:transition-none" style={{ width: `${percent ?? 0}%` }} />
       </div>
     </div>
   )
@@ -348,7 +348,7 @@ function Week({ items }: { items: WeekItem[] }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-2">
-        <CalendarClockIcon className="size-5 text-data" aria-hidden />
+        <CalendarClockIcon className="size-5 text-cat-orange-icon" aria-hidden />
         <h2 className="text-lg font-semibold">Para entregar</h2>
       </div>
       <Card className="py-0">

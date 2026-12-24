@@ -153,7 +153,7 @@ export function GroupsPage() {
               <TabsTrigger value="groups">Meus grupos</TabsTrigger>
               <TabsTrigger value="requests">
                 Solicitações
-                {pending > 0 && <span className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-white">{pending}</span>}
+                {pending > 0 && <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{pending}</span>}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="groups" className="pt-4"><MyGroups onCreate={() => setCreating(true)} /></TabsContent>

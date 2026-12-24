@@ -80,7 +80,7 @@ function Pick({ aiEnabled, onRead, onCancel }: { aiEnabled: boolean; onRead: (re
         <div className="grid gap-3 sm:grid-cols-2">
           <button type="button" disabled={busy} onClick={() => pdfInput.current?.click()}
             className="flex flex-col gap-2 rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50 disabled:opacity-60 motion-reduce:transition-none">
-            <FileTextIcon className="size-5 text-data" aria-hidden />
+            <FileTextIcon className="size-5 text-cat-orange-icon" aria-hidden />
             <span className="font-medium">PDF do SIGAA</span>
             <span className="text-sm text-muted-foreground">
               Ensino &gt; Emitir Histórico. O arquivo é lido no seu navegador e não sai do aparelho.
@@ -88,7 +88,7 @@ function Pick({ aiEnabled, onRead, onCancel }: { aiEnabled: boolean; onRead: (re
           </button>
           <button type="button" disabled={busy || !aiEnabled} onClick={() => aiInput.current?.click()}
             className="flex flex-col gap-2 rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50 disabled:opacity-60 motion-reduce:transition-none">
-            <SparklesIcon className="size-5 text-data" aria-hidden />
+            <SparklesIcon className="size-5 text-cat-orange-icon" aria-hidden />
             <span className="font-medium">Outra instituição (IA)</span>
             <span className="text-sm text-muted-foreground">
               {aiEnabled ? 'PDF ou foto do histórico ou boletim, até 3 arquivos. O arquivo vai para a IA do Google ler; nada fica guardado.'

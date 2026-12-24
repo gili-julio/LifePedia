@@ -24,13 +24,13 @@ export const LINK_KINDS = Object.keys(LINK_KIND) as LinkKind[]
 
 /** Texto e cor (bolinha) de cada status de pipeline. */
 export const PIPELINE: Record<PipelineStatus, { label: string; dot: string }> = {
-  SUCCESS: { label: 'Passou', dot: 'bg-emerald-500' },
+  SUCCESS: { label: 'Passou', dot: 'bg-income' },
   FAILED: { label: 'Falhou', dot: 'bg-destructive' },
-  RUNNING: { label: 'Rodando', dot: 'bg-sky-500' },
-  PENDING: { label: 'Esperando', dot: 'bg-amber-500' },
+  RUNNING: { label: 'Rodando', dot: 'bg-data' },
+  PENDING: { label: 'Esperando', dot: 'bg-warning' },
   CANCELED: { label: 'Cancelada', dot: 'bg-muted-foreground' },
   SKIPPED: { label: 'Pulada', dot: 'bg-muted-foreground' },
-  MANUAL: { label: 'Manual', dot: 'bg-violet-500' },
+  MANUAL: { label: 'Manual', dot: 'bg-cat-gray' },
 }
 
 export const devProjectUrl = (id: string) => `/dev/${id}`

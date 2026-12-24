@@ -25,13 +25,13 @@ export function upcomingLabel(upcoming: number) {
 
 export const TONE_BAR: Record<AbsenceTone, string> = {
   ok: 'bg-data',
-  near: 'bg-orange-500',
+  near: 'bg-warning',
   over: 'bg-destructive',
 }
 
 export const TONE_TEXT: Record<AbsenceTone, string> = {
   ok: 'text-muted-foreground',
-  near: 'text-orange-700 dark:text-orange-300',
+  near: 'text-warning-text',
   over: 'text-destructive',
 }
 

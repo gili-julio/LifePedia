@@ -5,9 +5,9 @@ import type { InvoiceStatus, InvoiceSummary } from './types'
 /** Texto, ícone e tom de cada situação; sempre com texto, nunca só a cor. */
 export const STATUS: Record<InvoiceStatus, { label: string; icon: LucideIcon; tone: string }> = {
   FUTURE: { label: 'Próxima', icon: CalendarClockIcon, tone: 'bg-muted text-muted-foreground' },
-  OPEN: { label: 'Aberta', icon: CircleDotIcon, tone: 'bg-data/15 text-data' },
-  CLOSED: { label: 'Fechada', icon: LockIcon, tone: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' },
-  PAID: { label: 'Paga', icon: CheckCircle2Icon, tone: 'bg-income/15 text-income' },
+  OPEN: { label: 'Aberta', icon: CircleDotIcon, tone: 'bg-cat-teal/12 text-cat-teal-text dark:bg-cat-teal/15' },
+  CLOSED: { label: 'Fechada', icon: LockIcon, tone: 'bg-warning/15 text-warning-text' },
+  PAID: { label: 'Paga', icon: CheckCircle2Icon, tone: 'bg-income/15 text-income-text' },
   OVERDUE: { label: 'Vencida', icon: AlertTriangleIcon, tone: 'bg-expense/15 text-expense' },
 }
 
