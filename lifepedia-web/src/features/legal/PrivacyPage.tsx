@@ -80,10 +80,16 @@ export function PrivacyPage() {
             unidades, reposição, média, frequência, faltas, professor, e-mail do professor, sala, horário, links, o
             compromisso da Frequência e o grupo com quem você compartilha), além das provas e trabalhos (nome, data, unidade,
             peso, nota e se foi entregue). Da tela inicial do SIGAA, se você colar: índices acadêmicos, carga horária pendente,
-            semestre de entrada, nome do orientador acadêmico, sala e horário das turmas, atividades e novidades das turmas. O PDF
+            semestre de entrada, nome do orientador acadêmico, sala e horário das turmas, atividades e novidades das turmas
+            (guardamos cada leitura dos índices para mostrar a evolução e quando foi a última). O PDF
             do histórico, o texto das notas e o da tela inicial são lidos só no seu aparelho; só o que você confirmar na prévia é
             enviado (nunca sua matrícula, e-mail ou outros dados da tela). No grupo, os membros veem links, professor, sala e as próximas
             avaliações, nunca as suas notas.</li>
+          <li>Concursos: as respostas que você dá às questões (alternativa, se acertou e quando), a fila de revisão das que
+            errou, os simulados (nome, regras, respostas, marcações e o texto das discursivas), as discursivas corrigidas pela
+            IA (o seu texto, a nota e o comentário) e o plano até a prova (nome, data, meta diária e disciplinas). As
+            questões da base são do LifePedia, não suas; o acerto de cada questão é somado entre todos, sem mostrar quem
+            respondeu.</li>
         </List>
         <p><strong>Dados técnicos</strong></p>
         <List>
@@ -143,7 +149,9 @@ export function PrivacyPage() {
             devolver os lançamentos. Usamos o plano pago da API, em que o Google não usa esse conteúdo para melhorar seus
             produtos, mas pode registrá-lo por tempo limitado para detectar abusos, conforme os termos dele. O mesmo vale
             para a leitura do histórico escolar pela IA na Escola: o PDF ou a foto vai inteiro para o Gemini devolver as
-            matérias, e nada dele fica guardado no LifePedia (só o que você importar).</li>
+            matérias, e nada dele fica guardado no LifePedia (só o que você importar). Nos Concursos, ao pedir a correção
+            de uma discursiva, enviamos ao Gemini o seu texto junto do enunciado, do padrão de resposta e dos critérios da
+            questão; a nota e o comentário voltam e ficam guardados com o seu texto. Nada é enviado se você não pedir.</li>
           <li><strong>Serviços que você liga</strong> (Google Agenda, GitLab, GitHub, Duolingo): o LifePedia acessa a sua
             conta neles só com a permissão que você deu e lê o que aparece no Dev, na Agenda e no Início. No Google, só a
             leitura das agendas; no GitLab e no GitHub, se o token permitir, o LifePedia também muda as etiquetas das

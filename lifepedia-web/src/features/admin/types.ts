@@ -20,7 +20,7 @@ export type Overview = {
 /** Espelha as chaves de `AdminStats.MODULES`. */
 export type ModuleKey =
   | 'FINANCE' | 'TASKS' | 'NOTES' | 'ATTENDANCE' | 'FINANCING' | 'GROUPS' | 'CHAT' | 'FRIENDS' | 'AI_IMPORT' | 'PUSH'
-  | 'ARCHITECTURE' | 'DEV' | 'INTEGRATIONS' | 'AI_DAILY' | 'DELIVERIES' | 'SIMULATOR' | 'VEHICLES' | 'SCHOOL'
+  | 'ARCHITECTURE' | 'DEV' | 'INTEGRATIONS' | 'AI_DAILY' | 'DELIVERIES' | 'SIMULATOR' | 'VEHICLES' | 'SCHOOL' | 'CONTESTS'
 
 export type Modules = { totalUsers: number; modules: { key: ModuleKey; users: number; items: number }[] }
 
@@ -77,7 +77,7 @@ export type AdminUser = {
 /** Espelha as colunas de `AdminStats.USER_COUNTS`. */
 export type UserCountKey =
   | 'transactions' | 'recurring' | 'tasks' | 'notes' | 'commitments' | 'financings' | 'groups' | 'friends' | 'messages'
-  | 'ai_imports' | 'architecture' | 'dev' | 'integrations' | 'deliveries' | 'simulations' | 'vehicles'
+  | 'ai_imports' | 'architecture' | 'dev' | 'integrations' | 'deliveries' | 'simulations' | 'vehicles' | 'contests'
 
 export type AdminUserDetail = {
   user: AdminUser
@@ -96,6 +96,7 @@ export type AdminUserDetail = {
 export type AuditAction =
   | 'ADMIN_GRANTED' | 'ADMIN_REVOKED' | 'ADMIN_FIXED' | 'USER_BLOCKED' | 'USER_UNBLOCKED' | 'SESSIONS_REVOKED'
   | 'ANNOUNCEMENT_CREATED' | 'ANNOUNCEMENT_ENDED' | 'BROADCAST_SENT'
+  | 'CONTEST_IMPORTED' | 'CONTEST_GENERATED' | 'CONTEST_EDITED' | 'CONTEST_SETTINGS'
 
 export type AuditEntry = {
   id: string
@@ -130,7 +131,7 @@ export type Audience = 'ALL' | 'ADMINS'
 export type BroadcastRequest = { title: string; body: string; audience: Audience }
 
 /** Espelha `AdminDtos.ServiceLimit`. */
-export type LimitKey = 'TRACK17' | 'TRACK17_DAILY' | 'GEMINI_IMPORT' | 'GEMINI_DAILY' | 'GOOGLE_CALENDAR' | 'FIPE' | 'PRICE_CHECKS'
+export type LimitKey = 'TRACK17' | 'TRACK17_DAILY' | 'GEMINI_IMPORT' | 'GEMINI_DAILY' | 'GOOGLE_CALENDAR' | 'FIPE' | 'PRICE_CHECKS' | 'GEMINI_CONTEST'
 export type ServiceLimit = {
   key: LimitKey
   configured: boolean

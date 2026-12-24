@@ -28,6 +28,11 @@ public class CommitmentLinks {
     public record LinkedCommitment(UUID id, String name) {
     }
 
+    /** Dias (1 = segunda), horário e período do compromisso; {@code endDate} nulo = sem fim. */
+    public record Slot(UUID id, String name, List<Integer> weekdays, LocalTime time, int durationMinutes, LocalDate startDate,
+                       LocalDate endDate) {
+    }
+
     /** Contagem do compromisso; {@code remaining} = faltas que ainda cabem (negativo = passou). */
     public record CommitmentCount(UUID id, String name, int presences, int absences, int remaining) {
     }
@@ -47,6 +52,13 @@ public class CommitmentLinks {
     @Transactional(readOnly = true)
     public List<LinkedCommitment> all(UUID userId) {
         return commitments.findByUserIdOrderByNameAsc(userId).stream().map(CommitmentLinks::linked).toList();
+    }
+
+    /** Horários de todos os compromissos da pessoa (ex.: para avisar choque com uma aula nova). */
+    @Transactional(readOnly = true)
+    public List<Slot> slots(UUID userId) {
+        return commitments.findByUserIdOrderByNameAsc(userId).stream().map(c -> new Slot(c.getId(), c.getName(), c.getWeekdays(),
+                c.getStartTime(), c.getDurationMinutes(), c.getStartDate(), c.getEndDate())).toList();
     }
 
     /** Compromisso pessoal novo (ex.: aula de uma matéria da Escola), com as mesmas regras da tela da Frequência. */

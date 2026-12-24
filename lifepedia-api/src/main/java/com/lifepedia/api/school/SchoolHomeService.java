@@ -1,6 +1,7 @@
 package com.lifepedia.api.school;
 
 import com.lifepedia.api.attendance.CommitmentLinks;
+import com.lifepedia.api.attendance.CommitmentLinks.Slot;
 import com.lifepedia.api.school.SchoolCourse.Category;
 import com.lifepedia.api.school.SchoolCourse.Status;
 import com.lifepedia.api.school.SchoolDtos.ActivityMatch;
@@ -14,6 +15,7 @@ import com.lifepedia.api.school.SchoolDtos.HomeMeeting;
 import com.lifepedia.api.school.SchoolDtos.HomeNews;
 import com.lifepedia.api.school.SchoolDtos.News;
 import com.lifepedia.api.school.SchoolDtos.Official;
+import com.lifepedia.api.school.SchoolDtos.OfficialPoint;
 import com.lifepedia.api.school.SchoolEnrollment.Scale;
 import com.lifepedia.api.task.TaskLinks;
 import org.springframework.stereotype.Service;
@@ -23,24 +25,31 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * Aplica o que a pessoa marcou na prévia da tela inicial do SIGAA (lida no navegador): dados e índices do vínculo, sala e
- * horário das turmas (com o compromisso da Frequência, se pedido), atividades como provas e trabalhos e as novidades.
+ * Aplica o que a pessoa marcou na prévia da tela inicial do SIGAA (lida no navegador): dados e índices do vínculo (com o
+ * histórico das leituras), sala e horário das turmas (com o compromisso da Frequência, se pedido, e o aviso de choque de
+ * horário), atividades como provas e trabalhos e as novidades.
  */
 @Service
 public class SchoolHomeService {
 
     static final int MAX_NEWS = 10;
+    static final int MAX_HISTORY = 100;
 
     private final SchoolService school;
     private final SchoolCourseRepository courses;
@@ -61,24 +70,32 @@ public class SchoolHomeService {
         this.clock = clock;
     }
 
-    /** Casa turmas e atividades com as matérias do semestre pelo nome; {@code dryRun} só diz o que casaria. */
+    /** Casa turmas e atividades com as matérias do semestre pelo nome (ou pela escolhida); {@code dryRun} só diz o que casaria. */
     @Transactional
     public HomeImportResult importHome(UUID userId, UUID enrollmentId, HomeImportRequest request) {
         SchoolEnrollment enrollment = school.findEnrollment(userId, enrollmentId);
         boolean dryRun = Boolean.TRUE.equals(request.dryRun());
-        Map<String, SchoolCourse> byName = byName(courses.findByEnrollmentId(enrollmentId), request.period());
-        if (!dryRun) applyEnrollment(enrollment, request.enrollment(), request.official());
+        List<SchoolCourse> mine = courses.findByEnrollmentId(enrollmentId);
+        Map<UUID, SchoolCourse> byId = mine.stream().collect(Collectors.toMap(SchoolCourse::getId, Function.identity()));
+        Map<String, SchoolCourse> byName = byName(mine, request.period());
+        if (!dryRun) {
+            applyEnrollment(enrollment, request.enrollment(), request.official());
+            enrollment.setSigaaReadAt(OffsetDateTime.now(clock));
+        }
 
+        List<HomeClass> classList = list(request.classes());
+        List<Slot> slots = classList.stream().anyMatch(c -> c.meeting() != null) ? commitments.slots(userId) : List.of();
         List<ClassMatch> classes = new ArrayList<>();
         Set<String> classNames = new HashSet<>();
         int coursesCreated = 0;
         int commitmentsCreated = 0;
-        for (HomeClass item : list(request.classes())) {
+        for (HomeClass item : classList) {
             String key = SchoolService.normalize(item.name());
             if (!classNames.add(key)) continue;
             SchoolCourse course = byName.get(key);
             boolean existed = course != null;
-            boolean hadCommitment = existed && course.getCommitmentId() != null;
+            UUID linked = existed ? course.getCommitmentId() : null;
+            List<String> conflicts = conflicts(item, classList, slots, linked);
             if (!existed) {
                 coursesCreated++;
                 if (!dryRun) {
@@ -96,7 +113,7 @@ public class SchoolHomeService {
                     commitmentsCreated++;
                 }
             }
-            classes.add(new ClassMatch(item.name().trim(), course == null ? null : course.getId(), hadCommitment, created));
+            classes.add(new ClassMatch(item.name().trim(), course == null ? null : course.getId(), linked != null, created, conflicts));
         }
 
         List<ActivityMatch> activities = new ArrayList<>();
@@ -104,12 +121,13 @@ public class SchoolHomeService {
         int updated = 0;
         for (HomeActivity item : list(request.activities())) {
             String key = SchoolService.normalize(item.courseName());
-            SchoolCourse course = byName.get(key);
+            SchoolCourse course = item.courseId() != null ? byId.get(item.courseId()) : byName.get(key);
             String title = item.title().trim();
+            Integer reminder = item.reminderMinutes() != null ? item.reminderMinutes() : request.reminderMinutes();
             if (course == null) {
-                boolean fromClasses = classNames.contains(key);
+                boolean fromClasses = item.courseId() == null && classNames.contains(key);
                 if (fromClasses) created++;
-                activities.add(new ActivityMatch(item.courseName(), title, fromClasses, false, false));
+                activities.add(new ActivityMatch(item.courseName(), title, fromClasses, false, false, false));
                 continue;
             }
             Optional<SchoolAssessment> same = assessments.findByCourseId(course.getId()).stream()
@@ -117,12 +135,13 @@ public class SchoolHomeService {
             boolean taskCreated = false;
             if (same.isPresent()) {
                 updated++;
-                if (!dryRun) update(userId, course, same.get(), item, request.reminderMinutes());
+                if (!dryRun) taskCreated = update(userId, course, same.get(), item, reminder);
             } else {
                 created++;
-                if (!dryRun) taskCreated = create(userId, course, item, request.reminderMinutes());
+                if (!dryRun) taskCreated = create(userId, course, item, reminder);
             }
-            activities.add(new ActivityMatch(item.courseName(), title, true, same.isPresent(), taskCreated));
+            boolean hasTask = same.isPresent() && same.get().getTaskId() != null && !taskCreated;
+            activities.add(new ActivityMatch(item.courseName(), title, true, same.isPresent(), hasTask, taskCreated));
         }
 
         int newsAdded = 0;
@@ -137,6 +156,7 @@ public class SchoolHomeService {
             current.add(news);
             current.sort(Comparator.comparing(News::date, Comparator.nullsLast(Comparator.reverseOrder())));
             course.setNews(json.writeValueAsString(current.subList(0, Math.min(MAX_NEWS, current.size()))));
+            course.setNewsUnread(true);
         }
         return new HomeImportResult(classes, activities, newsAdded, coursesCreated, created, updated, commitmentsCreated);
     }
@@ -147,11 +167,14 @@ public class SchoolHomeService {
             if (SchoolService.blankToNull(data.startPeriod()) != null) enrollment.setStartPeriod(data.startPeriod());
             if (SchoolService.blankToNull(data.advisor()) != null) enrollment.setAdvisor(data.advisor().trim());
         }
-        if (official != null) {
-            enrollment.setOfficial(json.writeValueAsString(new Official(official.indices(), official.pendingMandatory(),
-                    official.pendingOptional(), official.pendingComplementary(), official.totalRequired(), official.percent(),
-                    LocalDate.now(clock))));
-        }
+        if (official == null) return;
+        LocalDate today = LocalDate.now(clock);
+        enrollment.setOfficial(json.writeValueAsString(new Official(official.indices(), official.pendingMandatory(),
+                official.pendingOptional(), official.pendingComplementary(), official.totalRequired(), official.percent(), today)));
+        List<OfficialPoint> history = new ArrayList<>(school.history(enrollment).stream().filter(p -> !today.equals(p.readOn())).toList());
+        history.add(new OfficialPoint(today, official.indices() == null ? Map.of() : official.indices(), official.percent()));
+        history.sort(Comparator.comparing(OfficialPoint::readOn, Comparator.nullsFirst(Comparator.naturalOrder())));
+        enrollment.setOfficialHistory(json.writeValueAsString(history.subList(Math.max(0, history.size() - MAX_HISTORY), history.size())));
     }
 
     private SchoolCourse newCourse(UUID userId, SchoolEnrollment enrollment, String period, String name) {
@@ -181,21 +204,59 @@ public class SchoolHomeService {
         assessment.set(item.title().trim(), item.kind(), item.dueDate(), item.dueTime(), null, BigDecimal.ONE, null);
         assessment.markFromSigaa();
         assessments.save(assessment);
-        if (!Boolean.TRUE.equals(item.createTask())) return false;
-        tasks.createPersonal(userId, SchoolAssessmentService.taskTitle(course, assessment), null, item.dueDate(), item.dueTime(),
-                reminderMinutes, SchoolAssessmentService.label(course), SchoolAssessmentService.TASK_COLOR)
+        return Boolean.TRUE.equals(item.createTask()) && addTask(userId, course, assessment, reminderMinutes);
+    }
+
+    /**
+     * Mesma atividade de novo: só prazo e tipo mudam (nota, peso e unidade ficam); a tarefa ligada acompanha sem mudar o lembrete,
+     * e a que ficou sem tarefa ganha uma se pedido.
+     */
+    private boolean update(UUID userId, SchoolCourse course, SchoolAssessment assessment, HomeActivity item, Integer reminderMinutes) {
+        assessment.set(assessment.getTitle(), item.kind(), item.dueDate(), item.dueTime(), assessment.getUnit(), assessment.getWeight(),
+                assessment.getGrade());
+        if (assessment.getTaskId() != null) {
+            tasks.movePersonal(userId, assessment.getTaskId(), SchoolAssessmentService.taskTitle(course, assessment), item.dueDate(),
+                    item.dueTime());
+            return false;
+        }
+        return Boolean.TRUE.equals(item.createTask()) && assessment.getDoneAt() == null
+                && addTask(userId, course, assessment, reminderMinutes);
+    }
+
+    private boolean addTask(UUID userId, SchoolCourse course, SchoolAssessment assessment, Integer reminderMinutes) {
+        tasks.createPersonal(userId, SchoolAssessmentService.taskTitle(course, assessment), null, assessment.getDueDate(),
+                assessment.getDueTime(), reminderMinutes, SchoolAssessmentService.label(course), SchoolAssessmentService.TASK_COLOR)
                 .ifPresent(assessment::setTaskId);
         return assessment.getTaskId() != null;
     }
 
-    /** Mesma atividade de novo: só prazo e tipo mudam (nota, peso e unidade ficam); a tarefa ligada acompanha. */
-    private void update(UUID userId, SchoolCourse course, SchoolAssessment assessment, HomeActivity item, Integer reminderMinutes) {
-        assessment.set(assessment.getTitle(), item.kind(), item.dueDate(), item.dueTime(), assessment.getUnit(), assessment.getWeight(),
-                assessment.getGrade());
-        if (assessment.getTaskId() != null) {
-            tasks.reschedulePersonal(userId, assessment.getTaskId(), SchoolAssessmentService.taskTitle(course, assessment),
-                    item.dueDate(), item.dueTime(), reminderMinutes);
+    /** Compromissos da Frequência (menos o já ligado à matéria) e outras turmas da lista que caem no mesmo horário. */
+    private static List<String> conflicts(HomeClass item, List<HomeClass> all, List<Slot> slots, UUID linked) {
+        HomeMeeting meeting = item.meeting();
+        if (meeting == null) return List.of();
+        List<String> names = new ArrayList<>();
+        for (Slot slot : slots) {
+            if (slot.id().equals(linked)) continue;
+            if (overlaps(meeting, slot.weekdays(), slot.time(), slot.durationMinutes(), slot.startDate(), slot.endDate())) {
+                names.add(slot.name());
+            }
         }
+        for (HomeClass other : all) {
+            HomeMeeting m = other.meeting();
+            if (other == item || m == null || SchoolService.normalize(other.name()).equals(SchoolService.normalize(item.name()))) continue;
+            if (overlaps(meeting, m.weekdays(), m.time(), m.durationMinutes(), m.startDate(), m.endDate())) names.add(other.name().trim());
+        }
+        return names.stream().filter(Objects::nonNull).distinct().toList();
+    }
+
+    private static boolean overlaps(HomeMeeting a, List<Integer> weekdays, LocalTime time, int durationMinutes, LocalDate startDate,
+                                    LocalDate endDate) {
+        if (a.weekdays().stream().noneMatch(weekdays::contains)) return false;
+        if (a.endDate() != null && startDate != null && a.endDate().isBefore(startDate)) return false;
+        if (endDate != null && endDate.isBefore(a.startDate())) return false;
+        int startA = a.time().toSecondOfDay() / 60;
+        int startB = time.toSecondOfDay() / 60;
+        return startA < startB + durationMinutes && startB < startA + a.durationMinutes();
     }
 
     /** Matérias pelo nome: as do semestre primeiro, depois as em andamento de outro semestre. */

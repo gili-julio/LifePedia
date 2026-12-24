@@ -141,6 +141,12 @@ public class SchoolController {
         return assessments.done(CurrentUser.id(jwt), id, assessmentId, request.done());
     }
 
+    @PostMapping("/courses/{id}/news-seen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void newsSeen(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        school.newsSeen(CurrentUser.id(jwt), id);
+    }
+
     @DeleteMapping("/courses/{id}/assessments/{assessmentId}")
     public CourseDetail deleteAssessment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID assessmentId) {
         return assessments.delete(CurrentUser.id(jwt), id, assessmentId);

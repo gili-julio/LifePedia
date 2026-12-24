@@ -1,7 +1,8 @@
-import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts'
-import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts'
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
+import { formatDate } from '@/lib/format'
 import { formatGrade } from '../labels'
-import type { PeriodView } from '../types'
+import type { OfficialPoint, PeriodView } from '../types'
 
 type TooltipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }> }
 
@@ -32,6 +33,48 @@ export function PeriodsChart({ periods, passAverage }: { periods: PeriodView[]; 
           }} />
         <Bar dataKey="average" fill="var(--color-average)" radius={[4, 4, 0, 0]} maxBarSize={40} />
       </BarChart>
+    </ChartContainer>
+  )
+}
+
+const indicesConfig = {
+  IRA: { label: 'IRA', color: 'var(--cat-orange)' },
+  MC: { label: 'MC', color: 'var(--muted-foreground)' },
+} satisfies ChartConfig
+
+type IndexRow = { readOn: string; IRA: number | null; MC: number | null; point: OfficialPoint }
+
+/** IRA e MC de cada leitura da tela inicial do SIGAA (os outros índices e o % integralizado no detalhe). */
+export function IndicesChart({ history }: { history: OfficialPoint[] }) {
+  const data: IndexRow[] = history.filter((p) => p.readOn).map((p) => ({
+    readOn: p.readOn!, IRA: p.indices.IRA ?? null, MC: p.indices.MC ?? null, point: p,
+  }))
+  return (
+    <ChartContainer config={indicesConfig} className="aspect-auto h-56 w-full">
+      <LineChart data={data} margin={{ top: 8, left: 4, right: 12 }}>
+        <CartesianGrid vertical={false} strokeDasharray="3 3" />
+        <XAxis dataKey="readOn" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16}
+          tickFormatter={(v: string) => formatDate(v).slice(0, 5)} />
+        <YAxis tickLine={false} axisLine={false} width={32} domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} />
+        <ChartTooltip cursor={{ stroke: 'var(--border)' }}
+          content={(props) => {
+            const { active, payload } = props as TooltipProps
+            if (!active || !payload?.length) return null
+            const { point } = payload[0].payload as IndexRow
+            return (
+              <div className="grid min-w-36 gap-1 rounded-lg border bg-background px-2.5 py-2 text-xs shadow-xl">
+                <p className="font-medium">{point.readOn ? formatDate(point.readOn) : ''}</p>
+                {Object.entries(point.indices).map(([k, v]) => (
+                  <p key={k}>{k} <span className="font-medium tabular-nums">{formatGrade(v)}</span></p>
+                ))}
+                {point.percent != null && <p className="text-muted-foreground">{point.percent}% integralizado</p>}
+              </div>
+            )
+          }} />
+        <ChartLegend content={<ChartLegendContent />} />
+        <Line dataKey="IRA" type="monotone" stroke="var(--color-IRA)" strokeWidth={2} dot={{ r: 4 }} connectNulls />
+        <Line dataKey="MC" type="monotone" stroke="var(--color-MC)" strokeWidth={2} strokeDasharray="5 4" dot={{ r: 4 }} connectNulls />
+      </LineChart>
     </ChartContainer>
   )
 }

@@ -64,16 +64,17 @@ public class SchoolAssessmentService {
         return school.detail(userId, course);
     }
 
-    /** Marca como entregue (conclui a tarefa ligada) ou volta para pendente (a tarefa fica como está). */
+    /** Marca como entregue (conclui a tarefa ligada) ou volta para pendente (reabre a tarefa ligada). */
     @Transactional
     public CourseDetail done(UUID userId, UUID courseId, UUID id, boolean done) {
         SchoolCourse course = school.findCourse(userId, courseId);
         SchoolAssessment assessment = find(courseId, id);
-        if (done && assessment.getDoneAt() == null) {
-            assessment.setDoneAt(OffsetDateTime.now(clock));
+        if (done) {
+            if (assessment.getDoneAt() == null) assessment.setDoneAt(OffsetDateTime.now(clock));
             if (assessment.getTaskId() != null) tasks.completePersonal(userId, assessment.getTaskId());
-        } else if (!done) {
+        } else {
             assessment.setDoneAt(null);
+            if (assessment.getTaskId() != null) tasks.reopenPersonal(userId, assessment.getTaskId());
         }
         return school.detail(userId, course);
     }

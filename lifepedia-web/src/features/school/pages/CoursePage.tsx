@@ -12,7 +12,7 @@ import {
   TriangleAlertIcon,
   UsersIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDelete } from '@/components/ConfirmDelete'
@@ -25,7 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useAssessmentDone, useCourse, useDeleteAssessment, useDeleteCourse, useNoteFolder, useSchool } from '../api'
+import { useAssessmentDone, useCourse, useDeleteAssessment, useDeleteCourse, useNewsSeen, useNoteFolder, useSchool } from '../api'
 import { AssessmentDialog } from '../components/AssessmentDialog'
 import { CourseDialog } from '../components/CourseDialog'
 import { GradesDialog } from '../components/GradesDialog'
@@ -65,6 +65,11 @@ function CourseView({ detail }: { detail: CourseDetail }) {
   const [editing, setEditing] = useState<Assessment | null>(null)
   const close = (open: boolean) => { if (!open) { setDialog(null); setEditing(null) } }
   const back = `/escola?vinculo=${course.enrollmentId}`
+  const { mutate: seen } = useNewsSeen()
+
+  useEffect(() => {
+    if (course.newsUnread) seen(course.id)
+  }, [course.id, course.newsUnread, seen])
 
   async function openFolder() {
     try {

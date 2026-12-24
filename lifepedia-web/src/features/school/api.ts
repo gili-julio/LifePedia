@@ -138,6 +138,15 @@ export function useAssessmentDone() {
     api<CourseDetail>(`${BASE}/courses/${courseId}/assessments/${id}/done`, { method: 'PUT', body: { done } }))
 }
 
+/** Abriu a matéria: as novidades trazidas do SIGAA deixam de ser novas. */
+export function useNewsSeen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (courseId: string) => api<void>(`${BASE}/courses/${courseId}/news-seen`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
+  })
+}
+
 export function useDeleteAssessment() {
   return useSchoolMutation(({ courseId, id }: { courseId: string; id: string }) =>
     api<CourseDetail>(`${BASE}/courses/${courseId}/assessments/${id}`, { method: 'DELETE' }))

@@ -1,0 +1,128 @@
+{
+  "fonte": "Gerada pelo LifePedia (estilo FGV, tribunais, TI)",
+  "origem": "GERADA",
+  "estilo": "FGV",
+  "questoes": [
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Engenharia de Software",
+      "assuntos": ["Microsserviços", "API Gateway", "Service Discovery"],
+      "dificuldade": "MEDIA",
+      "textoAssociado": "Um tribunal pretende dividir o sistema de processo eletrônico, hoje um monólito Java, em microsserviços (distribuição, peticionamento, intimações e consulta pública), expostos para os sistemas de outros órgãos e para o portal do cidadão.",
+      "enunciado": "Considerando a situação descrita, redija um texto que aborde: (a) duas vantagens e duas desvantagens da arquitetura de microsserviços em relação ao monólito; (b) o papel de um API Gateway e de um mecanismo de Service Discovery (como o Spring Cloud Eureka) nessa arquitetura; (c) uma estratégia para manter a consistência dos dados entre serviços que antes compartilhavam o mesmo banco.",
+      "padraoResposta": "(a) Vantagens: implantação e escala independentes de cada serviço; isolamento de falhas; equipes autônomas por domínio; liberdade de tecnologia por serviço; ciclos de entrega menores. Desvantagens: complexidade operacional (monitoramento, rastreamento distribuído, mais implantações); latência e falhas de rede entre serviços; consistência eventual dos dados; testes de integração mais difíceis; necessidade de maturidade em DevOps. (b) O API Gateway é o ponto único de entrada: roteia as requisições para o serviço certo, centraliza autenticação e autorização (por exemplo, validação de tokens OAuth2/OIDC), limita taxa de requisições, agrega respostas, faz TLS e versionamento, escondendo a topologia interna. O Service Discovery mantém o registro das instâncias ativas de cada serviço (registro, heartbeat e remoção): os serviços se registram no Eureka e o gateway ou os clientes consultam o registro para descobrir endereços dinamicamente, permitindo balanceamento de carga e escala sem configurar IPs fixos. (c) Cada serviço passa a ser dono do seu banco (database per service). A consistência entre serviços é eventual, obtida por eventos de domínio publicados em mensageria (Kafka ou RabbitMQ), com o padrão Saga (coreografia ou orquestração) e ações compensatórias para desfazer etapas; o padrão Outbox garante que o evento seja publicado junto com a gravação local; consumidores idempotentes evitam duplicidade.",
+      "criterios": [
+        {"nome": "Vantagens e desvantagens dos microsserviços", "pontos": 5},
+        {"nome": "Papel do API Gateway e do Service Discovery", "pontos": 5},
+        {"nome": "Consistência de dados entre serviços", "pontos": 5}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    },
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Computação em Nuvem e DevOps",
+      "assuntos": ["CI/CD", "GitLab CI", "DevSecOps", "SonarQube"],
+      "dificuldade": "MEDIA",
+      "enunciado": "A equipe de desenvolvimento de um tribunal usa GitLab e quer adotar integração e entrega contínuas com práticas de DevSecOps. Redija um texto que: (a) diferencie integração contínua, entrega contínua e implantação contínua; (b) proponha os estágios de um pipeline no GitLab CI para uma aplicação Spring Boot, indicando o que cada estágio faz; (c) explique como a análise estática de código (por exemplo, com SonarQube) e outros controles de segurança entram no pipeline, citando o conceito de quality gate.",
+      "padraoResposta": "(a) Integração contínua: integrar as mudanças na linha principal com frequência, com build e testes automatizados a cada commit ou merge request, detectando erros cedo. Entrega contínua: o software está sempre em estado de ser liberado; o pipeline gera artefato versionado e implanta automaticamente até homologação, e a ida para produção depende de aprovação manual. Implantação contínua: toda mudança que passa no pipeline vai para produção sem intervenção humana. (b) Estágios no .gitlab-ci.yml: build (compilação com Maven e geração do jar), test (testes unitários com JUnit e relatório de cobertura), quality ou análise (SonarQube, verificação de dependências vulneráveis, SAST, varredura de segredos), package (imagem Docker e envio ao registry), deploy para homologação, testes de integração ou aceitação (por exemplo, Selenium ou Cucumber) e deploy em produção com job manual ou regra por branch e tag; uso de cache, artefatos e variáveis protegidas. (c) DevSecOps leva a segurança para o início do ciclo (shift left): o SonarQube analisa bugs, code smells, vulnerabilidades e hotspots de segurança, cobertura e duplicação; o quality gate define limites mínimos (por exemplo, zero vulnerabilidade crítica e cobertura mínima no código novo) e, se reprovado, o pipeline falha e o merge é bloqueado. Somam-se SCA (análise de dependências), varredura da imagem do contêiner, DAST em homologação e gestão de segredos fora do código, alinhados ao OWASP Top Ten.",
+      "criterios": [
+        {"nome": "Diferença entre integração, entrega e implantação contínuas", "pontos": 4},
+        {"nome": "Estágios do pipeline no GitLab CI", "pontos": 6},
+        {"nome": "Análise estática, quality gate e segurança no pipeline", "pontos": 5}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    },
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Segurança da Informação",
+      "assuntos": ["OWASP Top Ten", "Injeção", "Controle de acesso"],
+      "dificuldade": "MEDIA",
+      "enunciado": "Em auditoria de um sistema web do tribunal foram encontrados: consultas SQL montadas por concatenação de parâmetros vindos da tela e uma rota que devolve os dados de um processo sigiloso apenas pelo número informado na URL, sem verificar quem pede. Com base no OWASP Top Ten, redija um texto que: (a) identifique as duas categorias de vulnerabilidade e explique como podem ser exploradas; (b) indique as medidas de correção de cada uma; (c) cite duas práticas do ciclo de desenvolvimento que ajudam a evitar que falhas como essas cheguem à produção.",
+      "padraoResposta": "(a) A primeira é Injeção (A03 na lista de 2021): o atacante envia entradas como ' OR 1=1 -- ou comandos UNION para alterar a consulta, lendo, alterando ou apagando dados e até executando comandos no banco. A segunda é Quebra de Controle de Acesso (A01), no caso referência direta insegura a objeto (IDOR): basta trocar o número do processo na URL para acessar dados de processos sigilosos de outras partes, sem autorização. (b) Injeção: usar consultas parametrizadas ou prepared statements e ORM (JPA/Hibernate) com parâmetros, nunca concatenar; validar entradas por lista de permitidos; conta de banco com privilégio mínimo; tratar erros sem expor detalhes. Controle de acesso: verificar no servidor, a cada requisição, se o usuário autenticado tem permissão sobre aquele recurso (perfil, parte do processo, nível de sigilo), negar por padrão, não confiar em dados do cliente, usar identificadores não previsíveis quando cabível e registrar tentativas de acesso negadas em log para auditoria. (c) Exemplos: revisão de código e análise estática (SAST, SonarQube) no pipeline com quality gate; testes de segurança automatizados e DAST em homologação; modelagem de ameaças nos requisitos; capacitação da equipe e uso de checklists OWASP ASVS; testes unitários de autorização.",
+      "criterios": [
+        {"nome": "Identificação e exploração das vulnerabilidades", "pontos": 5},
+        {"nome": "Medidas de correção", "pontos": 6},
+        {"nome": "Práticas do ciclo de desenvolvimento seguro", "pontos": 4}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    },
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Segurança da Informação",
+      "assuntos": ["OAuth2", "OpenID Connect", "SSO", "Keycloak"],
+      "dificuldade": "DIFICIL",
+      "enunciado": "O tribunal quer que servidores e advogados usem um único login (SSO) para acessar vários sistemas, com o Keycloak como provedor de identidade. Redija um texto que: (a) diferencie OAuth 2.0 de OpenID Connect, citando o papel do access token e do ID token; (b) descreva o fluxo Authorization Code com PKCE em uma aplicação SPA; (c) explique como uma API REST em Spring Boot valida o token recebido e aplica autorização por papéis.",
+      "padraoResposta": "(a) OAuth 2.0 é um framework de autorização delegada: permite que um cliente acesse recursos em nome do usuário por meio de um access token emitido pelo servidor de autorização, com escopos, sem receber a senha. Não define autenticação. O OpenID Connect é uma camada de identidade sobre o OAuth 2.0: acrescenta o ID token (um JWT assinado com claims do usuário, como sub, iss, aud, exp), o escopo openid e o endpoint userinfo, permitindo autenticação e SSO. O access token é para a API (recurso); o ID token é para o cliente saber quem logou. (b) A SPA gera um code_verifier aleatório e o code_challenge (hash SHA-256); redireciona o usuário ao endpoint de autorização do Keycloak com client_id, redirect_uri, scope openid, state e code_challenge; o usuário se autentica (sessão de SSO no Keycloak); o Keycloak redireciona de volta com o código de autorização; a SPA troca o código e o code_verifier pelos tokens no endpoint de token; o PKCE impede que um código interceptado seja usado por outro cliente, dispensando segredo em cliente público. Refresh token renova a sessão. (c) A API atua como resource server: valida a assinatura do JWT com as chaves públicas do Keycloak (JWKS), confere emissor (iss), audiência (aud), validade (exp e nbf); extrai os papéis (realm_access ou resource_access) e os converte em authorities; aplica autorização por rota ou método (por exemplo, hasRole ou @PreAuthorize), retornando 401 para token inválido e 403 para falta de permissão.",
+      "criterios": [
+        {"nome": "OAuth 2.0 x OpenID Connect e os tokens", "pontos": 5},
+        {"nome": "Fluxo Authorization Code com PKCE", "pontos": 5},
+        {"nome": "Validação do token e autorização na API", "pontos": 5}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    },
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Banco de Dados",
+      "assuntos": ["Transações", "ACID", "Controle de concorrência", "Isolamento"],
+      "dificuldade": "DIFICIL",
+      "enunciado": "No sistema de custas judiciais, duas requisições simultâneas registram pagamentos para a mesma guia e o saldo final ficou errado. Redija um texto que: (a) explique as propriedades ACID; (b) descreva as anomalias de leitura suja, leitura não repetível, leitura fantasma e atualização perdida, relacionando-as aos níveis de isolamento do padrão SQL; (c) proponha duas formas de evitar o problema relatado no PostgreSQL.",
+      "padraoResposta": "(a) Atomicidade: a transação é tudo ou nada. Consistência: leva o banco de um estado válido a outro, respeitando restrições. Isolamento: transações concorrentes não interferem como se rodassem em sequência, conforme o nível escolhido. Durabilidade: após o commit, os dados persistem mesmo com falha, graças ao log de transações. (b) Leitura suja: ler dado ainda não confirmado de outra transação (evitada a partir de READ COMMITTED). Leitura não repetível: a mesma linha lida duas vezes traz valores diferentes porque outra transação a alterou e confirmou (evitada em REPEATABLE READ). Leitura fantasma: a mesma consulta por intervalo traz linhas novas inseridas por outra transação (evitada em SERIALIZABLE; no PostgreSQL já não ocorre em REPEATABLE READ). Atualização perdida: duas transações leem o mesmo valor e gravam por cima uma da outra, perdendo uma das alterações, como no caso da guia. (c) Opções: bloqueio pessimista com SELECT ... FOR UPDATE na linha da guia antes de calcular o saldo; atualização atômica no próprio comando (UPDATE guia SET saldo = saldo - :valor WHERE id = :id); controle otimista com coluna de versão (por exemplo, @Version no JPA) e nova tentativa em caso de conflito; ou nível SERIALIZABLE com tratamento de falha de serialização. Restrições (CHECK, UNIQUE) reforçam a consistência.",
+      "criterios": [
+        {"nome": "Propriedades ACID", "pontos": 4},
+        {"nome": "Anomalias e níveis de isolamento", "pontos": 6},
+        {"nome": "Solução para o caso no PostgreSQL", "pontos": 5}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    },
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Governança e Gestão de TI",
+      "assuntos": ["LGPD", "Resolução CNJ 396/2021", "Privacidade"],
+      "dificuldade": "MEDIA",
+      "enunciado": "Um novo sistema do tribunal vai tratar dados pessoais de partes, testemunhas e advogados, inclusive dados sensíveis. Redija um texto que: (a) apresente quatro princípios da Lei nº 13.709/2018 (LGPD) aplicáveis ao projeto; (b) explique as figuras do controlador, do operador e do encarregado, e quando elaborar o relatório de impacto à proteção de dados; (c) cite medidas técnicas de segurança que a equipe de desenvolvimento deve adotar, relacionando-as à Estratégia Nacional de Segurança Cibernética do Poder Judiciário (Resolução CNJ nº 396/2021).",
+      "padraoResposta": "(a) Princípios do art. 6º, por exemplo: finalidade (propósito legítimo e informado), adequação, necessidade (mínimo de dados), livre acesso, qualidade dos dados, transparência, segurança, prevenção, não discriminação e responsabilização e prestação de contas. No poder público o tratamento se apoia no cumprimento de obrigação legal e na execução de políticas públicas e competências legais, e o processo judicial tem regras próprias de publicidade e sigilo. (b) Controlador: a quem competem as decisões sobre o tratamento (o tribunal). Operador: quem trata dados em nome do controlador (por exemplo, empresa contratada ou serviço de nuvem). Encarregado (DPO): canal de comunicação entre controlador, titulares e ANPD. O relatório de impacto (RIPD) descreve os tratamentos que podem gerar riscos às liberdades e direitos dos titulares, com medidas de mitigação, e é indicado para tratamento de dados sensíveis, em grande escala ou com novas tecnologias, podendo ser exigido pela ANPD. (c) Medidas: privacidade desde a concepção e por padrão; controle de acesso por perfil e mínimo privilégio; criptografia em trânsito (TLS) e em repouso; pseudonimização e anonimização quando possível; logs de auditoria de acesso; gestão de vulnerabilidades e desenvolvimento seguro; backup e plano de continuidade; resposta a incidentes com comunicação à ANPD e aos titulares. A ENSEC-PJ orienta esses controles, a gestão de riscos e de incidentes cibernéticos, a criação de comitês e equipes de tratamento de incidentes nos tribunais e a cultura de segurança.",
+      "criterios": [
+        {"nome": "Princípios da LGPD aplicáveis", "pontos": 4},
+        {"nome": "Controlador, operador, encarregado e RIPD", "pontos": 5},
+        {"nome": "Medidas técnicas e a ENSEC-PJ", "pontos": 6}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    },
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Engenharia de Software",
+      "assuntos": ["TDD", "BDD", "Testes automatizados", "Pirâmide de testes"],
+      "dificuldade": "FACIL",
+      "enunciado": "A equipe quer reduzir defeitos que chegam à produção no sistema de agendamento de audiências. Redija um texto que: (a) explique o ciclo do TDD e seus benefícios; (b) explique o BDD e mostre um cenário em linguagem Gherkin para o agendamento de uma audiência; (c) descreva a pirâmide de testes, citando ferramentas adequadas a cada camada em um projeto Java (como JUnit, Cucumber, Selenium e JMeter).",
+      "padraoResposta": "(a) TDD (desenvolvimento guiado por testes): escrever primeiro um teste que falha (vermelho), escrever o mínimo de código para passar (verde) e refatorar mantendo os testes passando. Benefícios: design mais simples e desacoplado, cobertura alta, documentação executável, segurança para refatorar e menos defeitos. (b) BDD (desenvolvimento guiado por comportamento) parte de exemplos do negócio escritos em linguagem comum, compartilhados por negócio, desenvolvimento e testes, em formato Dado que, Quando, Então. Exemplo: Funcionalidade: Agendar audiência. Cenário: horário livre. Dado que a sala 2 está livre em 10/03 às 14h; Quando o servidor agenda a audiência do processo 123 para esse horário; Então a audiência fica marcada e as partes são intimadas. Os passos são ligados a código com o Cucumber. (c) A pirâmide indica muitos testes unitários na base (rápidos e baratos, com JUnit e Mockito), uma camada intermediária de testes de integração e serviço (API, banco, por exemplo com Spring Boot Test, Testcontainers e cenários Cucumber) e poucos testes de interface ponta a ponta no topo (Selenium), que são lentos e frágeis. Testes de desempenho e carga, como os do JMeter, verificam tempo de resposta e capacidade e ficam fora da pirâmide funcional, rodando em homologação.",
+      "criterios": [
+        {"nome": "Ciclo e benefícios do TDD", "pontos": 4},
+        {"nome": "BDD e cenário em Gherkin", "pontos": 5},
+        {"nome": "Pirâmide de testes e ferramentas", "pontos": 6}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    },
+    {
+      "tipo": "DISCURSIVA",
+      "disciplina": "Desenvolvimento de Sistemas",
+      "assuntos": ["REST", "SOAP", "Interoperabilidade", "MNI"],
+      "dificuldade": "MEDIA",
+      "enunciado": "O tribunal troca dados processuais com outros órgãos pelo Modelo Nacional de Interoperabilidade (MNI), baseado em web services SOAP, e quer oferecer também uma API REST para novos sistemas. Redija um texto que: (a) compare SOAP e REST quanto a contrato, formato das mensagens, transporte e estado; (b) explique as restrições do estilo arquitetural REST e o uso correto dos métodos e códigos de status HTTP; (c) indique como documentar e versionar a nova API (por exemplo, com OpenAPI/Swagger).",
+      "padraoResposta": "(a) SOAP é um protocolo com mensagens em XML (envelope, cabeçalho e corpo), contrato formal descrito em WSDL, tipagem por XML Schema, extensões padronizadas de segurança e transação (WS-Security) e pode usar HTTP ou outros transportes; é mais pesado e rígido, adequado a integrações formais como o MNI. REST é um estilo arquitetural sobre HTTP, centrado em recursos identificados por URIs, com representações em geral em JSON, contrato mais leve (OpenAPI) e menor sobrecarga. Ambos podem ser sem estado; em REST isso é uma restrição obrigatória. (b) Restrições do REST: cliente e servidor separados, comunicação sem estado (cada requisição leva tudo o que precisa, como o token), respostas que podem ser guardadas em cache, interface uniforme (recursos, representações, mensagens autodescritivas e HATEOAS), sistema em camadas e código sob demanda opcional. Métodos: GET lê sem efeito colateral, POST cria, PUT substitui de forma idempotente, PATCH altera em parte, DELETE remove. Códigos: 200 OK, 201 Created com Location, 204 No Content, 400 dados inválidos, 401 sem autenticação, 403 sem permissão, 404 não encontrado, 409 conflito, 422, 500 erro do servidor. (c) Documentar com especificação OpenAPI (Swagger), gerada do código ou escrita antes (API first), com Swagger UI para testes; versionar por caminho (/v1) ou cabeçalho, mantendo compatibilidade, avisando descontinuação e publicando changelog; padronizar erros (por exemplo, RFC 9457) e paginação.",
+      "criterios": [
+        {"nome": "Comparação entre SOAP e REST", "pontos": 5},
+        {"nome": "Restrições REST, métodos e códigos HTTP", "pontos": 6},
+        {"nome": "Documentação e versionamento da API", "pontos": 4}
+      ],
+      "pontos": 15,
+      "linhas": 30
+    }
+  ]
+}

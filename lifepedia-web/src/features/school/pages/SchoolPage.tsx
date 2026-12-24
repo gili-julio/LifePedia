@@ -26,17 +26,21 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError } from '@/lib/api'
-import { formatDate, todayIso } from '@/lib/format'
+import { formatDate, formatRelative, todayIso } from '@/lib/format'
 import { useAssessmentDone, useDeleteEnrollment, useEnrollment, useSchool } from '../api'
-import { PeriodsChart } from '../components/charts'
+import { IndicesChart, PeriodsChart } from '../components/charts'
 import { CourseDialog } from '../components/CourseDialog'
 import { EnrollmentDialog } from '../components/EnrollmentDialog'
 import { HomeImportDialog } from '../components/HomeImportDialog'
 import { ImportDialog } from '../components/ImportDialog'
 import { CourseCard, SharedCourseCard, StatusBadge } from '../components/parts'
 import { PasteGradesDialog } from '../components/PasteGradesDialog'
+import { SchoolSections } from '../components/SchoolSections'
 import { ASSESSMENT_LABEL, formatGrade, isOngoing, KIND_LABEL } from '../labels'
-import type { Course, EnrollmentDetail, SharedCourse, WeekItem } from '../types'
+import type { Course, Enrollment, EnrollmentDetail, SharedCourse, WeekItem } from '../types'
+
+/** Depois de quantos dias sem colar a tela inicial a Escola sugere colar de novo. */
+const STALE_DAYS = 7
 
 type DialogName = 'enrollment' | 'edit' | 'course' | 'import' | 'home' | 'paste' | 'delete' | null
 
@@ -77,6 +81,7 @@ export function SchoolPage() {
     <div className="space-y-6">
       <PageHeader title="Escola" description="Matérias, notas, faltas e provas de cada curso, com o histórico do SIGAA."
         actions={actions} />
+      <SchoolSections />
 
       {overview.isError ? <p className="text-sm text-destructive">Não foi possível carregar a Escola.</p>
         : !overview.data ? <Skeleton className="h-64" />
@@ -98,7 +103,8 @@ export function SchoolPage() {
             {overview.data.week.length > 0 && <Week items={overview.data.week} />}
             {detail.isError ? <p className="text-sm text-destructive">Não foi possível carregar o vínculo.</p>
               : !detail.data ? <Skeleton className="h-96" />
-              : <EnrollmentView detail={detail.data} onImport={() => setDialog('import')} onCourse={() => setDialog('course')} />}
+              : <EnrollmentView detail={detail.data} onImport={() => setDialog('import')} onCourse={() => setDialog('course')}
+                onHome={() => setDialog('home')} />}
           </>
         )}
 
@@ -137,7 +143,12 @@ function Empty({ onCreate }: { onCreate: () => void }) {
   )
 }
 
-function EnrollmentView({ detail, onImport, onCourse }: { detail: EnrollmentDetail; onImport: () => void; onCourse: () => void }) {
+function EnrollmentView({ detail, onImport, onCourse, onHome }: {
+  detail: EnrollmentDetail
+  onImport: () => void
+  onCourse: () => void
+  onHome: () => void
+}) {
   const { enrollment, courses, periods, progress } = detail
   const current = courses.filter((c) => isOngoing(c.status))
   const past = courses.filter((c) => !isOngoing(c.status))
@@ -149,6 +160,7 @@ function EnrollmentView({ detail, onImport, onCourse }: { detail: EnrollmentDeta
         {KIND_LABEL[enrollment.kind]}{enrollment.institution ? ` · ${enrollment.institution}` : ''}
         {enrollment.startPeriod ? ` · desde ${enrollment.startPeriod}` : ''}{!enrollment.active ? ' · encerrado' : ''}
       </p>
+      {enrollment.active && enrollment.sigaaReadAt && <SigaaRead enrollment={enrollment} onHome={onHome} />}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={enrollment.rules.scale === 'CONCEPT' ? 'Média' : 'Índice (IRA)'} tone="data" icon={GaugeIcon}
@@ -221,7 +233,38 @@ function EnrollmentView({ detail, onImport, onCourse }: { detail: EnrollmentDeta
         </Card>
       </div>
 
+      {enrollment.history.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Índices do SIGAA</CardTitle>
+            <CardDescription>
+              Cada vez que você cola a tela inicial.
+              {enrollment.history.length > 1 && enrollment.history[0].percent != null && enrollment.history.at(-1)!.percent != null
+                ? ` Integralizado: de ${enrollment.history[0].percent}% para ${enrollment.history.at(-1)!.percent}%.` : ''}
+            </CardDescription>
+          </CardHeader>
+          <CardContent><IndicesChart history={enrollment.history} /></CardContent>
+        </Card>
+      )}
+
       {past.length > 0 && <History courses={past} />}
+    </div>
+  )
+}
+
+/** Quando a tela inicial do SIGAA foi colada; passou de uma semana, sugere colar de novo. */
+function SigaaRead({ enrollment, onHome }: { enrollment: Enrollment; onHome: () => void }) {
+  const at = enrollment.sigaaReadAt!
+  const [now] = useState(() => Date.now())
+  const stale = now - Date.parse(at) > STALE_DAYS * 86_400_000
+  if (!stale) return <p className="-mt-4 text-xs text-muted-foreground">Última leitura do SIGAA {formatRelative(at)}.</p>
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm" role="status">
+      <HourglassIcon className="size-4 shrink-0 text-warning-text" aria-hidden />
+      <p className="min-w-0 flex-1">
+        Última leitura do SIGAA {formatRelative(at)}. Cole a tela inicial de novo para trazer atividades e prazos novos.
+      </p>
+      <Button size="sm" variant="outline" onClick={onHome}><HouseIcon /> Colar agora</Button>
     </div>
   )
 }

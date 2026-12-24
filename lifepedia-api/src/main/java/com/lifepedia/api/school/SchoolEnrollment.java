@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /** Vínculo com um curso (graduação, mestrado...) com a regra de aprovação e a carga horária exigida. */
@@ -83,12 +84,21 @@ public class SchoolEnrollment extends BaseEntity {
     @Column(length = 2000)
     private String official;
 
+    /** Leituras anteriores dos índices (JSON, {@code SchoolDtos.OfficialPoint}, mais antiga primeiro). */
+    @Column(name = "official_history", nullable = false, length = 20000)
+    private String officialHistory;
+
+    /** Última vez que a tela inicial do SIGAA foi importada. */
+    @Column(name = "sigaa_read_at")
+    private OffsetDateTime sigaaReadAt;
+
     protected SchoolEnrollment() {
     }
 
     public SchoolEnrollment(UUID userId, int position) {
         this.userId = userId;
         this.position = position;
+        this.officialHistory = "[]";
     }
 
     public void set(Kind kind, String course, String institution, String registration, String startPeriod, boolean active,
@@ -126,6 +136,14 @@ public class SchoolEnrollment extends BaseEntity {
 
     public void setOfficial(String official) {
         this.official = official;
+    }
+
+    public void setOfficialHistory(String officialHistory) {
+        this.officialHistory = officialHistory;
+    }
+
+    public void setSigaaReadAt(OffsetDateTime sigaaReadAt) {
+        this.sigaaReadAt = sigaaReadAt;
     }
 
     public void setCourse(String course) {
@@ -214,5 +232,13 @@ public class SchoolEnrollment extends BaseEntity {
 
     public String getOfficial() {
         return official;
+    }
+
+    public String getOfficialHistory() {
+        return officialHistory;
+    }
+
+    public OffsetDateTime getSigaaReadAt() {
+        return sigaaReadAt;
     }
 }

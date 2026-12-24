@@ -105,6 +105,7 @@ public class AdminService {
         FipeClient.Quota quota = fipe.quota();
         items.add(quota == null ? new ServiceLimit("FIPE", true, "DAY", null, null, "Ainda sem consulta desde que a API subiu.")
                 : new ServiceLimit("FIPE", true, "DAY", (long) (quota.limit() - quota.remaining()), (long) quota.limit(), null));
+        items.add(new ServiceLimit("GEMINI_CONTEST", ai.enabled(), "DAY", stats.aiUsedLastDay(AiUsageLog.CONTEST_ESSAY), cap, null));
         items.add(new ServiceLimit("PRICE_CHECKS", true, "DAY", prices.checkedToday(), (long) priceProperties.dailyChecks(), null));
         return items;
     }

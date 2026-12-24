@@ -34,6 +34,38 @@ export type Change = {
 /** Mudanças do sistema, da mais nova para a mais antiga. Toda entrega visível para o usuário ganha uma entrada aqui. */
 export const CHANGES: Change[] = [
   {
+    id: 'escola-concursos',
+    date: '2026-12-13',
+    title: 'Escola ganhou a parte de Concursos: questões, simulados e discursivas corrigidas pela IA',
+    modules: ['Escola', 'Geral'],
+    details: [
+      'Na Escola agora há duas partes: Faculdade (como antes) e Concursos.',
+      'Banco de questões de provas reais, inéditas e geradas pelo LifePedia, cada uma com a origem (banca, órgão, ano e número da questão), a dificuldade (fácil, média ou difícil) e o assunto.',
+      'Filtros por disciplina, assunto, dificuldade, banca, ano, prova e pelas que você errou ou ainda não fez; respondeu, vê o gabarito, a explicação e quanto cada alternativa foi marcada.',
+      'Simulados no modelo da banca, como o de Analista de TI do TJ-RN (FGV): questões sorteadas por bloco, cronômetro, folha de respostas, marcar para voltar e, no fim, a nota por bloco e se passaria pelas regras do edital.',
+      'Discursivas de provas e geradas, com a correção da IA por critério, pontos fortes e o que faltou (com limite de correções por dia e por mês).',
+      'Revisão dos erros: a questão que você errou volta em 1, 3, 7 e 15 dias até você acertar.',
+      'Desempenho por disciplina e pelos assuntos mais fracos, sequência de dias e as últimas 12 semanas.',
+      'Plano até a prova: data, meta de questões por dia dividida pelo peso de cada disciplina e tarefas da semana nas Tarefas.',
+      'A dificuldade se ajusta sozinha pelo acerto de todos depois de 10 respostas.',
+    ],
+  },
+  {
+    id: 'escola-tela-inicial-2',
+    date: '2026-12-04',
+    title: 'Escola: tarefas e entregas andam juntas, e a importação do SIGAA ficou mais esperta',
+    modules: ['Escola', 'Tarefas', 'Frequência', 'Geral'],
+    details: [
+      'Concluir a tarefa de uma prova ou trabalho já marca como entregue na Escola, e voltar para pendente reabre a tarefa.',
+      'Ao colar a tela inicial do SIGAA: um botão cola direto, cada atividade pode ter o próprio lembrete, dá para escolher a matéria quando o nome não bate e a que ficou sem tarefa ganha uma.',
+      'Quando o título diz outro prazo (ex.: até 03/12 às 10:00), ele passa a valer, com aviso.',
+      'Turma no mesmo horário de outro compromisso ou de outra turma aparece com aviso antes de importar.',
+      'Colar de novo não muda mais o lembrete que você ajustou na tarefa.',
+      'Gráfico com a evolução do IRA e do MC a cada leitura, e um lembrete para colar de novo depois de uma semana.',
+      'Novidade das turmas ganha um selo no cartão da matéria, e o quadro Para entregar também aparece no Início.',
+    ],
+  },
+  {
     id: 'escola-tela-inicial',
     date: '2026-11-26',
     title: 'Escola: cole a tela inicial do SIGAA e traga as atividades, horários e índices',

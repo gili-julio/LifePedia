@@ -1,4 +1,5 @@
 import {
+  BriefcaseIcon,
   Building2Icon,
   ChartSplineIcon,
   CalendarCheck2Icon,
@@ -24,6 +25,7 @@ import {
   ReceiptTextIcon,
   WalletCardsIcon,
   RepeatIcon,
+  SchoolIcon,
   SparklesIcon,
   SunIcon,
   TagIcon,
@@ -113,7 +115,16 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/agenda', label: 'Agenda', icon: CalendarRangeIcon, module: 'AGENDA' },
       { to: '/frequencia', label: 'Frequência', icon: CalendarCheck2Icon, module: 'ATTENDANCE' },
       { to: '/notas', label: 'Notas', icon: NotebookPenIcon, module: 'NOTES' },
-      { to: '/escola', label: 'Escola', icon: GraduationCapIcon, module: 'SCHOOL' },
+      {
+        to: '/escola',
+        label: 'Escola',
+        icon: GraduationCapIcon,
+        module: 'SCHOOL',
+        children: [
+          { to: '/escola', label: 'Faculdade', end: true, icon: SchoolIcon },
+          { to: '/escola/concursos', label: 'Concursos', icon: BriefcaseIcon },
+        ],
+      },
       { to: '/entregas', label: 'Entregas', icon: PackageIcon, module: 'DELIVERIES' },
       { to: '/veiculos', label: 'Veículos', icon: CarIcon, module: 'VEHICLES' },
     ],

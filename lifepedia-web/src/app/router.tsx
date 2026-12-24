@@ -136,6 +136,14 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/features/school/pages/CoursePage')).CoursePage }),
           },
           {
+            path: '/escola/concursos',
+            lazy: async () => ({ Component: (await import('@/features/contests/pages/ContestsPage')).ContestsPage }),
+          },
+          {
+            path: '/escola/concursos/simulados/:attemptId',
+            lazy: async () => ({ Component: (await import('@/features/contests/pages/AttemptPage')).AttemptPage }),
+          },
+          {
             path: '/notas',
             lazy: async () => ({ Component: (await import('@/features/notes/pages/NotesPage')).NotesPage }),
           },

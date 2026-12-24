@@ -15,7 +15,15 @@ export type HomeClassRead = {
   note: string | null
 }
 
-export type HomeActivityRead = { courseName: string; kind: AssessmentKind; title: string; dueDate: string; dueTime: string | null }
+export type HomeActivityRead = {
+  courseName: string
+  kind: AssessmentKind
+  title: string
+  dueDate: string
+  dueTime: string | null
+  /** Prazo tirado do título quando difere do que o SIGAA mostra (ex.: "até 03/12 às 10:00") */
+  note: string | null
+}
 
 export type HomeNewsRead = { courseName: string; date: string; text: string }
 
@@ -161,11 +169,34 @@ function parseActivities(lines: string[]): HomeActivityRead[] {
     }
     const body = line.match(/^([A-Za-zÀ-ÿ]+)\s*:\s*(.+)$/)
     if (pending && body) {
-      result.push({ ...pending, kind: ACTIVITY_KIND[body[1].toLowerCase()] ?? 'OTHER', title: body[2].trim().slice(0, 120) })
+      const title = body[2].trim().slice(0, 120)
+      result.push({ ...pending, ...titleDeadline(title, pending.dueDate, pending.dueTime), kind: ACTIVITY_KIND[body[1].toLowerCase()] ?? 'OTHER', title })
       pending = null
     }
   }
   return result
+}
+
+/** Prazo escrito no título ("até 03/12 às 10:00") vale mais que o do SIGAA, se cair a até 31 dias dele. */
+export function titleDeadline(title: string, dueDate: string, dueTime: string | null): { dueDate: string; dueTime: string | null; note: string | null } {
+  const m = title.match(/at[ée]\s+(?:o\s+dia\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?:\s*,?\s*(?:às|as)\s*(\d{1,2})(?:[:h](\d{2}))?\s*h?)?/i)
+  const keep = { dueDate, dueTime, note: null }
+  if (!m) return keep
+  const [year, month] = dueDate.split('-').map(Number)
+  const day = Number(m[1])
+  const titleMonth = Number(m[2])
+  let titleYear = m[3] ? Number(m[3].length === 2 ? `20${m[3]}` : m[3]) : year
+  if (!m[3] && titleMonth < month - 6) titleYear++
+  if (!m[3] && titleMonth > month + 6) titleYear--
+  const date = new Date(Date.UTC(titleYear, titleMonth - 1, day))
+  if (date.getUTCMonth() !== titleMonth - 1 || date.getUTCDate() !== day) return keep
+  const iso = date.toISOString().slice(0, 10)
+  const hour = m[4] ? Number(m[4]) : null
+  const at = hour != null && hour < 24 ? `${String(hour).padStart(2, '0')}:${m[5] ?? '00'}` : dueTime
+  if (Math.abs(date.getTime() - Date.parse(`${dueDate}T00:00:00Z`)) > 31 * 86_400_000) return keep
+  if (iso === dueDate && at === dueTime) return keep
+  const shown = (d: string, t: string | null) => `${br(d)}${t ? ` às ${t}` : ''}`
+  return { dueDate: iso, dueTime: at, note: `Prazo do título: ${shown(iso, at)} (o SIGAA mostra ${shown(dueDate, dueTime)}).` }
 }
 
 function parseNews(lines: string[]): HomeNewsRead[] {

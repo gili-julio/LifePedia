@@ -281,6 +281,83 @@ class SchoolIntegrationTest extends ApiTestSupport {
                 .hasStatus(404);
     }
 
+    @Test
+    void sigaaFollowUpsKeepTasksInSync() {
+        String alice = registerAndGetBearer();
+        String bob = registerAndGetBearer();
+        UUID aliceId = UUID.fromString(userId(alice));
+        LocalDate today = LocalDate.now(ZONE);
+        String enrollment = JsonPath.read(post(alice, "/api/school/enrollments", ENROLLMENT), "$.id");
+        send("POST", alice, "/api/school/enrollments/" + enrollment + "/import", """
+                {"courses":[{"period":"2026.2","code":"DIM0001","name":"Banco de Dados","hours":60,"category":"MANDATORY","status":"MATR"}]}""");
+        String manual = JsonPath.read(body(send("GET", alice, "/api/school/enrollments/" + enrollment, null)), "$.courses[0].id");
+        post(alice, "/api/attendance", """
+                {"name":"Estágio","color":"#3366ff","weekdays":[1],"time":"14:00","durationMinutes":120,"startDate":"%s",
+                 "endDate":null,"maxAbsences":2}""".formatted(today.minusDays(5)));
+        String home = """
+                {"period":"2026.2","dryRun":%s,"reminderMinutes":60,
+                 "official":{"indices":{"IRA":%s},"percent":%s},
+                 "classes":[
+                   {"name":"Redes","meeting":{"weekdays":[1,3],"time":"13:00","durationMinutes":100,"startDate":"%s","endDate":null}},
+                   {"name":"Compiladores","meeting":{"weekdays":[3],"time":"14:00","durationMinutes":60,"startDate":"%s","endDate":null}}],
+                 "activities":[
+                   {"courseName":"BD (turma 01)","courseId":"%s","kind":"ASSIGNMENT","title":"Lista 1","dueDate":"%s","dueTime":"23:59",
+                    "createTask":true,"reminderMinutes":1440},
+                   {"courseName":"Redes","kind":"EXAM","title":"Prova 1","dueDate":"%s","dueTime":"10:00","createTask":%s}],
+                 "news":[{"courseName":"Redes","date":"%s","text":"Aula cancelada"}]}""";
+        LocalDate start = today.minusDays(5);
+
+        // Prévia: choque com o compromisso da Frequência e entre as turmas; matéria escolhida à mão casa.
+        String preview = body(send("POST", alice, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("true", "7.0", "40", start, start, manual, today.plusDays(2), today.plusDays(4), "false", today)));
+        assertThat(JsonPath.<List<String>>read(preview, "$.classes[0].conflicts")).containsExactly("Estágio", "Compiladores");
+        assertThat(JsonPath.<List<String>>read(preview, "$.classes[1].conflicts")).containsExactly("Redes");
+        assertThat(JsonPath.<List<Boolean>>read(preview, "$.activities[*].matched")).containsExactly(true, true);
+
+        // Importa a prova sem tarefa; lembrete da lista é o dela (1 dia), não o geral.
+        body(send("POST", alice, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("false", "7.0", "40", start, start, manual, today.plusDays(2), today.plusDays(4), "false", today)));
+        assertThat(jdbc.sql("select reminder_minutes from tasks where user_id = :u").param("u", aliceId).query(Integer.class).list())
+                .containsExactly(1440);
+        String overview = body(send("GET", alice, "/api/school", null));
+        assertThat(JsonPath.<String>read(overview, "$.enrollments[0].sigaaReadAt")).isNotNull();
+        String redes = JsonPath.<List<String>>read(body(send("GET", alice, "/api/school/enrollments/" + enrollment, null)),
+                "$.courses[?(@.name == 'Redes')].id").getFirst();
+        assertThat(JsonPath.<Boolean>read(body(send("GET", alice, "/api/school/courses/" + redes, null)), "$.course.newsUnread")).isTrue();
+        assertThat(send("POST", bob, "/api/school/courses/" + redes + "/news-seen", null)).hasStatus(404);
+        assertThat(send("POST", alice, "/api/school/courses/" + redes + "/news-seen", null)).hasStatus(204);
+        assertThat(JsonPath.<Boolean>read(body(send("GET", alice, "/api/school/courses/" + redes, null)), "$.course.newsUnread")).isFalse();
+
+        // De novo: a prova ganha a tarefa que faltou; o lembrete que a pessoa mudou na lista fica; índices no mesmo dia substituem.
+        jdbc.sql("update tasks set reminder_minutes = 30 where user_id = :u").param("u", aliceId).update();
+        String again = body(send("POST", alice, "/api/school/enrollments/" + enrollment + "/sigaa-home",
+                home.formatted("false", "7.4", "42", start, start, manual, today.plusDays(3), today.plusDays(4), "true", today)));
+        assertThat(JsonPath.<List<Boolean>>read(again, "$.activities[*].existing")).containsExactly(true, true);
+        assertThat(JsonPath.<List<Boolean>>read(again, "$.activities[*].taskCreated")).containsExactly(false, true);
+        assertThat(JsonPath.<List<Boolean>>read(again, "$.activities[*].hasTask")).containsExactly(true, false);
+        assertThat(jdbc.sql("select reminder_minutes from tasks where user_id = :u order by due_date").param("u", aliceId)
+                .query(Integer.class).list()).containsExactly(30, 60);
+        String detail = body(send("GET", alice, "/api/school/enrollments/" + enrollment, null));
+        assertThat(JsonPath.<List<Double>>read(detail, "$.enrollment.history[*].indices.IRA")).containsExactly(7.4);
+        assertThat(JsonPath.<List<Integer>>read(detail, "$.enrollment.history[*].percent")).containsExactly(42);
+
+        // Concluir a tarefa nas Tarefas = entregue; voltar para pendente na Escola reabre a tarefa.
+        String courseDetail = body(send("GET", alice, "/api/school/courses/" + manual, null));
+        String assessment = JsonPath.read(courseDetail, "$.assessments[0].id");
+        String task = JsonPath.read(courseDetail, "$.assessments[0].taskId");
+        assertThat(send("PUT", alice, "/api/tasks/" + task + "/status",
+                "{\"date\":\"%s\",\"status\":\"DONE\"}".formatted(today.plusDays(3)))).hasStatus(204);
+        assertThat(JsonPath.<String>read(body(send("GET", alice, "/api/school/courses/" + manual, null)), "$.assessments[0].doneAt"))
+                .isNotNull();
+        assertThat(JsonPath.<List<String>>read(body(send("GET", alice, "/api/school", null)), "$.week[*].title"))
+                .containsExactly("Prova 1");
+        String undone = body(send("PUT", alice, "/api/school/courses/" + manual + "/assessments/" + assessment + "/done",
+                "{\"done\":false}"));
+        assertThat(JsonPath.<Object>read(undone, "$.assessments[0].doneAt")).isNull();
+        assertThat(jdbc.sql("select completed_at is null from tasks where id = :id").param("id", UUID.fromString(task))
+                .query(Boolean.class).single()).isTrue();
+    }
+
     private MvcTestResult upload(String bearer, byte[] bytes) {
         return mvc.perform(MockMvcRequestBuilders.multipart(HttpMethod.POST, "/api/school/import/ai")
                 .file(new MockMultipartFile("files", "historico.pdf", "application/pdf", bytes))

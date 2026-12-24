@@ -111,6 +111,10 @@ public class SchoolCourse extends BaseEntity {
     @Column(nullable = false, length = 8000)
     private String news;
 
+    /** A importação trouxe novidade que a pessoa ainda não viu na página da matéria. */
+    @Column(name = "news_unread", nullable = false)
+    private boolean newsUnread;
+
     /** Avisos de risco já mandados ("GRADE", "ABSENCES"), separados por vírgula. */
     @Column(name = "risk_warned", length = 20)
     private String riskWarned;
@@ -158,6 +162,10 @@ public class SchoolCourse extends BaseEntity {
 
     public void setNews(String news) {
         this.news = news;
+    }
+
+    public void setNewsUnread(boolean newsUnread) {
+        this.newsUnread = newsUnread;
     }
 
     public void setRoom(String room) {
@@ -290,6 +298,10 @@ public class SchoolCourse extends BaseEntity {
 
     public String getNews() {
         return news;
+    }
+
+    public boolean isNewsUnread() {
+        return newsUnread;
     }
 
     public String getRiskWarned() {

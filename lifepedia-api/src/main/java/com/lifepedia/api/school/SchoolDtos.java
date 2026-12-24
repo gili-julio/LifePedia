@@ -72,6 +72,10 @@ public final class SchoolDtos {
                            @Min(0) @Max(100) Integer percent, LocalDate readOn) {
     }
 
+    /** Uma leitura dos índices do SIGAA (a do mesmo dia substitui). */
+    public record OfficialPoint(LocalDate readOn, Map<String, BigDecimal> indices, Integer percent) {
+    }
+
     public record News(LocalDate date, String text) {
     }
 
@@ -186,7 +190,8 @@ public final class SchoolDtos {
                                  Category category, Status status, BigDecimal attendancePercent, BigDecimal average, String concept,
                                  List<UnitView> units, BigDecimal recovery, Integer absences, String teacher, String teacherEmail,
                                  String room, String schedule, List<Link> links, GroupRef group, UUID noteFolderId,
-                                 AttendanceView attendance, ResultView result, AssessmentResponse next, List<News> news) {
+                                 AttendanceView attendance, ResultView result, AssessmentResponse next, List<News> news,
+                                 boolean newsUnread) {
     }
 
     public record CourseDetail(CourseResponse course, List<AssessmentResponse> assessments, String enrollmentName, Scale scale) {
@@ -195,7 +200,7 @@ public final class SchoolDtos {
     public record EnrollmentResponse(UUID id, Kind kind, String course, String institution, String registration, String startPeriod,
                                      boolean active, String color, Rules rules, Hours required, int complementaryDone,
                                      BigDecimal index, String currentPeriod, int courses, int atRisk, String advisor,
-                                     Official official) {
+                                     Official official, List<OfficialPoint> history, OffsetDateTime sigaaReadAt) {
     }
 
     public record PeriodView(String period, BigDecimal average, int hours, int courses) {
@@ -247,13 +252,16 @@ public final class SchoolDtos {
             Boolean createCommitment) {
     }
 
+    /** {@code courseId} = matéria escolhida na prévia (vale mais que o nome); {@code reminderMinutes} da tarefa criada. */
     public record HomeActivity(
             @NotBlank @Size(max = 200) String courseName,
+            UUID courseId,
             @NotNull SchoolAssessment.Kind kind,
             @NotBlank @Size(max = 120) String title,
             @NotNull LocalDate dueDate,
             @JsonFormat(pattern = "HH:mm") LocalTime dueTime,
-            Boolean createTask) {
+            Boolean createTask,
+            @Min(0) @Max(10080) Integer reminderMinutes) {
     }
 
     public record HomeNews(@NotBlank @Size(max = 200) String courseName, @NotNull LocalDate date, @NotBlank @Size(max = 300) String text) {
@@ -275,12 +283,18 @@ public final class SchoolDtos {
             Boolean dryRun) {
     }
 
-    /** {@code courseId} nulo = matéria nova (criada pela turma); {@code hasCommitment} = já ligada à Frequência. */
-    public record ClassMatch(String name, UUID courseId, boolean hasCommitment, boolean commitmentCreated) {
+    /**
+     * {@code courseId} nulo = matéria nova (criada pela turma); {@code hasCommitment} = já ligada à Frequência; {@code conflicts} =
+     * compromissos da Frequência e outras turmas no mesmo horário.
+     */
+    public record ClassMatch(String name, UUID courseId, boolean hasCommitment, boolean commitmentCreated, List<String> conflicts) {
     }
 
-    /** {@code matched} = achou a matéria (ou ela vem da lista de turmas); {@code existing} = mesma atividade já importada. */
-    public record ActivityMatch(String courseName, String title, boolean matched, boolean existing, boolean taskCreated) {
+    /**
+     * {@code matched} = achou a matéria (ou ela vem da lista de turmas); {@code existing} = mesma atividade já importada;
+     * {@code hasTask} = a já importada tem tarefa.
+     */
+    public record ActivityMatch(String courseName, String title, boolean matched, boolean existing, boolean hasTask, boolean taskCreated) {
     }
 
     public record HomeImportResult(List<ClassMatch> classes, List<ActivityMatch> activities, int newsAdded, int coursesCreated,

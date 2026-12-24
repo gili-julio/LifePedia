@@ -240,7 +240,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `TaskNotifier.reminder`. Fixo ligado: validar com `requireRecurring` (pessoal + do usuário). Teste em
   `TaskExtrasIntegrationTest`.
 - **Conta** (`account/`): orquestra outros módulos. Exportar/importar usa `AccountDtos.FORMAT`
-  (`lifepedia/account@13`; aceita `AccountDtos.IMPORTABLE` = `@1` a `@13`; frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços e escola só como registro); mudou o arquivo ⇒ `@14` e importação dos
+  (`lifepedia/account@14`; aceita `AccountDtos.IMPORTABLE` = `@1` a `@14`; frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços, escola e concursos só como registro); mudou o arquivo ⇒ `@15` e importação dos
   anteriores mantida. Tarefas no arquivo: `task/TaskTransferService` (campo ausente = não mexe). Importação valida tudo antes de
   gravar e roda numa transação só (`dryRun` percorre o mesmo caminho sem salvar). Exclusão reaproveita
   `GroupService.leave` (eventos de saída limpam itens e fotos) e depende das FKs `ON DELETE CASCADE/SET NULL` para
@@ -273,13 +273,23 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
 - **Escola** (`school/`): dono por `findByIdAndUserId` (avaliação pela matéria: `findByIdAndCourseId`). Contas só em
   `SchoolMath` (puro, `SchoolMathTest`); as respostas montadas num `Context` por requisição (matérias, avaliações e a
   contagem da Frequência só se alguma matéria tem compromisso). Frequência só por `attendance/CommitmentLinks`, tarefa só
-  por `TaskLinks.createPersonal/reschedulePersonal`, pasta só por `note/NoteLinks.personalFolder`. Unidades e links em JSON
+  por `TaskLinks` (`createPersonal`, `reschedulePersonal`, `movePersonal`, `completePersonal`, `reopenPersonal`, `completedAt`), pasta só por `note/NoteLinks.personalFolder`. Unidades e links em JSON
   na matéria. Risco por `checkRisk` (uma vez por motivo em `risk_warned`), chamado ao salvar notas e no `SchoolRiskJob`.
   IA só em `SchoolAiService` (prompt em `SchoolImportPrompt`, `RateLimiter` 5/dia por pessoa + global `AI_DAILY_LIMIT`,
   `AiUsageLog.SCHOOL_IMPORT`). Tela inicial do SIGAA em `SchoolHomeService` (casa pelo nome normalizado; `dryRun` percorre
-  o mesmo caminho sem gravar; compromisso por `CommitmentLinks.create`); entregue em `SchoolAssessmentService.done`
-  (`TaskLinks.completePersonal`). Saiu do grupo → `onMemberRemoved` descompartilha. Teste em `SchoolIntegrationTest`
+  o mesmo caminho sem gravar; compromisso por `CommitmentLinks.create`; choque de horário pelos `CommitmentLinks.slots`;
+  histórico dos índices em JSON no vínculo); entregue em `SchoolAssessmentService.done`. Com tarefa ligada, entregue é o
+  estado da tarefa (`Context.doneAt` lê `TaskLinks.completedAt` uma vez por requisição); nunca leia `doneAt` direto. Saiu do grupo → `onMemberRemoved` descompartilha. Teste em `SchoolIntegrationTest`
   (`@MockitoBean GeminiClient`).
+- **Concursos** (`contest/`): dados da pessoa por `findByIdAndUserId` (404); base de questões só pelo
+  `ContestAdminService` (admin). Contas só em `ContestRules` (puro, `ContestRulesTest`: dificuldade, etapas da revisão,
+  resultado por bloco com mínimos e "erro anula acerto", metas da semana). Resposta grava por `ContestProgress.record` (só
+  a 1ª da pessoa conta para a dificuldade; revisão em `contest_reviews`). IA só em `ContestAiService` (prompts em
+  `ContestPrompts`, texto da pessoa entre `<resposta>` como dado; limite global `contest-ai:all` contra `AI_DAILY_LIMIT`;
+  `AiUsageLog.CONTEST_*`), sempre **fora de transação** e gravando depois num `TransactionTemplate`. Limite por pessoa em
+  `ContestEssayService` (contado no banco, admin sem limite, uma correção por vez). Listagem em SQL nativo com fragmentos
+  fixos (nunca texto do cliente no SQL). Importação dedup: prova + número, senão SHA-256 do texto (`fingerprint`).
+  Seed por `ContestSeeder` (versão em `contest_settings`). Teste em `ContestIntegrationTest` (`@MockitoBean GeminiClient`).
 
 ## Testes
 

@@ -32,6 +32,7 @@ import com.lifepedia.api.school.SchoolDtos.ImportResult;
 import com.lifepedia.api.school.SchoolDtos.Link;
 import com.lifepedia.api.school.SchoolDtos.News;
 import com.lifepedia.api.school.SchoolDtos.Official;
+import com.lifepedia.api.school.SchoolDtos.OfficialPoint;
 import com.lifepedia.api.school.SchoolDtos.Overview;
 import com.lifepedia.api.school.SchoolDtos.PeriodView;
 import com.lifepedia.api.school.SchoolDtos.ProgressView;
@@ -51,6 +52,7 @@ import com.lifepedia.api.school.SchoolMath.Taken;
 import com.lifepedia.api.shared.BusinessException;
 import com.lifepedia.api.shared.NotFoundException;
 import com.lifepedia.api.shared.ai.GeminiClient;
+import com.lifepedia.api.task.TaskLinks;
 import com.lifepedia.api.user.User;
 import com.lifepedia.api.user.UserRepository;
 import org.springframework.context.event.EventListener;
@@ -65,6 +67,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -102,6 +105,8 @@ public class SchoolService {
     };
     private static final TypeReference<List<News>> NEWS = new TypeReference<>() {
     };
+    private static final TypeReference<List<OfficialPoint>> HISTORY = new TypeReference<>() {
+    };
     private static final Comparator<SchoolCourse> COURSE_ORDER = Comparator
             .comparing(SchoolCourse::getPeriod, Comparator.nullsLast(Comparator.reverseOrder()))
             .thenComparing(c -> c.getName().toLowerCase(Locale.ROOT));
@@ -117,13 +122,14 @@ public class SchoolService {
     private final UserRepository users;
     private final NotificationService notifications;
     private final GeminiClient gemini;
+    private final TaskLinks tasks;
     private final JsonMapper json;
     private final Clock clock;
 
     public SchoolService(SchoolEnrollmentRepository enrollments, SchoolCourseRepository courses, SchoolAssessmentRepository assessments,
                          CommitmentLinks commitments, NoteLinks notes, GroupAccess groupAccess, GroupMemberRepository members,
                          UserGroupRepository groups, UserRepository users, NotificationService notifications, GeminiClient gemini,
-                         JsonMapper json, Clock clock) {
+                         TaskLinks tasks, JsonMapper json, Clock clock) {
         this.enrollments = enrollments;
         this.courses = courses;
         this.assessments = assessments;
@@ -135,6 +141,7 @@ public class SchoolService {
         this.users = users;
         this.notifications = notifications;
         this.gemini = gemini;
+        this.tasks = tasks;
         this.json = json;
         this.clock = clock;
     }
@@ -340,6 +347,12 @@ public class SchoolService {
                 .toList();
     }
 
+    /** A pessoa abriu a matéria: as novidades trazidas do SIGAA deixam de ser novas. */
+    @Transactional
+    public void newsSeen(UUID userId, UUID courseId) {
+        findCourse(userId, courseId).setNewsUnread(false);
+    }
+
     /** Quem sai do grupo descompartilha as matérias dele ali. */
     @EventListener
     public void onMemberRemoved(GroupMemberRemovedEvent event) {
@@ -357,7 +370,7 @@ public class SchoolService {
         List<AssessmentResponse> list = context.assessmentsOf(course.getId()).stream()
                 .sorted(Comparator.comparing(SchoolAssessment::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(SchoolAssessment::getTitle))
-                .map(SchoolService::assessment).toList();
+                .map(a -> assessment(a, context)).toList();
         return new CourseDetail(course(course, enrollment, context), list, enrollment.getCourse(), enrollment.getScale());
     }
 
@@ -367,6 +380,14 @@ public class SchoolService {
             return json.readValue(enrollment.getOfficial(), Official.class);
         } catch (JacksonException e) {
             return null;
+        }
+    }
+
+    List<OfficialPoint> history(SchoolEnrollment enrollment) {
+        try {
+            return json.readValue(enrollment.getOfficialHistory(), HISTORY);
+        } catch (JacksonException e) {
+            return List.of();
         }
     }
 
@@ -456,7 +477,7 @@ public class SchoolService {
                 e.isActive(), e.getColor(), rules(e), new Hours(e.getRequiredMandatory(), e.getRequiredOptional(),
                 e.getRequiredComplementary()), e.getComplementaryDone(),
                 SchoolMath.index(list.stream().map(SchoolService::taken).toList()), current, list.size(), atRisk, e.getAdvisor(),
-                official(e));
+                official(e), history(e), e.getSigaaReadAt());
     }
 
     private CourseResponse course(SchoolCourse c, SchoolEnrollment e, Context context) {
@@ -471,14 +492,15 @@ public class SchoolService {
         }
         ResultView result = result(c, e, context);
         LocalDate today = LocalDate.now(clock);
-        AssessmentResponse next = list.stream().filter(a -> a.getDoneAt() == null && a.getDueDate() != null
+        AssessmentResponse next = list.stream().filter(a -> context.doneAt(a) == null && a.getDueDate() != null
                         && !a.getDueDate().isBefore(today))
-                .min(Comparator.comparing(SchoolAssessment::getDueDate)).map(SchoolService::assessment).orElse(null);
+                .min(Comparator.comparing(SchoolAssessment::getDueDate)).map(a -> assessment(a, context)).orElse(null);
         GroupRef group = c.getGroupId() == null ? null : new GroupRef(c.getGroupId(), context.groupName(c.getGroupId()));
         return new CourseResponse(c.getId(), c.getEnrollmentId(), c.getPeriod(), c.getCode(), c.getName(), c.getHours(), c.getClassCode(),
                 c.getCategory(), c.getStatus(), c.getAttendance(), c.getStatus().ongoing() ? result.average() : c.getAverage(),
                 c.getConcept(), views, c.getRecovery(), c.getAbsences(), c.getTeacher(), c.getTeacherEmail(), c.getRoom(),
-                c.getSchedule(), links(c), group, c.getNoteFolderId(), attendance(c, context), result, next, news(c));
+                c.getSchedule(), links(c), group, c.getNoteFolderId(), attendance(c, context), result, next, news(c),
+                c.isNewsUnread());
     }
 
     private ResultView result(SchoolCourse c, SchoolEnrollment e, Context context) {
@@ -527,7 +549,7 @@ public class SchoolService {
             if (!c.getStatus().ongoing() || e == null || !e.isActive()) continue;
             for (SchoolAssessment a : context.assessmentsOf(c.getId())) {
                 LocalDate due = a.getDueDate();
-                if (a.getDoneAt() != null || due == null || due.isBefore(today.minusDays(OVERDUE_DAYS))
+                if (context.doneAt(a) != null || due == null || due.isBefore(today.minusDays(OVERDUE_DAYS))
                         || due.isAfter(today.plusDays(WEEK_DAYS))) {
                     continue;
                 }
@@ -538,6 +560,11 @@ public class SchoolService {
         items.sort(Comparator.comparing(WeekItem::dueDate)
                 .thenComparing(WeekItem::dueTime, Comparator.nullsLast(Comparator.naturalOrder())));
         return items;
+    }
+
+    private static AssessmentResponse assessment(SchoolAssessment a, Context context) {
+        return new AssessmentResponse(a.getId(), a.getTitle(), a.getKind(), a.getDueDate(), a.getDueTime(), a.getUnit(), a.getWeight(),
+                a.getGrade(), a.getTaskId(), context.doneAt(a), a.isFromSigaa());
     }
 
     private List<Link> links(SchoolCourse course) {
@@ -559,11 +586,6 @@ public class SchoolService {
 
     private static Taken taken(SchoolCourse c) {
         return new Taken(c.getPeriod(), c.getCategory(), c.getStatus(), c.getHours(), c.getAverage());
-    }
-
-    static AssessmentResponse assessment(SchoolAssessment a) {
-        return new AssessmentResponse(a.getId(), a.getTitle(), a.getKind(), a.getDueDate(), a.getDueTime(), a.getUnit(), a.getWeight(),
-                a.getGrade(), a.getTaskId(), a.getDoneAt(), a.isFromSigaa());
     }
 
     /** Compromisso com o código da matéria no nome ou com o mesmo nome (sem acento e maiúscula). */
@@ -600,6 +622,7 @@ public class SchoolService {
         private final Map<UUID, List<SchoolAssessment>> byCourse;
         private final Map<UUID, String> groupNames;
         private Map<UUID, CommitmentCount> counts;
+        private Map<UUID, OffsetDateTime> taskDone;
 
         Context(UUID userId, List<SchoolEnrollment> enrollments, List<SchoolCourse> list, Map<UUID, List<SchoolAssessment>> byCourse,
                 Map<UUID, String> groupNames) {
@@ -625,6 +648,16 @@ public class SchoolService {
 
         String groupName(UUID groupId) {
             return groupNames.getOrDefault(groupId, "");
+        }
+
+        /** Entregue: com tarefa ligada vale a tarefa (concluída nas Tarefas = entregue); sem tarefa (ou apagada), a marcação daqui. */
+        OffsetDateTime doneAt(SchoolAssessment a) {
+            if (a.getTaskId() == null) return a.getDoneAt();
+            if (taskDone == null) {
+                taskDone = tasks.completedAt(userId, byCourse.values().stream().flatMap(List::stream).map(SchoolAssessment::getTaskId)
+                        .filter(Objects::nonNull).collect(Collectors.toSet()));
+            }
+            return taskDone.containsKey(a.getTaskId()) ? taskDone.get(a.getTaskId()) : a.getDoneAt();
         }
 
         /** Contagem da Frequência, só quando alguma matéria tem compromisso. */

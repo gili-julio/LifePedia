@@ -20,6 +20,7 @@ export const MODULE_LABEL: Record<ModuleKey, { label: string; items: string }> =
   SIMULATOR: { label: 'Simulador do financeiro', items: 'simulações salvas' },
   VEHICLES: { label: 'Veículos', items: 'veículos' },
   SCHOOL: { label: 'Escola', items: 'vínculos' },
+  CONTESTS: { label: 'Concursos', items: 'respostas' },
 }
 
 export const COUNT_LABEL: Record<UserCountKey, string> = {
@@ -39,6 +40,7 @@ export const COUNT_LABEL: Record<UserCountKey, string> = {
   deliveries: 'Entregas',
   simulations: 'Simulações salvas',
   vehicles: 'Veículos',
+  contests: 'Respostas de concursos',
 }
 
 /** Resultado de uma leitura (espelha `AiUsage.Outcome`). */
@@ -66,6 +68,10 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   ANNOUNCEMENT_CREATED: 'Publicou um aviso',
   ANNOUNCEMENT_ENDED: 'Encerrou um aviso',
   BROADCAST_SENT: 'Enviou notificação para todos',
+  CONTEST_IMPORTED: 'Importou questões de concursos',
+  CONTEST_GENERATED: 'Gerou questões com a IA',
+  CONTEST_EDITED: 'Mexeu na base de questões',
+  CONTEST_SETTINGS: 'Mudou o limite de correções',
 }
 
 /** Serviço externo e o que o limite conta. */
@@ -74,6 +80,7 @@ export const LIMIT_LABEL: Record<LimitKey, { label: string; unit: string; off: s
   TRACK17_DAILY: { label: '17TRACK (hoje)', unit: 'rastreios', off: '' },
   GEMINI_IMPORT: { label: 'Gemini: importação (24 h)', unit: 'leituras', off: 'Sem AI_API_KEY' },
   GEMINI_DAILY: { label: 'Gemini: resumo do daily (24 h)', unit: 'resumos', off: 'Sem AI_API_KEY' },
+  GEMINI_CONTEST: { label: 'Gemini: correção de discursivas (24 h)', unit: 'correções', off: 'Sem AI_API_KEY' },
   GOOGLE_CALENDAR: { label: 'Google Agenda sem verificação', unit: 'pessoas', off: 'Sem GOOGLE_CLIENT_SECRET' },
   FIPE: { label: 'Tabela FIPE (hoje)', unit: 'consultas', off: '' },
   PRICE_CHECKS: { label: 'Consultas de preço (hoje)', unit: 'consultas', off: '' },

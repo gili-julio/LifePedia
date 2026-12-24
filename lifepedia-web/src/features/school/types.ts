@@ -47,6 +47,9 @@ export type Official = {
   readOn: string | null
 }
 
+/** Uma leitura dos índices do SIGAA (a do mesmo dia substitui). */
+export type OfficialPoint = { readOn: string | null; indices: Record<string, number>; percent: number | null }
+
 export type News = { date: string; text: string }
 
 export type Assessment = {
@@ -93,6 +96,8 @@ export type Course = {
   next: Assessment | null
   /** Novidades da turma (SIGAA), mais nova primeiro */
   news: News[]
+  /** A importação trouxe novidade que ainda não foi vista na página da matéria */
+  newsUnread: boolean
 }
 
 export type CourseDetail = { course: Course; assessments: Assessment[]; enrollmentName: string; scale: Scale }
@@ -116,6 +121,10 @@ export type Enrollment = {
   atRisk: number
   advisor: string | null
   official: Official | null
+  /** Leituras dos índices, mais antiga primeiro */
+  history: OfficialPoint[]
+  /** Última importação da tela inicial do SIGAA (instante) */
+  sigaaReadAt: string | null
 }
 
 export type PeriodView = { period: string; average: number | null; hours: number; courses: number }
@@ -247,15 +256,28 @@ export type HomeImportInput = {
     meeting: { weekdays: number[]; time: string; durationMinutes: number; startDate: string; endDate: string | null } | null
     createCommitment: boolean
   }[]
-  activities: { courseName: string; kind: AssessmentKind; title: string; dueDate: string; dueTime: string | null; createTask: boolean }[]
+  activities: {
+    courseName: string
+    /** Matéria escolhida na prévia (vale mais que o nome) */
+    courseId: string | null
+    kind: AssessmentKind
+    title: string
+    dueDate: string
+    dueTime: string | null
+    createTask: boolean
+    reminderMinutes: number | null
+  }[]
   news: { courseName: string; date: string; text: string }[]
   reminderMinutes: number | null
 }
 
-/** `courseId` nulo = matéria nova; `matched` = achou a matéria; `existing` = atividade já importada. */
+/**
+ * `courseId` nulo = matéria nova; `conflicts` = compromissos e turmas no mesmo horário; `matched` = achou a matéria;
+ * `existing` = atividade já importada; `hasTask` = a já importada tem tarefa.
+ */
 export type HomeImportResult = {
-  classes: { name: string; courseId: string | null; hasCommitment: boolean; commitmentCreated: boolean }[]
-  activities: { courseName: string; title: string; matched: boolean; existing: boolean; taskCreated: boolean }[]
+  classes: { name: string; courseId: string | null; hasCommitment: boolean; commitmentCreated: boolean; conflicts: string[] }[]
+  activities: { courseName: string; title: string; matched: boolean; existing: boolean; hasTask: boolean; taskCreated: boolean }[]
   newsAdded: number
   coursesCreated: number
   activitiesCreated: number

@@ -55,6 +55,7 @@ class AdminStats {
             union all select 'SIMULATOR', count(distinct user_id), count(*) from finance_simulations
             union all select 'VEHICLES', count(distinct user_id), count(*) from vehicles
             union all select 'SCHOOL', count(distinct user_id), count(*) from school_enrollments
+            union all select 'CONTESTS', count(distinct user_id), count(*) from contest_answers
             ) m order by users desc, k
             """;
 
@@ -75,7 +76,8 @@ class AdminStats {
                    (select count(*) from integration_accounts where user_id = :id) as integrations,
                    (select count(*) from deliveries where user_id = :id) as deliveries,
                    (select count(*) from finance_simulations where user_id = :id) as simulations,
-                   (select count(*) from vehicles where user_id = :id) as vehicles
+                   (select count(*) from vehicles where user_id = :id) as vehicles,
+                   (select count(*) from contest_answers where user_id = :id) as contests
             """;
 
     private final JdbcClient jdbc;

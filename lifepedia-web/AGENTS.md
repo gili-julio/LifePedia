@@ -230,6 +230,12 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   `components/stage/`) e serve também à prévia (sem `scene`) e ao link público (cena só para ver: `actions` só com
   `EDIT`); comandos de fora por `controlRef` (`pickTool`). Comentários, vistas e pins usam pontos em metros no espaço do GLB. Página pública
   `/maquete/:token` fica fora do `RequireAuth`.
+- **Concursos** (`features/contests`): chaves `['contests', ...]`; mutações invalidam o módulo (`['tasks']` também ao criar as
+  tarefas do plano). Resposta do item do simulado atualiza o cache direto (`setQueryData`), sem recarregar. Cronômetro: diferença
+  entre o `now` da API e a hora em que a resposta chegou (`receivedAt`, gravado no `queryFn`), nunca só o relógio do aparelho.
+  Resultado, aprovação, dificuldade, revisão e metas **sempre da API**; o front só mostra (a sugestão de pesos ao escolher um
+  modelo no plano é só preenchimento). Texto da questão por `RichText` (⟦trecho⟧ sublinhado, sem HTML). Aba Base só para
+  `user.admin` (a API confere de novo).
 - **Escola** (`features/school`): chaves `['school', ...]`; mutações invalidam o módulo, `['tasks']` (avaliação vira
   tarefa) e `['notes']` (pasta da matéria). Média, parcial, situação, risco, índice, média por semestre, progresso e faltas
   **sempre da API**; o front só formata (`formatGrade`, `StatusBadge` com texto e tom por `statusTone`). **Importação**: o
@@ -239,7 +245,12 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   (`useReadWithAi`); os dois caminhos caem na mesma prévia (`usePreviewImport`, `dryRun` como query) antes de gravar.
   Tela inicial do SIGAA: `parseSigaaHome` (puro; horário pelo código da UFRN em `parseSchedule`) → `HomeImportDialog` com
   prévia pela API (`usePreviewHome`, `dryRun`; casar com as matérias é da API) e o que ficou marcado vai em `useImportHome`.
-  "Para entregar" (`week` do `useSchool`) e o "entregue" da matéria por `useAssessmentDone`.
+  "Para entregar" (`week` do `useSchool`, também no `SchoolCard` do Início) e o "entregue" da matéria por `useAssessmentDone`
+  (com tarefa ligada a API já devolve o estado da tarefa). Prévia: prazo do título por `titleDeadline` (puro), matéria
+  escolhida vai como `courseId` (ou o nome de uma turma nova), lembrete por atividade, `conflicts` da API nas turmas; botão
+  "colar da área de transferência" (`navigator.clipboard.readText`, cai na caixa se o navegador negar). Abrir a matéria
+  com `newsUnread` chama `useNewsSeen`. Histórico dos índices em `IndicesChart` (IRA em `--cat-orange`, MC tracejado em
+  `--muted-foreground`, legenda e tooltip com todos).
   Colar notas: `parseSigaaGrades` (puro) acha a linha pela matrícula do vínculo e a matéria pelo código + semestre; sempre
   mostra o que leu antes de salvar. Texto colado e PDF nunca vão para a API. Página do SIGAA mudou? Ajuste o parser e
   confira com um histórico real (sem copiar dados pessoais para o repositório). Link da matéria só `http(s)`, nova aba,
@@ -249,7 +260,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Notificação nova**: tipo em `features/notifications/types.ts` + texto/link em `notification-content.tsx`.
   `useReminderToasts` (no `AppLayout`) mostra `TASK_REMINDER` como toast quando as não lidas sobem.
 - **Conta** (`features/account`): importar manda só `format/categories/recurring/transactions/taskLists/taskTags/tasks`
-  (perfil, grupos, frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços e escola do arquivo são registro; aceita `IMPORTABLE_FORMATS`, `@1` sem tarefas; exporta `@13`); sempre prévia (`dryRun`) antes de gravar; `REPLACE` exige confirmação explícita. Excluir
+  (perfil, grupos, frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços, escola e concursos do arquivo são registro; aceita `IMPORTABLE_FORMATS`, `@1` sem tarefas; exporta `@14`); sempre prévia (`dryRun`) antes de gravar; `REPLACE` exige confirmação explícita. Excluir
   conta: senha (ou Google, em conta sem senha) + "EXCLUIR", e depois `logout()` (limpa o estado local).
 - **Abas com muitos itens**: `components/ScrollTabsList` (com o `value` da aba) no lugar do `TabsList`: rola dentro da
   faixa no celular (a página não ganha rolagem lateral) e mantém a aba ativa à vista.

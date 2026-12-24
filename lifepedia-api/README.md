@@ -105,7 +105,7 @@ no controller). Toda escrita grava em `admin_audit_log`.
 | GET | `/overview` | `{totalUsers, newUsers7, newUsers30, activeUsers7, activeUsers30, admins, blocked, signupsDaily (30), signupsWeekly (26)}` (dias no fuso `TIME_ZONE`, sem buraco) |
 | GET | `/modules` | `{totalUsers, modules: [{key, users, items}]}` (mais usado primeiro; tarefas e notas de grupo contam para quem criou) |
 | GET | `/ai` | Importação pelo site: `enabled`, `model`, `timeoutSeconds`, `dailyLimit`, `last24h`, `running`, `users30`, `avgDurationMs`, `outcomes` (30 dias) e `daily` (concluídas x falhas) |
-| GET | `/limits` | `[{key, configured, period, used, limit, error}]`: `TRACK17` (plano) e `TRACK17_DAILY` (hoje) pela cota do 17TRACK (guardada 5 min), `GEMINI_IMPORT` e `GEMINI_DAILY` (usos nas últimas 24 h contra `AI_DAILY_LIMIT`), `GOOGLE_CALENDAR` (pessoas com Google Agenda ligado contra 100), `FIPE` (consultas do dia pelos cabeçalhos `x-ratelimit-*` da última resposta; erro até a 1ª consulta) |
+| GET | `/limits` | `[{key, configured, period, used, limit, error}]`: `TRACK17` (plano) e `TRACK17_DAILY` (hoje) pela cota do 17TRACK (guardada 5 min), `GEMINI_IMPORT`, `GEMINI_DAILY` e `GEMINI_CONTEST` (usos nas últimas 24 h contra `AI_DAILY_LIMIT`), `GOOGLE_CALENDAR` (pessoas com Google Agenda ligado contra 100), `FIPE` (consultas do dia pelos cabeçalhos `x-ratelimit-*` da última resposta; erro até a 1ª consulta) |
 | GET | `/status` | Versão e data da build, uptime, Java, fuso, memória, banco (`up`, latência, versão, tamanho, migration), recursos ligados e tarefas agendadas (última execução, situação, próxima) |
 | GET | `/users?q=&filter=ALL\|ADMIN\|BLOCKED&page=&size=&sort=createdAt\|lastSeenAt\|name,asc\|desc` | Paginado: `{id, name, username, email, imageUrl, createdAt, lastSeenAt, admin, blocked, fixedAdmin, self}` |
 | GET | `/users/{id}` | Detalhe: Google, senha, termos, `blockedAt`, sessões ativas, aparelhos com push e `counts` por módulo (nunca conteúdo) · `404` |
@@ -126,9 +126,9 @@ acesso: `users.last_seen_at`, gravado pelo `LastSeenTracker` (interceptor em `/a
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/export` | Arquivo JSON `lifepedia/account@13` (anexo): `profile`, `categories` (`ref`, nome, tipo, cor), `recurring` (`ref`, com `adjustments`), `transactions` (`category` = `ref`), `taskLists`/`taskTags` (`ref`, nome, cor), `tasks` (pessoais: regra, subtarefas, `list`/`tags`/`fixed` = `ref`, `occurrences` com o que mudou em cada dia) `groups` (itens da pessoa em cada grupo, só registro) `commitments` (frequência com `marks`, só registro) `notes` (notas pessoais com pasta e etiquetas pelo nome, só registro), `financings` (contratos pessoais com extras e gastos), `financingSimulations` (pedidos salvos) `architecture` (projetos com versões, vistas e nomes dos anexos + comentários da pessoa, sem os arquivos 3D), `devProjects` (nome, descrição, atalhos, repositórios, `reports` = anotações do dia), `integrations` (serviço, apelido, login, endereço; nunca token), `financeSimulations` (simulações salvas do financeiro) e `deliveries` (`addresses` e `deliveries`: nome, código, situação, transportadora, apelido do endereço, datas) `vehicles` (veículos da pessoa com leituras, gastos, itens, revisões e documentos), `wallet`, `prices` (itens acompanhados) e `school` (vínculos com matérias, notas, links e nomes das avaliações), só registro · 20/h |
+| GET | `/export` | Arquivo JSON `lifepedia/account@14` (anexo): `profile`, `categories` (`ref`, nome, tipo, cor), `recurring` (`ref`, com `adjustments`), `transactions` (`category` = `ref`), `taskLists`/`taskTags` (`ref`, nome, cor), `tasks` (pessoais: regra, subtarefas, `list`/`tags`/`fixed` = `ref`, `occurrences` com o que mudou em cada dia) `groups` (itens da pessoa em cada grupo, só registro) `commitments` (frequência com `marks`, só registro) `notes` (notas pessoais com pasta e etiquetas pelo nome, só registro), `financings` (contratos pessoais com extras e gastos), `financingSimulations` (pedidos salvos) `architecture` (projetos com versões, vistas e nomes dos anexos + comentários da pessoa, sem os arquivos 3D), `devProjects` (nome, descrição, atalhos, repositórios, `reports` = anotações do dia), `integrations` (serviço, apelido, login, endereço; nunca token), `financeSimulations` (simulações salvas do financeiro) e `deliveries` (`addresses` e `deliveries`: nome, código, situação, transportadora, apelido do endereço, datas) `vehicles` (veículos da pessoa com leituras, gastos, itens, revisões e documentos), `wallet`, `prices` (itens acompanhados) `school` (vínculos com matérias, notas, links e nomes das avaliações) e `contests` (plano, simulados, respostas e discursivas corrigidas), só registro · 20/h |
 | GET | `/export/spreadsheet` | Os mesmos dados em `.xlsx` (abas Lançamentos, Fixos, Ajustes dos fixos, Categorias, Tarefas, Tarefas concluídas, Grupos), gerado sem biblioteca (`XlsxWriter`) |
-| POST | `/import` | `{mode: MERGE\|REPLACE, dryRun, data}` (`data.format` `@1` a `@13`) → `{applied, created, skipped, removed, categoriesReused, syncedDetached}` (contagens com `tasks` e `taskLabels`). Tudo ou nada; `dryRun` só conta · `400` se versão/ref/tipo/mês inválidos · 10/h (prévia 60/h) |
+| POST | `/import` | `{mode: MERGE\|REPLACE, dryRun, data}` (`data.format` `@1` a `@14`) → `{applied, created, skipped, removed, categoriesReused, syncedDetached}` (contagens com `tasks` e `taskLabels`). Tudo ou nada; `dryRun` só conta · `400` se versão/ref/tipo/mês inválidos · 10/h (prévia 60/h) |
 | GET | `/deletion-preview` | Contagens pessoais + por grupo: `deletesGroup`, `newAdmin`, itens que saem |
 | DELETE | `/` | `{password, confirmation: "EXCLUIR"}` → `204` + cookie apagado · `400` senha errada · `429` após 5 erros |
 
@@ -506,18 +506,19 @@ reais de hoje (IPCA projetado). Conta em `FinanceSimulator` (pura, `FinanceSimul
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/school` | `{enrollments, shared, aiEnabled, week}`: vínculos (com `index`, `currentPeriod`, `courses`, `atRisk`, `advisor`, `official` = índices e carga pendente do SIGAA), `week` = atividades pendentes atrasadas (até 30 dias) e dos próximos 7 dias de matérias em andamento e as matérias que colegas compartilharam nos grupos da pessoa (só links, professor, sala e até 5 próximas avaliações) |
+| GET | `/api/school` | `{enrollments, shared, aiEnabled, week}`: vínculos (com `index`, `currentPeriod`, `courses`, `atRisk`, `advisor`, `official` = índices e carga pendente do SIGAA, `history` = leituras dos índices, `sigaaReadAt`), `week` = atividades pendentes atrasadas (até 30 dias) e dos próximos 7 dias de matérias em andamento e as matérias que colegas compartilharam nos grupos da pessoa (só links, professor, sala e até 5 próximas avaliações) |
 | POST / PUT | `/enrollments` · `/enrollments/{id}` | `{kind, course, institution?, registration?, startPeriod? "2026.1", active, color, rules {scale NUMERIC\|CONCEPT, passAverage, lowAverage, minUnit, minAttendance}, required? {mandatory, optional, complementary}, complementaryDone?}` · média mínima acima da média para aprovar → 400 · até 10 |
 | GET | `/enrollments/{id}` | `{enrollment, courses, periods, progress}`: matérias do semestre mais novo, média ponderada por semestre, horas cumpridas por tipo, em andamento, exigidas e semestres que faltam |
 | DELETE | `/enrollments/{id}` | Apaga com matérias e avaliações (tarefas, pastas e compromissos ficam) → `204` |
 | POST | `/enrollments/{id}/import` | `{courses: [ImportCourse], required?, dryRun?}` (até 200) → `{created, updated}`. Mesma matéria (semestre + código, ou nome) atualiza; nada é apagado; em andamento sem compromisso liga ao da Frequência com o código ou o nome; `required` vai para o vínculo |
-| POST | `/enrollments/{id}/sigaa-home` | Tela inicial do SIGAA (lida no navegador): `{period, enrollment? {course?, startPeriod?, advisor?}, official? {indices, pendingMandatory, pendingOptional, pendingComplementary, totalRequired, percent}, classes: [{name, room?, schedule?, meeting? {weekdays, time, durationMinutes, startDate, endDate}, createCommitment}] (até 20), activities: [{courseName, kind, title, dueDate, dueTime?, createTask}] (até 100), news: [{courseName, date, text}] (até 50), reminderMinutes?, dryRun?}` → `{classes [{name, courseId, hasCommitment, commitmentCreated}], activities [{courseName, title, matched, existing, taskCreated}], newsAdded, coursesCreated, activitiesCreated, activitiesUpdated, commitmentsCreated}` |
+| POST | `/enrollments/{id}/sigaa-home` | Tela inicial do SIGAA (lida no navegador): `{period, enrollment? {course?, startPeriod?, advisor?}, official? {indices, pendingMandatory, pendingOptional, pendingComplementary, totalRequired, percent}, classes: [{name, room?, schedule?, meeting? {weekdays, time, durationMinutes, startDate, endDate}, createCommitment}] (até 20), activities: [{courseName, courseId?, kind, title, dueDate, dueTime?, createTask, reminderMinutes?}] (até 100), news: [{courseName, date, text}] (até 50), reminderMinutes?, dryRun?}` → `{classes [{name, courseId, hasCommitment, commitmentCreated, conflicts}], activities [{courseName, title, matched, existing, hasTask, taskCreated}], newsAdded, coursesCreated, activitiesCreated, activitiesUpdated, commitmentsCreated}`. `courseId` = matéria escolhida (vale mais que o nome); já importada com tarefa só muda o dia da tarefa (lembrete fica), sem tarefa cria se `createTask`; `conflicts` = compromissos da Frequência e outras turmas no mesmo horário; grava `sigaaReadAt`, a leitura dos índices no histórico (mesmo dia substitui, até 100) e `newsUnread` na matéria com novidade nova |
+| POST | `/courses/{id}/news-seen` | 204; a novidade da matéria deixa de ser nova |
 | POST | `/enrollments/{id}/courses` | `CourseRequest` `{period?, code?, name, hours?, classCode?, category, status, teacher?, teacherEmail?, room?, schedule?, links? (até 12, http(s)), commitmentId?, groupId?}` → `CourseDetail` · em andamento com nota ganha 3 unidades · até 300 por vínculo |
 | GET / PUT / DELETE | `/courses/{id}` | `CourseDetail` `{course, assessments, enrollmentName, scale}`; `course.result` = `{partial, average, outcome, gradeRisk, absenceRisk}` e `attendance` pelo compromisso ligado · compromisso de outra pessoa → 400 · grupo sem ser membro → 404 |
 | PUT | `/courses/{id}/grades` | `{units: [{label, grade}] (até 8), recovery?, absences?, average?, attendance?, concept?, status?}` → `CourseDetail`; confere o risco na hora |
 | POST | `/courses/{id}/notes-folder` | Cria (ou reaproveita) a pasta pessoal da matéria nas Notas → `CourseDetail` com `noteFolderId` |
 | POST / PUT / DELETE | `/courses/{id}/assessments` · `/{assessmentId}` | `{title, kind, dueDate?, dueTime? "HH:mm", unit? 1–8, weight? 0,1–100, grade?, createTask?, reminderMinutes? 0–10080}` → `CourseDetail` · com data e `createTask` cria a tarefa pessoal (etiqueta = código da matéria); editar reagenda; excluir mantém a tarefa · até 40 |
-| PUT | `/courses/{id}/assessments/{assessmentId}/done` | `{done}` → `CourseDetail`; entregue conclui a tarefa ligada (voltar para pendente não reabre) |
+| PUT | `/courses/{id}/assessments/{assessmentId}/done` | `{done}` → `CourseDetail`; entregue conclui a tarefa ligada e pendente a reabre. Com tarefa ligada, `doneAt` é o da tarefa (concluir nas Tarefas já conta) |
 | POST | `/import/ai` | multipart `files` (até 3, 15 MB somados, PDF/PNG/JPG/WebP pelo conteúdo) → `{course, institution, required, courses}` lido pelo Gemini; nada é gravado · `503` sem IA · `429` (5 por pessoa por dia ou `AI_DAILY_LIMIT`) · `502` leitura falhou |
 
 Contas em `SchoolMath`: unidade = média das avaliações com nota dela pelo peso (senão a digitada); parcial = média das
@@ -525,6 +526,37 @@ unidades com nota; com todas, a reposição troca a menor e a situação sai da 
 entre a mínima e ela com toda unidade na nota mínima, `REC` sem reposição, senão `REPN`/`REP`); conceito: A, B e C
 aprovam. Índice = média final ponderada pela carga horária das matérias com média. `SchoolRiskJob` às 19h (e ao salvar
 notas) manda `SCHOOL_RISK` uma vez por motivo: média parcial abaixo da média para aprovar ou faltas a 2 do limite.
+
+### Concursos (`/api/contests`)
+
+Questões, simulados, revisão, desempenho e plano. Respostas e o resto da pessoa só dela (**404**); a base de questões é
+do app (só publicadas aqui). Contas em `ContestRules` (puro, `ContestRulesTest`).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/options` | Facetas das publicadas: `disciplines`, `subjects` (por disciplina), `boards`, `years`, `exams`, `total`, `essays` |
+| GET | `/summary` | Início: `today`, `dailyGoal`, `reviewsDue`, `plan`, `openAttemptId` |
+| GET | `/questions?discipline&subject&difficulty&kind&origin&board&year&examId&q&mine&includeCancelled&sort&page&size` | Paginado, sem gabarito. `mine` `ALL\|NEW\|WRONG\|RIGHT` (pela última resposta); `sort` `exam` (padrão) \| `recent` \| `difficulty` \| `random` (fixo no dia por pessoa). Cada item traz `origin`, `exam` (banca, órgão, ano, cargo, links), `difficulty`, `correctRate` e `mine` |
+| GET | `/questions/{id}?reveal=` | `{question, reveal, essays, quota}`; `reveal` só depois de responder ou com `reveal=true` |
+| POST | `/questions/{id}/answer` | `{answer}` A-E (ou C/E no certo/errado) → `{correct, reveal, reviewDue}` · `400` alternativa inexistente ou discursiva |
+| POST | `/questions/{id}/essay` | `{text}` (30 a 8000) → `{essay, reveal, quota}`; correção pelo Gemini fora de transação · `409` outra rodando · `429` limite · `503` IA desligada |
+| GET | `/models` | Modelos com os blocos e quantas questões a base tem para cada um |
+| GET / POST | `/attempts` | Paginado / `{modelId}` ou `{name, blocks [{disciplines, count}], essays, durationMinutes, kind, difficulty, onlyNew, penalty}` → `201` com o detalhe e `warnings` (o que faltou na base) · `409` com 3 abertos |
+| GET / DELETE | `/attempts/{id}` | Detalhe com `now` do servidor, itens (gabarito só depois do fim), `result` e `quota`; vencido + 2 min fecha sozinho |
+| PUT | `/attempts/{id}/items/{itemId}` | `{answer?, marked?, essayText?}` (`answer` vazio limpa) · `409` terminado ou tempo esgotado |
+| POST | `/attempts/{id}/finish` | Termina, corrige e grava as respostas (revisão e dificuldade) |
+| POST | `/attempts/{id}/items/{itemId}/correct` | Corrige a discursiva do simulado terminado (mesmos limites) |
+| GET | `/reviews` | `{due, upcoming, items}`: vencidas até hoje (1, 3, 7, 15 dias) |
+| GET | `/stats?days=` | Acerto, hoje, sequência, por disciplina, assuntos fracos (3+ respostas), 12 semanas, discursivas |
+| GET / PUT / DELETE | `/plan` | `204` sem plano / `{name, modelId?, examDate?, dailyGoal, disciplines [{name, weight}]}` |
+| POST | `/plan/tasks` | Uma tarefa pessoal por disciplina (etiqueta "Concursos", domingo) · `409` já criou na semana |
+
+Admin (`/api/admin/contests`, mesma proteção do admin): `GET /questions?status=PUBLISHED|DRAFT&...` (com gabarito),
+`GET/POST/PUT/DELETE /questions[/{id}]`, `PUT /questions/{id}/status {status}`, `POST /import {files, dryRun}` (JSON do
+TechConcursos + extras; prévia com `created/updated/skipped/exams/warnings`), `POST /generate {kind, discipline, subject?,
+difficulty, board, count}` (rascunhos), `POST /classify {discipline?, limit}` (IA nas que estão com a dificuldade padrão),
+`GET/PUT /settings {essayDayLimit, essayMonthLimit}`. Toda escrita grava auditoria (`CONTEST_*`). `ContestSeeder` grava
+uma vez as discursivas de `resources/contests/` (`contest_settings.seed_version`).
 
 ### Entregas (`/api/deliveries`)
 
@@ -721,6 +753,9 @@ src/main/java/com/lifepedia/api/
 ├── school/        escola: vínculos (SchoolEnrollment), matérias (SchoolCourse), avaliações (SchoolAssessment →
 │                  tarefa), contas (SchoolMath, puro), importação (SchoolService.importCourses, IA em SchoolAiService +
 │                  SchoolImportPrompt), aviso de risco (SchoolRiskJob), busca (SchoolSearch)
+├── contest/       concursos: questões (ContestQuestion, ContestExam), importação (ContestImporter), IA (ContestAiService +
+│                  ContestPrompts: gerar, classificar, corrigir), simulados (ContestAttemptService), regras (ContestRules,
+│                  puro), revisão e dificuldade (ContestProgress), limites (ContestSettings, ContestEssayService), seed
 ├── financing/     financiamentos: cálculo (FinancingMath, puro), gastos padrão (FinancingCosts), simulador
 │                  (FinancingSimulator), taxas e índices do Banco Central (BcbClient, FinancingRateService/Job),
 │                  contratos com partes, extras e gastos (FinancingService), avisos (FinancingReminderJob), simulações salvas

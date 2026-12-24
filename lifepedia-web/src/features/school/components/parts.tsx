@@ -1,4 +1,4 @@
-import { ExternalLinkIcon, MailIcon, MapPinIcon, TriangleAlertIcon, UserRoundIcon } from 'lucide-react'
+import { ExternalLinkIcon, MailIcon, MapPinIcon, MegaphoneIcon, TriangleAlertIcon, UserRoundIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -73,6 +73,12 @@ export function CourseCard({ course }: { course: Course }) {
           <StatusBadge status={result.outcome && course.status === 'MATR' && result.average != null ? result.outcome : course.status} />
         </div>
         <p className="text-xs text-muted-foreground">{[course.code, course.classCode && `Turma ${course.classCode}`, course.hours && `${course.hours} h`].filter(Boolean).join(' · ')}</p>
+        {course.newsUnread && course.news[0] && (
+          <Link to={`/escola/materias/${course.id}`} className="flex min-w-0 items-center gap-1.5 text-xs hover:underline">
+            <Badge className="shrink-0 gap-1 bg-brand-soft text-brand-soft-foreground"><MegaphoneIcon aria-hidden /> Novidade</Badge>
+            <span className="truncate text-muted-foreground">{course.news[0].text}</span>
+          </Link>
+        )}
       </CardHeader>
       <CardContent className="space-y-3">
         {course.units.length > 0 && (

@@ -8,8 +8,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -135,6 +137,17 @@ public class TaskLinks {
                 });
     }
 
+    /** Muda título, dia e horário da tarefa pessoal aberta e sem repetição, mantendo o lembrete que a pessoa deixou. */
+    @Transactional
+    public void movePersonal(UUID userId, UUID taskId, String title, LocalDate dueDate, LocalTime dueTime) {
+        tasks.findById(taskId)
+                .filter(t -> userId.equals(t.getUserId()) && t.getRepeatUnit() == null && t.getCompletedAt() == null)
+                .ifPresent(t -> {
+                    t.setDetails(cut(title, 200), t.getNotes(), t.getPriority(), t.getListId(), false);
+                    t.setSchedule(dueDate, dueTime, t.getDurationMinutes());
+                });
+    }
+
     /** Conclui a tarefa pessoal sem repetição (já concluída ou de outra pessoa: nada muda). */
     @Transactional
     public void completePersonal(UUID userId, UUID taskId) {
@@ -142,6 +155,25 @@ public class TaskLinks {
                 .filter(t -> userId.equals(t.getUserId()) && t.getRepeatUnit() == null && t.getCompletedAt() == null)
                 .ifPresent(t -> service.setStatus(TaskScope.personal(userId), t.getId(),
                         new StatusRequest(t.getDueDate(), Status.DONE)));
+    }
+
+    /** Reabre a tarefa pessoal sem repetição que estava concluída (aberta ou de outra pessoa: nada muda). */
+    @Transactional
+    public void reopenPersonal(UUID userId, UUID taskId) {
+        tasks.findById(taskId)
+                .filter(t -> userId.equals(t.getUserId()) && t.getRepeatUnit() == null && t.getCompletedAt() != null)
+                .flatMap(t -> occurrences.resolved(t.getId(), List.of(Status.DONE)).stream().findFirst())
+                .ifPresent(o -> service.setStatus(TaskScope.personal(userId), taskId, new StatusRequest(o.getDate(), Status.PENDING)));
+    }
+
+    /** Quando cada tarefa pessoal da pessoa foi concluída (valor nulo = em aberto; apagada ou de outra pessoa: fora do mapa). */
+    @Transactional(readOnly = true)
+    public Map<UUID, OffsetDateTime> completedAt(UUID userId, Collection<UUID> taskIds) {
+        Map<UUID, OffsetDateTime> result = new HashMap<>();
+        if (taskIds.isEmpty()) return result;
+        tasks.findAllById(taskIds).stream().filter(t -> userId.equals(t.getUserId()))
+                .forEach(t -> result.put(t.getId(), t.getCompletedAt()));
+        return result;
     }
 
     /** Quais das tarefas pessoais já estão concluídas. */

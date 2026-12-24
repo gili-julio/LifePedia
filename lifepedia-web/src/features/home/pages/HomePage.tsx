@@ -14,7 +14,9 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { absenceTone, remainingLabel, TONE_BAR, TONE_TEXT } from '@/features/attendance/absences'
@@ -22,6 +24,7 @@ import { useCommitments } from '@/features/attendance/api'
 import { useAuth } from '@/features/auth/auth-context'
 import { useHiddenModules } from '@/features/auth/preferences'
 import type { AppModule } from '@/features/auth/types'
+import { useContestSummary } from '@/features/contests/api'
 import { useDeliverySummary } from '@/features/deliveries/api'
 import { useVehicleSummary } from '@/features/vehicles/api'
 import { STAGE_LABEL, dueText } from '@/features/vehicles/labels'
@@ -30,11 +33,14 @@ import { useSummary } from '@/features/finance/api'
 import { useFinancingOverview } from '@/features/financing/api'
 import { useIntegrationSummary } from '@/features/integrations/api'
 import { useNotes } from '@/features/notes/api'
+import { useAssessmentDone, useSchool } from '@/features/school/api'
 import { useAgenda, useHabits } from '@/features/tasks/api'
 import { formatTime } from '@/features/tasks/dates'
 import type { TaskFilters, TaskItem } from '@/features/tasks/types'
+import { ApiError } from '@/lib/api'
 import { currentYearMonth, formatDate, formatMonth, formatRelative, todayIso } from '@/lib/format'
 import { useMoney } from '@/lib/hide-values'
+import { TONE_CLASS } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { RecentChanges } from '../components/RecentChanges'
 
@@ -51,7 +57,7 @@ function taskLink(item: TaskItem) {
 }
 
 /** Módulos com cartão no Início. */
-const HOME_MODULES: AppModule[] = ['TASKS', 'ATTENDANCE', 'FINANCE', 'FINANCING', 'NOTES', 'DEV', 'DELIVERIES', 'VEHICLES']
+const HOME_MODULES: AppModule[] = ['TASKS', 'ATTENDANCE', 'SCHOOL', 'FINANCE', 'FINANCING', 'NOTES', 'DEV', 'DELIVERIES', 'VEHICLES']
 
 /** Início: tarefas de hoje, hábitos, frequência, o mês no financeiro, financiamentos, notas, o dia no Dev, contas ligadas e as mudanças do sistema. */
 export function HomePage() {
@@ -73,6 +79,8 @@ export function HomePage() {
           {show('TASKS') && <TasksCard today={today} />}
           {show('TASKS') && <HabitsCard />}
           {show('ATTENDANCE') && <AttendanceCard />}
+          {show('SCHOOL') && <SchoolCard today={today} />}
+          {show('SCHOOL') && <ContestCard />}
           {show('FINANCE') && <FinanceCard />}
           {show('FINANCING') && <FinancingsCard />}
           {show('NOTES') && <NotesCard />}
@@ -250,6 +258,76 @@ function AttendanceCard() {
             })}
           </ul>
         )}
+    </HomeCard>
+  )
+}
+
+/** Provas e trabalhos atrasados e dos próximos 7 dias da Escola (só aparece com algum), com o "entregue". */
+function SchoolCard({ today }: { today: string }) {
+  const { data, isError } = useSchool()
+  const done = useAssessmentDone()
+  if (isError || !data || !data.week.length) return null
+  const late = data.week.filter((w) => w.overdue).length
+  return (
+    <HomeCard title="Escola" to="/escola"
+      description={`${data.week.length} para entregar${late ? ` · ${late} atrasada${late === 1 ? '' : 's'}` : ''}`}>
+      <ul className="divide-y">
+        {data.week.slice(0, SHOWN).map((item) => (
+          <li key={item.id} className="flex items-center gap-2 py-2 text-sm">
+            <Checkbox aria-label={`Marcar ${item.title} como entregue`} disabled={done.isPending}
+              className="relative after:absolute after:-inset-2"
+              onCheckedChange={() => done.mutate({ courseId: item.courseId, id: item.id, done: true }, {
+                onSuccess: () => toast.success(`${item.title} entregue.`),
+                onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Não foi possível marcar.'),
+              })} />
+            <Link to={`/escola/materias/${item.courseId}`} className="min-w-0 flex-1 hover:underline">
+              <span className="block truncate">{item.title}</span>
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="size-2 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden />
+                <span className="truncate">{item.courseCode ?? item.courseName}</span>
+              </span>
+            </Link>
+            <span className={cn('flex shrink-0 items-center gap-1 text-xs tabular-nums', item.overdue ? 'text-destructive' : 'text-muted-foreground')}>
+              {item.overdue && <AlarmClockIcon className="size-3.5" aria-label="Atrasada" />}
+              {item.dueDate === today ? 'Hoje' : formatDate(item.dueDate).slice(0, 5)}
+            </span>
+          </li>
+        ))}
+        {data.week.length > SHOWN && (
+          <li className="pt-2 text-xs text-muted-foreground">
+            e mais {data.week.length - SHOWN}, <Link to="/escola" className="underline underline-offset-2">ver todas</Link>
+          </li>
+        )}
+      </ul>
+    </HomeCard>
+  )
+}
+
+/** Concursos: meta do dia, revisões vencidas, dias para a prova e simulado em andamento (só aparece depois de começar). */
+function ContestCard() {
+  const { data } = useContestSummary()
+  if (!data || (!data.plan && !data.today && !data.reviewsDue && !data.openAttemptId)) return null
+  const pct = data.dailyGoal ? Math.min(100, (data.today / data.dailyGoal) * 100) : 0
+  return (
+    <HomeCard title="Concursos" to="/escola/concursos"
+      description={data.plan?.daysLeft != null && data.plan.daysLeft >= 0 ? `${data.plan.daysLeft} dias para ${data.plan.name}` : 'Questões e simulados'}>
+      <div className="space-y-3 text-sm">
+        <div className="space-y-1">
+          <div className="flex justify-between">
+            <span>Questões hoje</span>
+            <span className="tabular-nums">{data.today}/{data.dailyGoal}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-track" aria-hidden>
+            <div className={cn('h-full rounded-full', pct >= 100 ? 'bg-income' : TONE_CLASS.pink.mark)} style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+        {data.reviewsDue > 0 && (
+          <Link to="/escola/concursos?aba=revisao" className="block hover:underline">{data.reviewsDue} questão(ões) para revisar hoje</Link>
+        )}
+        {data.openAttemptId && (
+          <Button asChild size="sm" variant="outline"><Link to={`/escola/concursos/simulados/${data.openAttemptId}`}>Continuar simulado</Link></Button>
+        )}
+      </div>
     </HomeCard>
   )
 }
