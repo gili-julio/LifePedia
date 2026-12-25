@@ -391,7 +391,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   padrão depois de cada teste.
 - Um Postgres por JVM (`TestcontainersConfiguration`, estático, sem `fsync`), dividido pelos contextos: dados de uma
   classe aparecem nas outras. Nunca assuma banco vazio nem e-mail fixo livre (o admin fixo é criado por vários testes).
-- Uma JVM de teste, sequencial (os mocks são compartilhados), com `-XX:TieredStopAtLevel=1` no `argLine` do Surefire. `-Dtest.forks=N` roda N JVMs, cada uma com seu Postgres e sua pasta de uploads; no PC não ganhou
+- Uma JVM de teste, sequencial (os mocks são compartilhados); `-XX:TieredStopAtLevel=1` foi medido e não ganhou com uma JVM. `-Dtest.forks=N` roda N JVMs, cada uma com seu Postgres e sua pasta de uploads; no PC não ganhou
   tempo, porque cada JVM sobe o contexto a frio.
 - Senha com BCrypt custo 4 no perfil de teste (`lifepedia.auth.bcrypt-strength`; produção 12).
 - Nada de `Thread.sleep` fixo: espere a condição (`verify(..., timeout(...))`, poll curto no banco).
@@ -401,7 +401,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
 
 ```bash
 ./mvnw checkstyle:check                                  # regras em checkstyle.xml (também no CI)
-./mvnw test                                              # tudo (cerca de 1 min; Docker precisa estar rodando)
+./mvnw test                                              # tudo (cerca de 2 min; Docker precisa estar rodando)
 ./mvnw test -Dtest='!*IntegrationTest'                   # só os unitários (sem Docker, segundos)
 ./mvnw test -Dtest=TaskIntegrationTest                   # só uma classe (ou 'Task*IntegrationTest')
 ./mvnw test -Dtest='TaskIntegrationTest#oneOffTasksOverdueCompleteUndoAndMove' # só um método

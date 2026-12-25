@@ -30,8 +30,6 @@
 		<java.version>21</java.version>
 		<!-- JVMs de teste (cada uma com seu Postgres); mais de 1 não ganhou tempo, pois cada JVM sobe o contexto a frio. -->
 		<test.forks>1</test.forks>
-		<!-- Base do argLine dos testes (agentes de outros plugins entram aqui). -->
-		<argLine></argLine>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -166,7 +164,6 @@
 					<forkCount>${test.forks}</forkCount>
 					<reuseForks>true</reuseForks>
 					<!-- JIT só do C1 na JVM de teste (os testes são curtos). -->
-					<argLine>@{argLine} -XX:TieredStopAtLevel=1</argLine>
 					<systemPropertyVariables>
 						<!-- No Windows a pasta temporária padrão pode impedir o seletor do java.net.http de abrir. -->
 						<jdk.net.unixdomain.tmpdir>${project.build.directory}</jdk.net.unixdomain.tmpdir>
