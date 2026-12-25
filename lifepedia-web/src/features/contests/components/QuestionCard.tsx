@@ -9,7 +9,7 @@ import { formatDate } from '@/lib/format'
 import { useAnswer } from '../api'
 import { answerLabel } from '../labels'
 import type { AnswerResult, QuestionView } from '../types'
-import { Choices, QuestionMeta, QuestionText, RevealPanel } from './parts'
+import { Choices, LockedNotice, QuestionMeta, QuestionText, RevealPanel } from './parts'
 
 type Props = {
   question: QuestionView
@@ -24,6 +24,7 @@ export function QuestionCard({ question, index, onEssay }: Props) {
   const [result, setResult] = useState<AnswerResult | null>(null)
   const mine = question.mine
   const essay = question.kind === 'ESSAY'
+  const lockedAttemptId = mine?.lockedAttemptId ?? null
 
   function submit() {
     if (!choice) return
@@ -55,7 +56,12 @@ export function QuestionCard({ question, index, onEssay }: Props) {
           </p>
         )}
         <QuestionText question={question} />
-        {essay ? (
+        {lockedAttemptId && !result ? (
+          <>
+            {!essay && <Choices question={question} value={null} onChange={() => {}} disabled />}
+            <LockedNotice attemptId={lockedAttemptId} compact />
+          </>
+        ) : essay ? (
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => onEssay(question.id)}><PenLineIcon /> Responder discursiva</Button>
             {question.maxLines && <span className="text-xs text-muted-foreground">Até {question.maxLines} linhas · {question.maxPoints ?? '-'} pontos</span>}

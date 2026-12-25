@@ -40,6 +40,33 @@ class SecurityIntegrationTest extends ApiTestSupport {
                 .exchange();
     }
 
+    private MvcTestResult loginFrom(String ip, String email, String password) {
+        return mvc.post().uri("/api/auth/login").header(CSRF, "test").with(request -> {
+                    request.setRemoteAddr(ip);
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"%s","password":"%s"}
+                        """.formatted(email, password))
+                .exchange();
+    }
+
+    private MvcTestResult changePassword(Cookie session, String current, String next) {
+        String json = current == null ? "{\"newPassword\":\"%s\"}".formatted(next)
+                : "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(current, next);
+        return mvc.put().uri("/api/users/me/password").cookie(session).header(CSRF, "test")
+                .contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+    }
+
+    @Test
+    void apiLeavesHstsToNginx() {
+        MvcTestResult result = mvc.get().uri("/api/auth/config").secure(true).exchange();
+        assertThat(result).hasStatusOk();
+        assertThat(result.getResponse().getHeader("Strict-Transport-Security")).isNull();
+        assertThat(result.getResponse().getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+    }
+
     @Test
     void browserLoginUsesHttpOnlyCookieAndHidesToken() {
         String email = newEmail();
@@ -208,14 +235,70 @@ class SecurityIntegrationTest extends ApiTestSupport {
     }
 
     @Test
-    void locksEmailAfterRepeatedWrongPasswords() {
+    void wrongPasswordsSlowDownOnlyTheSameIp() {
         String email = newEmail();
         register(email);
         for (int i = 0; i < 5; i++) {
-            assertThat(login(email, "senha-errada")).hasStatus(401);
+            assertThat(loginFrom("198.51.100.7", email, "senha-errada")).hasStatus(401);
         }
-        // mesmo com a senha certa, fica bloqueado durante a janela
-        assertThat(login(email, "segredo123")).hasStatus(429);
+        // Do mesmo IP, espera crescente (nem a senha certa passa agora)...
+        MvcTestResult waiting = loginFrom("198.51.100.7", email, "segredo123");
+        assertThat(waiting).hasStatus(429);
+        assertThat(body(waiting)).contains("Tente de novo em");
+        assertThat(Long.parseLong(waiting.getResponse().getHeader(HttpHeaders.RETRY_AFTER))).isBetween(1L, 15L);
+        assertThat(body(waiting)).contains("\"retryAfter\"");
+        // ...mas o dono, em outro IP, entra: erros de outra pessoa não travam a conta.
+        assertThat(loginFrom("203.0.113.20", email, "segredo123")).hasStatusOk();
+    }
+
+    @Test
+    void ipv6AddressesOfTheSameNetworkShareTheDelay() {
+        String email = newEmail();
+        register(email);
+        for (int i = 0; i < 5; i++) {
+            assertThat(loginFrom("2001:db8:1:2::" + Integer.toHexString(i + 1), email, "senha-errada")).hasStatus(401);
+        }
+        assertThat(loginFrom("2001:db8:1:2::ff", email, "segredo123")).hasStatus(429);
+        assertThat(loginFrom("2001:db8:9:9::1", email, "segredo123")).hasStatusOk();
+    }
+
+    @Test
+    void changingThePasswordChecksTheCurrentOneAndSignsOutOtherDevices() {
+        String email = newEmail();
+        Cookie laptop = register(email).getResponse().getCookie("lifepedia_session");
+        Cookie phone = login(email, "segredo123").getResponse().getCookie("lifepedia_session");
+        assertThat(mvc.get().uri("/api/users/me/sessions").cookie(laptop)).bodyJson().extractingPath("$.others").isEqualTo(1);
+
+        assertThat(changePassword(laptop, "senha-errada", "novaSenha456")).hasStatus(400);
+        assertThat(changePassword(laptop, null, "novaSenha456")).hasStatus(400);
+        assertThat(changePassword(laptop, "segredo123", "curta")).hasStatus(400);
+        assertThat(mvc.put().uri("/api/users/me/password").cookie(laptop).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"segredo123\",\"newPassword\":\"novaSenha456\"}")).hasStatus(403);
+        assertThat(mvc.put().uri("/api/users/me/password").header(CSRF, "test").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"newPassword\":\"novaSenha456\"}")).hasStatus(401);
+
+        assertThat(changePassword(laptop, "segredo123", "novaSenha456")).hasStatusOk()
+                .bodyJson().extractingPath("$.hasPassword").isEqualTo(true);
+        assertThat(mvc.get().uri("/api/users/me").cookie(laptop)).hasStatusOk();
+        assertThat(mvc.get().uri("/api/users/me").cookie(phone)).hasStatus(401);
+        assertThat(login(email, "segredo123")).hasStatus(401);
+        assertThat(login(email, "novaSenha456")).hasStatusOk();
+    }
+
+    @Test
+    void signOutOfOtherDevicesKeepsThisOne() {
+        String email = newEmail();
+        Cookie laptop = register(email).getResponse().getCookie("lifepedia_session");
+        Cookie phone = login(email, "segredo123").getResponse().getCookie("lifepedia_session");
+        Cookie tablet = login(email, "segredo123").getResponse().getCookie("lifepedia_session");
+
+        assertThat(mvc.delete().uri("/api/users/me/sessions").cookie(phone)).hasStatus(403);
+        assertThat(mvc.delete().uri("/api/users/me/sessions").header(CSRF, "test")).hasStatus(401);
+        assertThat(mvc.delete().uri("/api/users/me/sessions").cookie(phone).header(CSRF, "test")).hasStatus(204);
+        assertThat(mvc.get().uri("/api/users/me").cookie(phone)).hasStatusOk();
+        assertThat(mvc.get().uri("/api/users/me").cookie(laptop)).hasStatus(401);
+        assertThat(mvc.get().uri("/api/users/me").cookie(tablet)).hasStatus(401);
+        assertThat(mvc.get().uri("/api/users/me/sessions").cookie(phone)).bodyJson().extractingPath("$.others").isEqualTo(0);
     }
 
     @Test

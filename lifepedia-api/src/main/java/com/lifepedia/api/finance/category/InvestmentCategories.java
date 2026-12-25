@@ -21,7 +21,12 @@ public final class InvestmentCategories {
     }
 
     public static boolean isInvestment(Category category) {
-        return category != null && category.getType() == EntryType.EXPENSE && NAMES.contains(normalize(category.getName()));
+        return category != null && isInvestment(category.getType(), category.getName());
+    }
+
+    /** Mesma regra pelo tipo e nome (consultas que não carregam a entidade). */
+    public static boolean isInvestment(EntryType type, String name) {
+        return type == EntryType.EXPENSE && name != null && NAMES.contains(normalize(name));
     }
 
     public static Set<UUID> ids(Collection<Category> categories) {

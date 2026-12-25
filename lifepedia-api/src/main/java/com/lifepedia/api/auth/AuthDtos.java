@@ -42,19 +42,37 @@ public final class AuthDtos {
     public record GoogleLinkRequest(@NotBlank(message = "Credencial do Google ausente.") @Size(max = 4096) String credential) {
     }
 
+    /**
+     * Trocar ou criar a senha. @param currentPassword obrigatória se a conta já tem senha
+     * @param googleCredential conta sem senha: ID token recente do Google com a conta vinculada
+     */
+    public record PasswordChangeRequest(
+            @Size(max = 200) String currentPassword,
+            @NotBlank(message = "Informe a nova senha.")
+            @Size(min = 8, max = 72, message = "A senha deve ter entre 8 e 72 caracteres.") String newPassword,
+            @Size(max = 4096) String googleCredential) {
+    }
+
+    /** @param others outras sessões abertas (outros aparelhos ou navegadores) */
+    public record SessionsInfo(long others) {
+    }
+
     /** Configuração pública da tela de login. @param googleClientId nulo = sem botão do Google */
     public record AuthConfig(String googleClientId) {
     }
 
     /**
      * @param token    só com {@code X-Auth-Mode: token}; no navegador fica no cookie
-     * @param remember cookie persistente ("lembrar de mim")
+     * @param remember        cookie persistente ("lembrar de mim")
+     * @param passwordRemoved  login com Google que vinculou uma conta com senha: a senha foi apagada e as outras sessões saíram
+     * @param googleReplaced   o dono comprovado do e-mail assumiu a conta: o Google vinculado antes saiu e as outras sessões também
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record AuthResponse(String token, Instant expiresAt, boolean remember, UserResponse user) {
+    public record AuthResponse(String token, Instant expiresAt, boolean remember, UserResponse user, Boolean passwordRemoved,
+                               Boolean googleReplaced) {
 
         AuthResponse withoutToken() {
-            return new AuthResponse(null, expiresAt, remember, user);
+            return new AuthResponse(null, expiresAt, remember, user, passwordRemoved, googleReplaced);
         }
     }
 }

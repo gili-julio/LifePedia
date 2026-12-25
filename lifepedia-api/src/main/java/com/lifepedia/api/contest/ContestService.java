@@ -218,15 +218,17 @@ public class ContestService {
         ContestViews.Context context = views.context(userId, List.of(q));
         QuestionView view = views.view(q, context);
         boolean done = view.mine() != null && (view.mine().answered() > 0 || view.mine().essayDone());
-        return new QuestionDetail(view, reveal || done ? views.reveal(q, q.getKind() != Kind.ESSAY) : null,
+        boolean locked = view.mine() != null && view.mine().lockedAttemptId() != null;
+        return new QuestionDetail(view, !locked && (reveal || done) ? views.reveal(q, q.getKind() != Kind.ESSAY) : null,
                 essays.findByUserIdAndQuestionIdOrderByCreatedAtDesc(userId, id).stream().map(views::essay).toList(),
-                q.getKind() == Kind.ESSAY ? essayService.quota(userId) : null);
+                q.getKind() == Kind.ESSAY ? essayService.quota(userId) : null, locked);
     }
 
     @Transactional
     public AnswerResult answer(UUID userId, UUID id, AnswerRequest request) {
         ContestQuestion q = published(id);
         if (q.getKind() == Kind.ESSAY) throw new BusinessException(HttpStatus.BAD_REQUEST, "Discursiva é corrigida pela IA.");
+        requireNotInRunningAttempt(userId, id);
         String answer = request.answer();
         if (q.getKind() == Kind.TRUE_FALSE && !answer.equals("C") && !answer.equals("E")) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Responda C (certo) ou E (errado).");
@@ -244,6 +246,7 @@ public class ContestService {
     public EssayResult essay(UUID userId, UUID id, EssayRequest request) {
         ContestQuestion q = questions.findByIdAndStatus(id, Status.PUBLISHED)
                 .orElseThrow(() -> new NotFoundException("Questão não encontrada."));
+        requireNotInRunningAttempt(userId, id);
         ContestEssay essay = essayService.correct(userId, q, request.text(), null);
         return new EssayResult(views.essay(essay), views.reveal(q, false), essayService.quota(userId));
     }
@@ -501,5 +504,16 @@ public class ContestService {
         if (value == null || value instanceof String s && s.isBlank()) return;
         where.append(clause);
         params.put(name, value instanceof String s ? s.trim() : value);
+    }
+
+    private boolean inRunningAttempt(UUID userId, UUID questionId) {
+        return !views.runningAttempts(userId, List.of(questionId)).isEmpty();
+    }
+
+    private void requireNotInRunningAttempt(UUID userId, UUID questionId) {
+        if (inRunningAttempt(userId, questionId)) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "Essa questão está num simulado em andamento. Termine o simulado para ver o gabarito.");
+        }
     }
 }

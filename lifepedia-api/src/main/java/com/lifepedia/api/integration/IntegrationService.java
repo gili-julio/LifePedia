@@ -8,7 +8,6 @@ import com.lifepedia.api.integration.IntegrationDtos.AccountResponse;
 import com.lifepedia.api.integration.IntegrationDtos.DuolingoRequest;
 import com.lifepedia.api.integration.IntegrationDtos.DuolingoStats;
 import com.lifepedia.api.integration.IntegrationDtos.EventResponse;
-import com.lifepedia.api.integration.IntegrationDtos.GoogleStart;
 import com.lifepedia.api.integration.IntegrationDtos.LabelRequest;
 import com.lifepedia.api.integration.IntegrationDtos.Overview;
 import com.lifepedia.api.integration.IntegrationDtos.ProviderInfo;
@@ -23,6 +22,7 @@ import com.lifepedia.api.integration.google.GoogleCalendarClient;
 import com.lifepedia.api.integration.google.GoogleCalendarClient.Tokens;
 import com.lifepedia.api.shared.BusinessException;
 import com.lifepedia.api.shared.NotFoundException;
+import com.lifepedia.api.shared.OneTimeUse;
 import com.lifepedia.api.shared.RateLimiter;
 import com.lifepedia.api.shared.net.SafeHttpClient;
 import com.lifepedia.api.user.User;
@@ -36,6 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -77,6 +79,7 @@ public class IntegrationService {
     private final IntegrationProperties properties;
     private final CorsProperties cors;
     private final RateLimiter rateLimiter;
+    private final OneTimeUse oneTime;
     private final Clock clock;
     private final TransactionTemplate transaction;
 
@@ -84,8 +87,8 @@ public class IntegrationService {
                               CalendarEventRepository events, List<CodeHost> codeHosts, List<AccountSyncer> syncers,
                               GoogleCalendarClient google,
                               DuolingoClient duolingo, SecretBox secrets, IntegrationSyncService sync,
-                              IntegrationProperties properties, CorsProperties cors, RateLimiter rateLimiter, Clock clock,
-                              PlatformTransactionManager transactions) {
+                              IntegrationProperties properties, CorsProperties cors, RateLimiter rateLimiter, OneTimeUse oneTime,
+                              Clock clock, PlatformTransactionManager transactions) {
         this.accounts = accounts;
         this.users = users;
         this.syncs = syncs;
@@ -99,6 +102,7 @@ public class IntegrationService {
         this.properties = properties;
         this.cors = cors;
         this.rateLimiter = rateLimiter;
+        this.oneTime = oneTime;
         this.clock = clock;
         this.transaction = new TransactionTemplate(transactions);
     }
@@ -174,23 +178,32 @@ public class IntegrationService {
         return response(userId, id);
     }
 
-    /** Endereço do consentimento do Google; o {@code state} cifrado amarra a volta a esta pessoa por 10 minutos. */
-    public GoogleStart googleStart(UUID userId) {
+    /** Consentimento do Google: endereço e o {@code nonce} do {@code state}, que vai também num cookie deste navegador. */
+    public record GoogleConsent(String url, String nonce) {
+    }
+
+    /**
+     * Endereço do consentimento do Google; o {@code state} cifrado amarra a volta a esta pessoa por 10 minutos e o
+     * {@code nonce} dele vai num cookie curto, que prende a volta a este navegador.
+     */
+    public GoogleConsent googleStart(UUID userId) {
         requireAvailable(IntegrationProvider.GOOGLE);
         requireAttempt(userId);
-        byte[] nonce = new byte[12];
-        RANDOM.nextBytes(nonce);
-        String state = secrets.seal(userId + "|" + clock.instant().getEpochSecond() + "|" + HexFormat.of().formatHex(nonce));
-        return new GoogleStart(google.authorizeUrl(state, redirectUri()).toString());
+        byte[] bytes = new byte[16];
+        RANDOM.nextBytes(bytes);
+        String nonce = HexFormat.of().formatHex(bytes);
+        String state = secrets.seal(userId + "|" + clock.instant().getEpochSecond() + "|" + nonce);
+        return new GoogleConsent(google.authorizeUrl(state, redirectUri()).toString(), nonce);
     }
 
     /**
      * Volta do Google; devolve o caminho do site para onde levar a pessoa (com o resultado na query). Vem de outro site, então o
-     * cookie de sessão (SameSite=Strict) não chega: a pessoa sai do {@code state} cifrado, que vale uma vez só.
+     * cookie de sessão (SameSite=Strict) não chega: a pessoa sai do {@code state} cifrado, que vale uma vez só e só no
+     * navegador que começou (o {@code nonce} do cookie {@code SameSite=Lax} tem que ser o do {@code state}).
      */
-    public String googleCallback(String code, String state, String error) {
+    public String googleCallback(String code, String state, String error, String browserNonce) {
         if (error != null) return "/integracoes?erro=google-cancelado";
-        UUID userId = code == null || state == null ? null : stateOwner(state);
+        UUID userId = code == null || state == null ? null : stateOwner(state, browserNonce);
         if (userId == null) return "/integracoes?erro=google";
         Tokens tokens;
         try {
@@ -354,11 +367,12 @@ public class IntegrationService {
         return all;
     }
 
-    private UUID stateOwner(String state) {
+    private UUID stateOwner(String state, String browserNonce) {
         String plain = secrets.open(state);
-        if (plain == null) return null;
+        if (plain == null || browserNonce == null) return null;
         String[] parts = plain.split("\\|");
         if (parts.length != 3) return null;
+        if (!MessageDigest.isEqual(parts[2].getBytes(StandardCharsets.UTF_8), browserNonce.getBytes(StandardCharsets.UTF_8))) return null;
         UUID userId;
         try {
             userId = UUID.fromString(parts[0]);
@@ -366,7 +380,7 @@ public class IntegrationService {
         } catch (IllegalArgumentException e) {
             return null;
         }
-        if (!rateLimiter.tryAcquire("google-state:" + parts[2], 1, STATE_TTL)) return null;
+        if (!oneTime.claim("google-state:" + parts[2], STATE_TTL)) return null;
         User user = users.findById(userId).orElse(null);
         return user == null || user.isBlocked() ? null : userId;
     }

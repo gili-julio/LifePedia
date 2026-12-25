@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api'
 import { formatInstantDate } from '@/lib/format'
 import { useCorrectEssay, useQuestion } from '../api'
 import { canCorrect, formatPoints, quotaText } from '../labels'
-import { EssayEditor, EssayFeedbackView, QuestionMeta, QuestionText, RevealPanel, SourceLinks } from './parts'
+import { EssayEditor, EssayFeedbackView, LockedNotice, QuestionMeta, QuestionText, RevealPanel, SourceLinks } from './parts'
 
 const MIN_CHARS = 30
 
@@ -34,6 +34,8 @@ function Content({ questionId }: { questionId: string }) {
   const q = detail.data?.question
   const essay = q?.kind === 'ESSAY'
   const quota = detail.data?.quota ?? null
+  const locked = detail.data?.revealLocked ?? false
+  const lockedAttemptId = q?.mine?.lockedAttemptId ?? null
 
   function send() {
     correct.mutate({ id: questionId, text }, {
@@ -49,7 +51,10 @@ function Content({ questionId }: { questionId: string }) {
     <>
       <DialogHeader>
         <DialogTitle>{essay ? 'Questão discursiva' : 'Questão'}</DialogTitle>
-        <DialogDescription>{essay ? 'Escreva a resposta e peça a correção da IA pelos critérios da questão.' : 'Gabarito e explicação.'}</DialogDescription>
+        <DialogDescription>
+          {locked ? 'Questão do seu simulado em andamento.'
+            : essay ? 'Escreva a resposta e peça a correção da IA pelos critérios da questão.' : 'Gabarito e explicação.'}
+        </DialogDescription>
       </DialogHeader>
       <DialogBody>
         {detail.isError ? <p className="text-sm text-destructive">Não foi possível carregar a questão.</p>
@@ -58,8 +63,9 @@ function Content({ questionId }: { questionId: string }) {
             <>
               <QuestionMeta question={q} />
               <QuestionText question={q} />
-              <SourceLinks question={q} />
-              {essay && (
+              <SourceLinks question={q} locked={locked} />
+              {locked && <LockedNotice attemptId={lockedAttemptId} />}
+              {essay && !locked && (
                 <div className="space-y-2">
                   <EssayEditor id="essay" value={text} onChange={setText} maxLines={q.maxLines} disabled={correct.isPending} />
                   {quota && <p className="text-xs text-muted-foreground">{quotaText(quota)}</p>}
@@ -88,10 +94,10 @@ function Content({ questionId }: { questionId: string }) {
           )}
       </DialogBody>
       <DialogFooter>
-        {q && !shownReveal && (
+        {q && !shownReveal && !locked && (
           <Button variant="ghost" onClick={() => setReveal(true)}><EyeIcon /> {essay ? 'Ver padrão de resposta' : 'Ver gabarito'}</Button>
         )}
-        {essay && quota && (
+        {essay && quota && !locked && (
           <Button onClick={send} disabled={correct.isPending || text.trim().length < MIN_CHARS || !canCorrect(quota)}>
             {correct.isPending ? <Loader2Icon className="animate-spin" /> : <SparklesIcon />}
             {correct.isPending ? 'Corrigindo...' : 'Corrigir com a IA'}

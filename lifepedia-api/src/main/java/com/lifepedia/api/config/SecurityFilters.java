@@ -1,5 +1,6 @@
 package com.lifepedia.api.config;
 
+import com.lifepedia.api.shared.ClientIps;
 import com.lifepedia.api.shared.RateLimiter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -60,7 +61,7 @@ final class SecurityFilters {
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
-            String key = "auth-ip:" + request.getRemoteAddr();
+            String key = "auth-ip:" + ClientIps.key(request.getRemoteAddr());
             if (!limiter.tryAcquire(key, properties.ipLimit(), properties.ipWindow())) {
                 response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(properties.ipWindow().toSeconds()));
                 writeProblem(response, HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde alguns minutos.");

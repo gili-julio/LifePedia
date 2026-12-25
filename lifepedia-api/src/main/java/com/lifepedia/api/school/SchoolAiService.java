@@ -1,13 +1,12 @@
 package com.lifepedia.api.school;
 
-import com.lifepedia.api.config.AiProperties;
 import com.lifepedia.api.school.SchoolCourse.Category;
 import com.lifepedia.api.school.SchoolCourse.Status;
 import com.lifepedia.api.school.SchoolDtos.AiImport;
 import com.lifepedia.api.school.SchoolDtos.Hours;
 import com.lifepedia.api.school.SchoolDtos.ImportCourse;
 import com.lifepedia.api.shared.BusinessException;
-import com.lifepedia.api.shared.RateLimiter;
+import com.lifepedia.api.shared.ai.AiQuota;
 import com.lifepedia.api.shared.ai.AiUsage.Outcome;
 import com.lifepedia.api.shared.ai.AiUsageLog;
 import com.lifepedia.api.shared.ai.GeminiClient;
@@ -23,7 +22,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -37,30 +35,26 @@ public class SchoolAiService {
     static final int MAX_FILES = 3;
     static final long MAX_BYTES = 15L * 1024 * 1024;
     private static final int MAX_COURSES = 200;
-    private static final Duration DAY = Duration.ofDays(1);
-    private static final String GLOBAL_KEY = "school-import:all";
 
     private final GeminiClient gemini;
-    private final AiProperties properties;
     private final AiUsageLog usage;
-    private final RateLimiter rateLimiter;
+    private final AiQuota quota;
     private final JsonMapper json;
 
-    public SchoolAiService(GeminiClient gemini, AiProperties properties, AiUsageLog usage, RateLimiter rateLimiter, JsonMapper json) {
+    public SchoolAiService(GeminiClient gemini, AiUsageLog usage, AiQuota quota, JsonMapper json) {
         this.gemini = gemini;
-        this.properties = properties;
         this.usage = usage;
-        this.rateLimiter = rateLimiter;
+        this.quota = quota;
         this.json = json;
     }
 
     public AiImport read(UUID userId, List<MultipartFile> files) {
         if (!gemini.enabled()) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "A IA não está ligada neste servidor.");
         List<Attachment> attachments = attachments(files);
-        if (!rateLimiter.tryAcquire("school-import:" + userId, PER_USER_DAY, DAY)) {
+        if (!quota.tryUser(userId, AiUsageLog.SCHOOL_IMPORT, PER_USER_DAY)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "Limite de " + PER_USER_DAY + " leituras por dia.");
         }
-        if (!rateLimiter.tryAcquire(GLOBAL_KEY, properties.dailyLimit(), DAY)) {
+        if (!quota.tryGlobal()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "A IA chegou ao limite do dia. Tente amanhã.");
         }
         long started = System.nanoTime();

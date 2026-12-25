@@ -1,14 +1,13 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
+import com.lifepedia.api.auth.GoogleTokenVerifier;
 import com.lifepedia.api.shared.ai.GeminiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,11 +23,10 @@ import static org.mockito.Mockito.when;
 @AutoConfigureMockMvc
 class ContestIntegrationTest extends ApiTestSupport {
 
-    private static final String FIXED_EMAIL = "admin-fixo@lifepedia.dev";
-    private static final String PASSWORD = "segredo123";
     private static final String EXAM = """
             {"prova":{"nome":"Analista - Teste %1$s","ano":2024,"banca":{"sigla":"FGV","nome":"Fundação Getulio Vargas"},
-              "orgao":{"sigla":"TJT","nome":"Tribunal de Teste"},"cargo":"Analista de Sistemas %1$s"},
+              "orgao":{"sigla":"TJT","nome":"Tribunal de Teste"},"cargo":"Analista de Sistemas %1$s",
+              "urlProva":"https://exemplo.dev/prova.pdf","urlGabarito":"https://exemplo.dev/gabarito.pdf"},
              "questoes":[
               {"numero":1,"tipo":"MULTIPLA_ESCOLHA","disciplina":"Banco de Dados %1$s","assuntos":["Normalização"],
                "enunciado":"Qual forma normal elimina dependências transitivas? %1$s",
@@ -51,6 +49,9 @@ class ContestIntegrationTest extends ApiTestSupport {
 
     @MockitoBean
     GeminiClient gemini;
+
+    @MockitoBean
+    GoogleTokenVerifier google;
 
     @Test
     void adminBuildsTheBaseAndPeopleStudy() {
@@ -142,6 +143,33 @@ class ContestIntegrationTest extends ApiTestSupport {
         List<String> objectives = JsonPath.read(attempt, "$.items[?(@.question.kind != 'ESSAY')].id");
         String essayItem = JsonPath.<List<String>>read(attempt, "$.items[?(@.question.kind == 'ESSAY')].id").getFirst();
         assertThat(send("GET", bob, "/api/contests/attempts/" + attemptId, null)).hasStatus(404);
+
+        // Simulado em andamento: gabarito fechado para as questões dele (pedir, responder fora ou corrigir fora); para os outros não.
+        String inAttempt = JsonPath.<List<String>>read(attempt, "$.items[?(@.question.kind == 'MULTIPLE_CHOICE')].question.id").getFirst();
+        String lockedDetail = body(send("GET", alice, "/api/contests/questions/" + inAttempt + "?reveal=true", null));
+        assertThat(JsonPath.<Object>read(lockedDetail, "$.reveal")).isNull();
+        assertThat(JsonPath.<Boolean>read(lockedDetail, "$.revealLocked")).isTrue();
+        assertThat(JsonPath.<String>read(lockedDetail, "$.question.mine.lockedAttemptId")).isEqualTo(attemptId);
+        String lockedList = body(send("GET", alice, "/api/contests/questions?size=100&discipline=" + discipline, null));
+        assertThat(JsonPath.<List<String>>read(lockedList, "$.items[?(@.id == '" + inAttempt + "')].mine.lockedAttemptId"))
+                .containsExactly(attemptId);
+        assertThat(JsonPath.<List<Object>>read(body(send("GET", bob, "/api/contests/questions?size=100&discipline=" + discipline, null)),
+                "$.items[?(@.id == '" + inAttempt + "')].mine.lockedAttemptId")).containsOnlyNulls();
+        // Link do gabarito oficial fora da lista e do detalhe enquanto o simulado vale; a prova continua.
+        String lockedWithExam = "$.items[?(@.mine.lockedAttemptId == '" + attemptId + "' && @.exam)]";
+        assertThat(JsonPath.<List<Object>>read(lockedList, lockedWithExam + ".exam.examUrl")).isNotEmpty()
+                .containsOnly("https://exemplo.dev/prova.pdf");
+        assertThat(JsonPath.<List<Object>>read(lockedList, lockedWithExam + ".exam.answersUrl")).containsOnlyNulls();
+        String lockedExamId = JsonPath.<List<String>>read(lockedList, lockedWithExam + ".id").getFirst();
+        assertThat(JsonPath.<Object>read(body(send("GET", alice, "/api/contests/questions/" + lockedExamId, null)),
+                "$.question.exam.answersUrl")).isNull();
+        assertThat(JsonPath.<String>read(body(send("GET", bob, "/api/contests/questions/" + lockedExamId, null)),
+                "$.question.exam.answersUrl")).isEqualTo("https://exemplo.dev/gabarito.pdf");
+        assertThat(send("POST", alice, "/api/contests/questions/" + inAttempt + "/answer", "{\"answer\":\"A\"}")).hasStatus(409);
+        String essayInAttempt = JsonPath.<List<String>>read(attempt, "$.items[?(@.question.kind == 'ESSAY')].question.id").getFirst();
+        assertThat(send("POST", alice, "/api/contests/questions/" + essayInAttempt + "/essay", text)).hasStatus(409);
+        assertThat(JsonPath.<Boolean>read(body(send("GET", bob, "/api/contests/questions/" + inAttempt + "?reveal=true", null)),
+                "$.revealLocked")).isFalse();
         for (String itemId : objectives) {
             String item = body(send("GET", alice, "/api/contests/attempts/" + attemptId, null));
             String kind = JsonPath.<List<String>>read(item, "$.items[?(@.id == '" + itemId + "')].question.kind").getFirst();
@@ -154,6 +182,8 @@ class ContestIntegrationTest extends ApiTestSupport {
                 .hasStatusOk();
         assertThat(send("POST", alice, "/api/contests/attempts/" + attemptId + "/items/" + essayItem + "/correct", null)).hasStatus(409);
         String finished = body(send("POST", alice, "/api/contests/attempts/" + attemptId + "/finish", null));
+        assertThat(JsonPath.<Boolean>read(body(send("GET", alice, "/api/contests/questions/" + inAttempt + "?reveal=true", null)),
+                "$.revealLocked")).isFalse();
         assertThat(JsonPath.<String>read(finished, "$.finishedAt")).isNotNull();
         assertThat(JsonPath.<Integer>read(finished, "$.result.total")).isEqualTo(objectives.size());
         assertThat(JsonPath.<Object>read(finished, "$.result.passed")).isNull();
@@ -209,21 +239,7 @@ class ContestIntegrationTest extends ApiTestSupport {
         }
     }
 
-    /** Conta do {@code ADMIN_EMAIL}: cadastra na 1ª vez, depois entra. */
     private String fixedAdmin() {
-        MvcTestResult result = mvc.post().uri("/api/auth/register").header("X-Auth-Mode", "token").header(CSRF, "test")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"name":"Admin","username":"%s","email":"%s","password":"%s","acceptTerms":true}
-                        """.formatted(newUsername(), FIXED_EMAIL, PASSWORD))
-                .exchange();
-        if (result.getResponse().getStatus() != 201) {
-            result = mvc.post().uri("/api/auth/login").header("X-Auth-Mode", "token").header(CSRF, "test")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(FIXED_EMAIL, PASSWORD))
-                    .exchange();
-            assertThat(result).hasStatusOk();
-        }
-        return "Bearer " + JsonPath.read(body(result), "$.token");
+        return fixedAdmin(google);
     }
 }

@@ -6,6 +6,7 @@ import com.lifepedia.api.user.User;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -57,13 +58,17 @@ public class TokenService {
         return new IssuedToken(token, expiresAt, remember);
     }
 
-    /** Logout: apaga a sessão do token (token inválido ou já vencido é ignorado). */
+    /** Logout: apaga a sessão do token (token inválido ou já vencido é ignorado); streams dessa sessão fecham depois do commit. */
     @Transactional
     public void revoke(String token) {
         if (token == null || token.isBlank()) return;
         try {
-            String sid = decoder.decode(token).getClaimAsString(SESSION_CLAIM);
-            if (sid != null) sessions.deleteById(UUID.fromString(sid));
+            Jwt jwt = decoder.decode(token);
+            String sid = jwt.getClaimAsString(SESSION_CLAIM);
+            if (sid == null) return;
+            UUID sessionId = UUID.fromString(sid);
+            sessions.deleteById(sessionId);
+            events.publishEvent(SessionsRevokedEvent.one(UUID.fromString(jwt.getSubject()), sessionId));
         } catch (JwtException | IllegalArgumentException ignored) {
             // já não vale
         }
@@ -73,7 +78,36 @@ public class TokenService {
     @Transactional
     public void revokeAll(UUID userId) {
         sessions.deleteByUser(userId);
-        events.publishEvent(new SessionsRevokedEvent(userId));
+        events.publishEvent(SessionsRevokedEvent.all(userId));
+    }
+
+    /** Encerra as outras sessões da pessoa, mantendo a do aparelho atual; devolve quantas saíram. */
+    @Transactional
+    public int revokeOthers(UUID userId, UUID keep) {
+        if (keep == null) {
+            revokeAll(userId);
+            return 0;
+        }
+        int removed = sessions.deleteByUserExcept(userId, keep);
+        events.publishEvent(SessionsRevokedEvent.allExcept(userId, keep));
+        return removed;
+    }
+
+    /** Outras sessões vivas da pessoa (fora a atual). */
+    @Transactional(readOnly = true)
+    public long countOthers(UUID userId, UUID current) {
+        long active = sessions.countByUserIdAndExpiresAtAfter(userId, Instant.now());
+        return current != null && sessions.existsById(current) ? Math.max(0, active - 1) : active;
+    }
+
+    /** {@code sid} do JWT (nulo se ausente ou inválido). */
+    public static UUID sessionId(Jwt jwt) {
+        String sid = jwt.getClaimAsString(SESSION_CLAIM);
+        try {
+            return sid == null ? null : UUID.fromString(sid);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** @param remember cookie persistente até {@code expiresAt}; sem ele o cookie some ao fechar o navegador */

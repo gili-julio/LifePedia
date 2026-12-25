@@ -8,7 +8,7 @@ export function Highlight({ text, query }: { text: string; query: string }) {
   let cursor = 0
   ranges.forEach(([start, end], i) => {
     if (start > cursor) parts.push(text.slice(cursor, start))
-    parts.push(<mark key={i} className="rounded-sm bg-primary/15 px-0.5 text-foreground">{text.slice(start, end)}</mark>)
+    parts.push(<mark key={i} className="rounded-sm bg-primary/15 text-foreground">{text.slice(start, end)}</mark>)
     cursor = end
   })
   if (cursor < text.length) parts.push(text.slice(cursor))

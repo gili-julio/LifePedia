@@ -10,6 +10,7 @@ import com.lifepedia.api.integration.IntegrationDtos.ReconnectRequest;
 import com.lifepedia.api.integration.IntegrationDtos.Summary;
 import com.lifepedia.api.integration.IntegrationDtos.SyncEntry;
 import com.lifepedia.api.integration.IntegrationDtos.TokenRequest;
+import com.lifepedia.api.integration.IntegrationService.GoogleConsent;
 import com.lifepedia.api.shared.CurrentUser;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,9 +40,11 @@ import java.util.UUID;
 public class IntegrationController {
 
     private final IntegrationService service;
+    private final GoogleStateCookie stateCookie;
 
-    public IntegrationController(IntegrationService service) {
+    public IntegrationController(IntegrationService service, GoogleStateCookie stateCookie) {
         this.service = service;
+        this.stateCookie = stateCookie;
     }
 
     @GetMapping
@@ -71,18 +75,23 @@ public class IntegrationController {
         return service.connectDuolingo(CurrentUser.id(jwt), request);
     }
 
+    /** Endereço do consentimento; o cookie curto com o {@code nonce} prende a volta a este navegador. */
     @PostMapping("/google/start")
-    public GoogleStart googleStart(@AuthenticationPrincipal Jwt jwt) {
-        return service.googleStart(CurrentUser.id(jwt));
+    public ResponseEntity<GoogleStart> googleStart(@AuthenticationPrincipal Jwt jwt) {
+        GoogleConsent consent = service.googleStart(CurrentUser.id(jwt));
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, stateCookie.issue(consent.nonce()).toString())
+                .body(new GoogleStart(consent.url()));
     }
 
-    /** Volta do consentimento do Google (rota pública: a pessoa vem do {@code state} cifrado). */
+    /** Volta do consentimento do Google (rota pública: a pessoa vem do {@code state} cifrado + cookie do navegador). */
     @GetMapping("/google/callback")
     public ResponseEntity<Void> googleCallback(@RequestParam(required = false) String code,
                                                @RequestParam(required = false) String state,
-                                               @RequestParam(required = false) String error) {
-        String target = service.googleCallback(code, state, error);
-        return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, target).build();
+                                               @RequestParam(required = false) String error,
+                                               @CookieValue(name = GoogleStateCookie.NAME, required = false) String nonce) {
+        String target = service.googleCallback(code, state, error, nonce);
+        return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, target)
+                .header(HttpHeaders.SET_COOKIE, stateCookie.expired().toString()).build();
     }
 
     @PutMapping("/{id}")

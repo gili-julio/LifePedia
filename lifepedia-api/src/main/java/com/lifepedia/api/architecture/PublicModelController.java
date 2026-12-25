@@ -2,6 +2,7 @@ package com.lifepedia.api.architecture;
 
 import com.lifepedia.api.architecture.ArchitectureDtos.PublicProject;
 import com.lifepedia.api.shared.BusinessException;
+import com.lifepedia.api.shared.ClientIps;
 import com.lifepedia.api.shared.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.Resource;
@@ -55,7 +56,7 @@ public class PublicModelController {
     }
 
     private void limit(HttpServletRequest request) {
-        if (!rateLimiter.tryAcquire("arch-public:" + request.getRemoteAddr(), REQUESTS_PER_WINDOW, WINDOW)) {
+        if (!rateLimiter.tryAcquire("arch-public:" + ClientIps.key(request.getRemoteAddr()), REQUESTS_PER_WINDOW, WINDOW)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "Muitos acessos seguidos. Tente de novo em alguns minutos.");
         }
     }

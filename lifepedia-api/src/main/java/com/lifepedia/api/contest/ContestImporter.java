@@ -13,6 +13,8 @@ import tools.jackson.databind.JsonNode;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -285,8 +287,17 @@ public class ContestImporter {
         };
     }
 
+    /** Link da prova/gabarito: só {@code http(s)} com host; o resto é descartado (o front também só abre http(s)). */
     private static String url(String value) {
-        return value != null && value.matches("(?i)https?://\\S+") ? value : null;
+        if (value == null || !value.matches("(?i)https?://\\S+")) return null;
+        try {
+            URI uri = new URI(value);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            boolean web = scheme.equals("http") || scheme.equals("https");
+            return web && uri.getHost() != null && !uri.getHost().isBlank() && uri.getUserInfo() == null ? value : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
     }
 
     private static BigDecimal decimal(JsonNode node) {

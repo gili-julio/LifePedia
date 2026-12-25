@@ -1,5 +1,6 @@
-import { CheckIcon, CircleAlertIcon, ExternalLinkIcon, SparklesIcon, XIcon } from 'lucide-react'
+import { CheckIcon, CircleAlertIcon, ExternalLinkIcon, LockIcon, PlayIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -202,13 +203,33 @@ export function EssayEditor({ value, onChange, maxLines, disabled, id }: {
   )
 }
 
-export function SourceLinks({ question }: { question: QuestionView }) {
+/** Links da prova e do gabarito oficiais; com `locked` (simulado em andamento) o gabarito fica de fora. */
+export function SourceLinks({ question, locked = false }: { question: QuestionView; locked?: boolean }) {
   const e = question.exam
-  if (!e || (!isSafe(e.examUrl) && !isSafe(e.answersUrl))) return null
+  const answers = !locked && isSafe(e?.answersUrl ?? null)
+  if (!e || (!isSafe(e.examUrl) && !answers)) return null
   return (
     <div className="flex flex-wrap gap-2">
       {isSafe(e.examUrl) && <Button variant="outline" size="sm" asChild><a href={e.examUrl} target="_blank" rel="noopener noreferrer"><ExternalLinkIcon /> Prova</a></Button>}
-      {isSafe(e.answersUrl) && <Button variant="outline" size="sm" asChild><a href={e.answersUrl} target="_blank" rel="noopener noreferrer"><ExternalLinkIcon /> Gabarito</a></Button>}
+      {answers && <Button variant="outline" size="sm" asChild><a href={e.answersUrl!} target="_blank" rel="noopener noreferrer"><ExternalLinkIcon /> Gabarito</a></Button>}
+    </div>
+  )
+}
+
+/** Aviso de questão num simulado em andamento: gabarito e correção só depois de terminar. */
+export function LockedNotice({ attemptId, compact = false }: { attemptId: string | null; compact?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+      <p className="flex min-w-0 flex-1 basis-60 gap-2">
+        <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {compact ? 'Está no seu simulado em andamento. O gabarito abre quando você terminar.'
+          : 'Essa questão está num simulado em andamento. O gabarito e a correção abrem quando você terminar o simulado.'}
+      </p>
+      {attemptId && (
+        <Button variant="outline" size="sm" asChild>
+          <Link to={`/escola/concursos/simulados/${attemptId}`}><PlayIcon /> Ir para o simulado</Link>
+        </Button>
+      )}
     </div>
   )
 }

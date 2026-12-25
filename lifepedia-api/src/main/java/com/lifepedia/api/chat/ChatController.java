@@ -5,6 +5,7 @@ import com.lifepedia.api.chat.ChatDtos.MessagePage;
 import com.lifepedia.api.chat.ChatDtos.MessageRequest;
 import com.lifepedia.api.chat.ChatDtos.MessageResponse;
 import com.lifepedia.api.group.NoGroupActivity;
+import com.lifepedia.api.auth.TokenService;
 import com.lifepedia.api.shared.CurrentUser;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -44,7 +45,7 @@ public class ChatController {
     public SseEmitter stream(@AuthenticationPrincipal Jwt jwt, HttpServletResponse response) {
         // nginx não segura os eventos no buffer.
         response.setHeader("X-Accel-Buffering", "no");
-        return streams.open(CurrentUser.id(jwt));
+        return streams.open(CurrentUser.id(jwt), TokenService.sessionId(jwt), jwt.getExpiresAt());
     }
 
     /** Não lidas por grupo ({@code {groupId: total}}; grupo sem não lidas fica de fora). */

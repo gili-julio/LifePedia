@@ -146,7 +146,13 @@ class AdminStats {
                 .query(Long.class).single();
     }
 
-    /** Usos da IA no recurso nas últimas 24 h (o teto diário é por recurso). */
+    /** Usos da IA nas últimas 24 h somando todos os recursos (o teto {@code AI_DAILY_LIMIT} é um só). */
+    long aiUsedLastDay() {
+        return jdbc.sql("select count(*) from ai_usage where created_at >= :since")
+                .param("since", OffsetDateTime.now(clock).minusDays(1)).query(Long.class).single();
+    }
+
+    /** Usos da IA no recurso nas últimas 24 h (somam no teto único). */
     long aiUsedLastDay(String feature) {
         return jdbc.sql("select count(*) from ai_usage where feature = :feature and created_at >= :since")
                 .param("feature", feature).param("since", OffsetDateTime.now(clock).minusDays(1))

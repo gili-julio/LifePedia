@@ -19,7 +19,15 @@ export function GoogleSignIn({ remember, text }: Props) {
 
   async function signIn(credential: string) {
     try {
-      const user = await loginWithGoogle(credential, remember)
+      const { user, passwordRemoved, googleReplaced } = await loginWithGoogle(credential, remember)
+      if (passwordRemoved || googleReplaced) {
+        const removed = [passwordRemoved && 'a senha antiga', googleReplaced && 'a conta Google vinculada antes'].filter(Boolean).join(' e ')
+        toast.info('Conta Google vinculada ao seu cadastro.', {
+          description: `Como o Google confirmou que o e-mail é seu, ${removed} ${passwordRemoved && googleReplaced ? 'saíram' : 'saiu'} da conta e os outros aparelhos também. `
+            + 'Se quiser entrar também com e-mail e senha, crie uma senha nova em Meu perfil.',
+          duration: 15000,
+        })
+      }
       if (!user.profileComplete) {
         toast.success(`Bem-vindo(a), ${user.name.split(' ')[0]}! Escolha seu nome de usuário para continuar.`)
         navigate('/perfil', { replace: true })

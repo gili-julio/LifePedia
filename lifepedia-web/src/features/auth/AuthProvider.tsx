@@ -47,9 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register: async (data: RegisterRequest) =>
         setUser((await api<AuthResponse>('/api/auth/register', { method: 'POST', body: data })).user),
       loginWithGoogle: async (credential: string, remember: boolean) => {
-        const { user } = await api<AuthResponse>('/api/auth/google', { method: 'POST', body: { credential, remember } })
+        const { user, passwordRemoved, googleReplaced } = await api<AuthResponse>('/api/auth/google', { method: 'POST', body: { credential, remember } })
         setUser(user)
-        return user
+        return { user, passwordRemoved: !!passwordRemoved, googleReplaced: !!googleReplaced }
       },
     }),
     [user, loading, logout],

@@ -1,10 +1,12 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
+import com.lifepedia.api.auth.GoogleTokenVerifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -19,8 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureMockMvc
 class AdminIntegrationTest extends ApiTestSupport {
 
-    /** Mesmo e-mail de {@code lifepedia.admin.email} no perfil de teste. */
-    private static final String FIXED_EMAIL = "admin-fixo@lifepedia.dev";
+    @MockitoBean
+    GoogleTokenVerifier google;
+
     private static final String PASSWORD = "segredo123";
 
     @Test
@@ -160,35 +163,23 @@ class AdminIntegrationTest extends ApiTestSupport {
         String status = body(send("GET", admin, "/api/admin/status", null));
         assertThat(JsonPath.<Boolean>read(status, "$.database.up")).isTrue();
         assertThat(JsonPath.<Boolean>read(status, "$.features.fixedAdmin")).isTrue();
-        assertThat(status).doesNotContain(FIXED_EMAIL);
+        assertThat(status).doesNotContain(FIXED_ADMIN_EMAIL);
     }
 
-    /** Conta do {@code ADMIN_EMAIL}: cadastra na 1ª vez, depois entra. */
     @Test
     void showsTheLimitsOfExternalServices() {
         String admin = fixedAdmin();
         assertThat(send("GET", admin, "/api/admin/limits", null)).bodyJson().satisfies(json -> {
             assertThat(json).extractingPath("$[?(@.key == 'TRACK17')].configured").asArray().containsExactly(false);
             assertThat(json).extractingPath("$[?(@.key == 'GEMINI_IMPORT')].period").asArray().containsExactly("DAY");
+            assertThat(json).extractingPath("$[?(@.key == 'GEMINI_ALL')].limit").asArray().containsExactly(100);
             assertThat(json).extractingPath("$[?(@.key == 'GOOGLE_CALENDAR')].limit").asArray().containsExactly(100);
         });
         assertThat(send("GET", registerAndGetBearer(), "/api/admin/limits", null)).hasStatus(403);
     }
 
     private String fixedAdmin() {
-        MvcTestResult result = mvc.post().uri("/api/auth/register").header("X-Auth-Mode", "token").header(CSRF, "test")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"name":"Admin","username":"%s","email":"%s","password":"%s","acceptTerms":true}
-                        """.formatted(newUsername(), FIXED_EMAIL, PASSWORD))
-                .exchange();
-        if (result.getResponse().getStatus() == 201) {
-            assertThat(JsonPath.<Boolean>read(body(result), "$.user.admin")).isTrue();
-        } else {
-            result = login(FIXED_EMAIL);
-            assertThat(result).hasStatusOk();
-        }
-        return "Bearer " + JsonPath.read(body(result), "$.token");
+        return fixedAdmin(google);
     }
 
     private String register(String email) {

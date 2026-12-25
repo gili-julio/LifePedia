@@ -1,15 +1,17 @@
 package com.lifepedia.api.admin;
 
 import com.lifepedia.api.admin.AuditEntry.Action;
+import com.lifepedia.api.auth.GoogleEmailVerifiedEvent;
 import com.lifepedia.api.config.AdminProperties;
-import com.lifepedia.api.user.UserRegisteredEvent;
 import com.lifepedia.api.user.UserRepository;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
-/** A conta do {@code ADMIN_EMAIL} é sempre admin: ao subir a API e quando ela se cadastra. */
+/**
+ * A conta do {@code ADMIN_EMAIL} vira admin só com o e-mail comprovado: login ou vínculo com Google que confirmou o e-mail
+ * ({@code email_verified}). Cadastro por senha com esse e-mail nasce comum (o app não confirma e-mail); quem já é admin
+ * continua.
+ */
 @Component
 public class AdminBootstrap {
 
@@ -23,26 +25,10 @@ public class AdminBootstrap {
         this.audit = audit;
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    @Transactional
-    public void onStartup() {
-        promoteFixed();
-    }
-
-    /** Cadastro (senha ou Google): mesma transação, então a resposta do cadastro já vem com {@code admin}. */
+    /** Mesma transação do login/vínculo, então a resposta já vem com {@code admin}. */
     @EventListener
-    public void onUserRegistered(UserRegisteredEvent event) {
+    public void onGoogleEmailVerified(GoogleEmailVerifiedEvent event) {
         users.findById(event.userId()).filter(user -> properties.isFixed(user.getEmail()) && !user.isAdmin()).ifPresent(user -> {
-            user.setAdmin(true);
-            audit.record(null, Action.ADMIN_FIXED, user, null);
-        });
-    }
-
-    @Transactional
-    public void promoteFixed() {
-        String email = properties.normalizedEmail();
-        if (email == null) return;
-        users.findByEmail(email).filter(user -> !user.isAdmin()).ifPresent(user -> {
             user.setAdmin(true);
             audit.record(null, Action.ADMIN_FIXED, user, null);
         });

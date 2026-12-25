@@ -14,6 +14,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -40,15 +42,19 @@ public class ContestViews {
     private final ContestAnswerRepository answers;
     private final ContestReviewRepository reviews;
     private final ContestEssayRepository essays;
+    private final ContestAttemptRepository attempts;
     private final JsonMapper json;
+    private final Clock clock;
 
     public ContestViews(ContestExamRepository exams, ContestAnswerRepository answers, ContestReviewRepository reviews,
-                        ContestEssayRepository essays, JsonMapper json) {
+                        ContestEssayRepository essays, ContestAttemptRepository attempts, JsonMapper json, Clock clock) {
         this.exams = exams;
         this.answers = answers;
         this.reviews = reviews;
         this.essays = essays;
+        this.attempts = attempts;
         this.json = json;
+        this.clock = clock;
     }
 
     /** Provas e situação da pessoa carregadas uma vez para a lista. */
@@ -74,23 +80,41 @@ public class ContestViews {
             reviews.findByUserIdAndQuestionIdIn(userId, ids).forEach(r -> inReview.add(r.getQuestionId()));
             Set<UUID> essayDone = new HashSet<>();
             essays.findByUserIdAndQuestionIdIn(userId, ids).forEach(e -> essayDone.add(e.getQuestionId()));
+            Map<UUID, UUID> locked = runningAttempts(userId, ids);
             for (UUID id : ids) {
                 List<ContestAnswer> list = byQuestion.getOrDefault(id, List.of());
                 ContestAnswer last = list.isEmpty() ? null : list.getFirst();
                 mine.put(id, new MyState(list.size(), last == null ? null : last.isCorrect(), last == null ? null : last.getAnswer(),
-                        inReview.contains(id), essayDone.contains(id)));
+                        inReview.contains(id), essayDone.contains(id), locked.get(id)));
             }
         }
         return new Context(examMap, mine);
     }
 
+    /** Questão → simulado da pessoa ainda valendo (aberto e dentro do tempo + tolerância) que a contém. */
+    Map<UUID, UUID> runningAttempts(UUID userId, Collection<UUID> questionIds) {
+        Map<UUID, UUID> running = new HashMap<>();
+        if (questionIds.isEmpty()) return running;
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        for (Object[] row : attempts.openWithQuestions(userId, questionIds)) {
+            ContestAttempt attempt = (ContestAttempt) row[1];
+            if (!now.isAfter(attempt.deadline().plusMinutes(ContestAttemptService.GRACE_MINUTES))) {
+                running.putIfAbsent((UUID) row[0], attempt.getId());
+            }
+        }
+        return running;
+    }
+
     QuestionView view(ContestQuestion q, Context context) {
         Integer rate = q.getAnswersCount() == 0 ? null : Math.round(100f * q.getCorrectCount() / q.getAnswersCount());
         ContestExam exam = q.getExamId() == null ? null : context.exams().get(q.getExamId());
+        MyState mine = context.mine().get(q.getId());
+        ExamRef ref = ExamRef.from(exam);
+        if (ref != null && mine != null && mine.lockedAttemptId() != null) ref = ref.withoutAnswers();
         return new QuestionView(q.getId(), q.getKind(), q.getOrigin(), q.getStatus(), q.getDifficulty(), q.getDiscipline(),
                 strings(q.getSubjects()), q.getSupportText(), q.getStatement(), options(q.getOptions()), q.getNumber(),
-                ExamRef.from(exam), q.getStyle(), q.getSourceNote(), q.isCancelled(), q.isOutdated(), q.getMaxLines(),
-                q.getMaxPoints(), q.getAnswersCount(), rate, context.mine().get(q.getId()));
+                ref, q.getStyle(), q.getSourceNote(), q.isCancelled(), q.isOutdated(), q.getMaxLines(),
+                q.getMaxPoints(), q.getAnswersCount(), rate, mine);
     }
 
     /** Gabarito e explicação; {@code distribution} = quantas respostas em cada letra. */

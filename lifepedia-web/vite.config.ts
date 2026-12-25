@@ -18,7 +18,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true,
+    // Só neste computador. Para testar no celular na mesma rede: `npm run dev -- --host` (expõe o dev server na rede).
+    host: '127.0.0.1',
     proxy: {
       '/api': {
         target: process.env.API_PROXY_TARGET ?? 'http://localhost:8080',

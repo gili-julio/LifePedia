@@ -78,6 +78,7 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
 export const LIMIT_LABEL: Record<LimitKey, { label: string; unit: string; off: string }> = {
   TRACK17: { label: '17TRACK (plano)', unit: 'rastreios', off: 'Sem TRACK17_API_KEY: entregas sem atualização automática' },
   TRACK17_DAILY: { label: '17TRACK (hoje)', unit: 'rastreios', off: '' },
+  GEMINI_ALL: { label: 'Gemini: total do dia (24 h)', unit: 'usos', off: 'Sem AI_API_KEY' },
   GEMINI_IMPORT: { label: 'Gemini: importação (24 h)', unit: 'leituras', off: 'Sem AI_API_KEY' },
   GEMINI_DAILY: { label: 'Gemini: resumo do daily (24 h)', unit: 'resumos', off: 'Sem AI_API_KEY' },
   GEMINI_CONTEST: { label: 'Gemini: correção de discursivas (24 h)', unit: 'correções', off: 'Sem AI_API_KEY' },

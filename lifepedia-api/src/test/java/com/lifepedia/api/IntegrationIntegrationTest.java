@@ -15,6 +15,7 @@ import com.lifepedia.api.integration.google.GoogleCalendarClient;
 import com.lifepedia.api.integration.google.GoogleCalendarClient.RemoteEvent;
 import com.lifepedia.api.integration.google.GoogleCalendarClient.Tokens;
 import org.junit.jupiter.api.BeforeEach;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -193,7 +194,13 @@ class IntegrationIntegrationTest extends ApiTestSupport {
         String me = registerAndGetBearer();
         when(google.authorizeUrl(anyString(), anyString())).thenAnswer(call -> URI.create("https://accounts.google.com/auth?state="
                 + URLEncoder.encode(call.getArgument(0), StandardCharsets.UTF_8)));
-        String url = JsonPath.read(body(send("POST", me, "/api/integrations/google/start", null)), "$.url");
+        MvcTestResult started = send("POST", me, "/api/integrations/google/start", null);
+        String url = JsonPath.read(body(started), "$.url");
+        Cookie browser = started.getResponse().getCookie("lifepedia_google_state");
+        assertThat(browser).isNotNull();
+        assertThat(browser.isHttpOnly()).isTrue();
+        assertThat(browser.getPath()).isEqualTo("/api/integrations/google");
+        assertThat(started.getResponse().getHeader(HttpHeaders.SET_COOKIE)).contains("SameSite=Lax").contains("Max-Age=600");
         String state = URLDecoder.decode(url.substring(url.indexOf("state=") + 6), StandardCharsets.UTF_8);
         when(google.exchange(eq("codigo"), eq("http://localhost:5173/api/integrations/google/callback")))
                 .thenReturn(new Tokens("access", "refresh", 3600, "google-sub-1", "maria@gmail.com", true));
@@ -204,13 +211,21 @@ class IntegrationIntegrationTest extends ApiTestSupport {
 
         String other = registerAndGetBearer();
         String tampered = state.substring(0, 10) + (state.charAt(10) == 'A' ? 'B' : 'A') + state.substring(11);
-        assertThat(callback("codigo", tampered).getResponse().getHeader(HttpHeaders.LOCATION)).isEqualTo("/integracoes?erro=google");
+        assertThat(callback("codigo", tampered, browser).getResponse().getHeader(HttpHeaders.LOCATION))
+                .isEqualTo("/integracoes?erro=google");
 
-        // Volta do Google sem cookie nem bearer (SameSite=Strict): a pessoa vem do state.
-        MvcTestResult back = callback("codigo", state);
+        // State levado para outro navegador (sem o cookie, ou com o cookie de outro início) não vale.
+        assertThat(callback("codigo", state, null).getResponse().getHeader(HttpHeaders.LOCATION)).isEqualTo("/integracoes?erro=google");
+        Cookie otherBrowser = send("POST", other, "/api/integrations/google/start", null).getResponse().getCookie("lifepedia_google_state");
+        assertThat(callback("codigo", state, otherBrowser).getResponse().getHeader(HttpHeaders.LOCATION))
+                .isEqualTo("/integracoes?erro=google");
+
+        // Volta do Google sem o cookie de sessão nem bearer (SameSite=Strict): a pessoa vem do state + cookie do navegador.
+        MvcTestResult back = callback("codigo", state, browser);
         assertThat(back).hasStatus(302);
         assertThat(back.getResponse().getHeader(HttpHeaders.LOCATION)).startsWith("/integracoes?conectado=");
-        assertThat(callback("codigo", state).getResponse().getHeader(HttpHeaders.LOCATION)).isEqualTo("/integracoes?erro=google");
+        assertThat(back.getResponse().getHeader(HttpHeaders.SET_COOKIE)).contains("lifepedia_google_state=").contains("Max-Age=0");
+        assertThat(callback("codigo", state, browser).getResponse().getHeader(HttpHeaders.LOCATION)).isEqualTo("/integracoes?erro=google");
         String overview = body(send("GET", me, "/api/integrations", null));
         assertThat(JsonPath.<String>read(overview, "$.accounts[0].login")).isEqualTo("maria@gmail.com");
 
@@ -222,7 +237,7 @@ class IntegrationIntegrationTest extends ApiTestSupport {
         assertThat(JsonPath.<List<Object>>read(body(send("GET", other, "/api/integrations/calendar?from=" + today + "&to=" + today, null)),
                 "$[*]")).isEmpty();
 
-        assertThat(callback(null, null).getResponse().getHeader(HttpHeaders.LOCATION)).isEqualTo("/integracoes?erro=google");
+        assertThat(callback(null, null, null).getResponse().getHeader(HttpHeaders.LOCATION)).isEqualTo("/integracoes?erro=google");
     }
 
     @Test
@@ -245,10 +260,11 @@ class IntegrationIntegrationTest extends ApiTestSupport {
         assertThat(JsonPath.<List<Object>>read(body(send("GET", alice, "/api/integrations", null)), "$.accounts")).isEmpty();
     }
 
-    private MvcTestResult callback(String code, String state) {
+    private MvcTestResult callback(String code, String state, Cookie browser) {
         var request = mvc.get().uri("/api/integrations/google/callback");
         if (code != null) request.param("code", code);
         if (state != null) request.param("state", state);
+        if (browser != null) request.cookie(browser);
         return request.exchange();
     }
 }

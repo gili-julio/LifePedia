@@ -1,9 +1,8 @@
 package com.lifepedia.api.dev;
 
-import com.lifepedia.api.config.AiProperties;
 import com.lifepedia.api.dev.DevDtos.Daily;
 import com.lifepedia.api.shared.BusinessException;
-import com.lifepedia.api.shared.RateLimiter;
+import com.lifepedia.api.shared.ai.AiQuota;
 import com.lifepedia.api.shared.ai.AiUsage.Outcome;
 import com.lifepedia.api.shared.ai.AiUsageLog;
 import com.lifepedia.api.shared.ai.GeminiClient;
@@ -14,7 +13,6 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,34 +23,29 @@ import java.util.UUID;
 public class DevDailyService {
 
     static final int PER_USER_DAY = 10;
-    private static final Duration DAY = Duration.ofDays(1);
-    private static final String GLOBAL_KEY = "dev-daily:all";
     private static final int MAX_LINES = 8;
     private static final int MAX_LINE = 240;
 
     private final DevService dev;
     private final GeminiClient gemini;
-    private final AiProperties properties;
     private final AiUsageLog usage;
-    private final RateLimiter rateLimiter;
+    private final AiQuota quota;
     private final JsonMapper json;
 
-    public DevDailyService(DevService dev, GeminiClient gemini, AiProperties properties, AiUsageLog usage, RateLimiter rateLimiter,
-                           JsonMapper json) {
+    public DevDailyService(DevService dev, GeminiClient gemini, AiUsageLog usage, AiQuota quota, JsonMapper json) {
         this.dev = dev;
         this.gemini = gemini;
-        this.properties = properties;
         this.usage = usage;
-        this.rateLimiter = rateLimiter;
+        this.quota = quota;
         this.json = json;
     }
 
     public Daily generate(UUID userId) {
         if (!gemini.enabled()) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "A IA não está ligada neste servidor.");
-        if (!rateLimiter.tryAcquire("dev-daily:" + userId, PER_USER_DAY, DAY)) {
+        if (!quota.tryUser(userId, AiUsageLog.DEV_DAILY, PER_USER_DAY)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "Limite de " + PER_USER_DAY + " resumos por dia.");
         }
-        if (!rateLimiter.tryAcquire(GLOBAL_KEY, properties.dailyLimit(), DAY)) {
+        if (!quota.tryGlobal()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "A IA chegou ao limite do dia. Tente amanhã.");
         }
         Map<String, Object> facts = dev.dailyFacts(userId);

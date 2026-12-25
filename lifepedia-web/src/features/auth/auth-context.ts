@@ -7,8 +7,8 @@ export type AuthContextValue = {
   loading: boolean
   login: (data: LoginRequest) => Promise<void>
   register: (data: RegisterRequest) => Promise<void>
-  /** Entra ou cria a conta com o ID token do botão do Google; devolve o usuário. */
-  loginWithGoogle: (credential: string, remember: boolean) => Promise<User>
+  /** Entra ou cria a conta com o ID token do botão do Google; devolve o usuário e o que saiu da conta (senha antiga, Google de antes). */
+  loginWithGoogle: (credential: string, remember: boolean) => Promise<{ user: User; passwordRemoved: boolean; googleReplaced: boolean }>
   logout: () => void
   /** Atualiza o usuário após editar o perfil. */
   setUser: (user: User) => void

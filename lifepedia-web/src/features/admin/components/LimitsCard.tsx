@@ -45,6 +45,10 @@ export function LimitsCard() {
                         {warn && ' · perto do limite'}
                       </p>
                     </>
+                  ) : item.used != null ? (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {item.used.toLocaleString('pt-BR')} {info.unit} · somam no total do dia
+                    </p>
                   ) : <p className="text-muted-foreground">Sem dados.</p>}
                 </li>
               )

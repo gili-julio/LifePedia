@@ -60,9 +60,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http,
                                               @RequestHeader(name = "X-Auth-Mode", required = false) String mode) {
-        return respond(HttpStatus.OK, authService.login(request), mode);
+        return respond(HttpStatus.OK, authService.login(request, http.getRemoteAddr()), mode);
     }
 
     /** Entra (ou cria a conta) com o ID token do botão do Google. */

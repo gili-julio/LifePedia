@@ -1,6 +1,5 @@
 package com.lifepedia.api.finance.importing;
 
-import com.lifepedia.api.config.AiProperties;
 import com.lifepedia.api.finance.category.CategoryService;
 import com.lifepedia.api.finance.importing.ImportDtos.AssistantConfig;
 import com.lifepedia.api.finance.importing.ImportDtos.DraftResponse;
@@ -9,6 +8,7 @@ import com.lifepedia.api.finance.transaction.TransactionService;
 import com.lifepedia.api.shared.BusinessException;
 import com.lifepedia.api.shared.RateLimiter;
 import com.lifepedia.api.finance.importing.ImportDraftService.Completion;
+import com.lifepedia.api.shared.ai.AiQuota;
 import com.lifepedia.api.shared.ai.AiUsage.Outcome;
 import com.lifepedia.api.shared.ai.AiUsageLog;
 import com.lifepedia.api.shared.ai.GeminiClient;
@@ -42,14 +42,12 @@ public class ImportAssistantService {
     /** Falha não conta nos limites da conta, mas custa uma chamada. */
     private static final int HOURLY_ATTEMPTS = 5;
     private static final Duration HOUR = Duration.ofHours(1);
-    private static final Duration DAY = Duration.ofDays(1);
-    private static final String DAILY_KEY = "import-ai:all";
     /** Cada leitura segura os arquivos na memória até o Gemini responder. */
     private static final int MAX_RUNNING = 3;
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm");
 
     private final GeminiClient gemini;
-    private final AiProperties properties;
+    private final AiQuota quota;
     private final ImportDraftService drafts;
     private final CategoryService categories;
     private final RecurringEntryService recurring;
@@ -60,12 +58,12 @@ public class ImportAssistantService {
     private final Semaphore running = new Semaphore(MAX_RUNNING);
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
-    public ImportAssistantService(GeminiClient gemini, AiProperties properties, ImportDraftService drafts,
+    public ImportAssistantService(GeminiClient gemini, AiQuota quota, ImportDraftService drafts,
                                   CategoryService categories, RecurringEntryService recurring,
                                   TransactionService transactions, RateLimiter rateLimiter, Clock clock,
                                   AiUsageLog usage) {
         this.gemini = gemini;
-        this.properties = properties;
+        this.quota = quota;
         this.drafts = drafts;
         this.categories = categories;
         this.recurring = recurring;
@@ -145,7 +143,7 @@ public class ImportAssistantService {
         if (!rateLimiter.tryAcquire("import-ai:" + userId, HOURLY_ATTEMPTS, HOUR)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Espere uma hora ou use o seu agente.");
         }
-        if (!rateLimiter.tryAcquire(DAILY_KEY, properties.dailyLimit(), DAY)) {
+        if (!quota.tryGlobal()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "As leituras de hoje acabaram. Tente amanhã ou use o seu agente.");
         }
     }

@@ -1,6 +1,5 @@
 package com.lifepedia.api.contest;
 
-import com.lifepedia.api.config.AiProperties;
 import com.lifepedia.api.contest.ContestDtos.Criterion;
 import com.lifepedia.api.contest.ContestDtos.CriterionScore;
 import com.lifepedia.api.contest.ContestDtos.EssayFeedback;
@@ -10,7 +9,7 @@ import com.lifepedia.api.contest.ContestImporter.Parsed;
 import com.lifepedia.api.contest.ContestQuestion.Difficulty;
 import com.lifepedia.api.contest.ContestQuestion.Origin;
 import com.lifepedia.api.shared.BusinessException;
-import com.lifepedia.api.shared.RateLimiter;
+import com.lifepedia.api.shared.ai.AiQuota;
 import com.lifepedia.api.shared.ai.AiUsage.Outcome;
 import com.lifepedia.api.shared.ai.AiUsageLog;
 import com.lifepedia.api.shared.ai.GeminiClient;
@@ -25,7 +24,6 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,24 +35,20 @@ import java.util.UUID;
 @Service
 public class ContestAiService {
 
-    private static final Duration DAY = Duration.ofDays(1);
-    private static final String GLOBAL_KEY = "contest-ai:all";
     private static final BigDecimal QUARTER = new BigDecimal("0.25");
 
     private final GeminiClient gemini;
-    private final AiProperties properties;
     private final AiUsageLog usage;
-    private final RateLimiter rateLimiter;
+    private final AiQuota quota;
     private final ContestImporter importer;
     private final ContestViews views;
     private final JsonMapper json;
 
-    public ContestAiService(GeminiClient gemini, AiProperties properties, AiUsageLog usage, RateLimiter rateLimiter,
-                            ContestImporter importer, ContestViews views, JsonMapper json) {
+    public ContestAiService(GeminiClient gemini, AiUsageLog usage, AiQuota quota, ContestImporter importer, ContestViews views,
+                            JsonMapper json) {
         this.gemini = gemini;
-        this.properties = properties;
         this.usage = usage;
-        this.rateLimiter = rateLimiter;
+        this.quota = quota;
         this.importer = importer;
         this.views = views;
         this.json = json;
@@ -89,6 +83,7 @@ public class ContestAiService {
             if (parsed.isEmpty()) throw new BusinessException(HttpStatus.BAD_GATEWAY, "A IA não devolveu questões válidas. Tente de novo.");
             return parsed;
         } catch (JacksonException e) {
+            usage.record(userId, AiUsageLog.CONTEST_GENERATE, Outcome.FAILED, 0, 0, 0);
             throw new BusinessException(HttpStatus.BAD_GATEWAY, "A IA não devolveu questões válidas. Tente de novo.");
         }
     }
@@ -157,7 +152,7 @@ public class ContestAiService {
 
     private String call(UUID userId, String feature, String prompt) {
         if (!gemini.enabled()) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "A IA não está ligada neste servidor.");
-        if (!rateLimiter.tryAcquire(GLOBAL_KEY, properties.dailyLimit(), DAY)) {
+        if (!quota.tryGlobal()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "A IA chegou ao limite do dia. Tente amanhã.");
         }
         long started = System.nanoTime();

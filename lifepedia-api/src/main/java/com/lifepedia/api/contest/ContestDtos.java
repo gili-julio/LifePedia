@@ -50,6 +50,11 @@ public final class ContestDtos {
             return e == null ? null : new ExamRef(e.getId(), e.getBoard(), e.getBoardName(), e.getAgency(), e.getAgencyName(),
                     e.getRole(), e.getYear(), e.getName(), e.getExamUrl(), e.getAnswersUrl());
         }
+
+        /** Sem o link do gabarito oficial (questão num simulado em andamento). */
+        ExamRef withoutAnswers() {
+            return new ExamRef(id, board, boardName, agency, agencyName, role, year, name, examUrl, null);
+        }
     }
 
     /**
@@ -57,7 +62,9 @@ public final class ContestDtos {
      *
      * @param lastCorrect nulo = nunca respondeu
      */
-    public record MyState(int answered, Boolean lastCorrect, String lastAnswer, boolean inReview, boolean essayDone) {
+    /** {@code lockedAttemptId}: simulado em andamento da pessoa com a questão (gabarito fechado até terminar). */
+    public record MyState(int answered, Boolean lastCorrect, String lastAnswer, boolean inReview, boolean essayDone,
+                          UUID lockedAttemptId) {
     }
 
     /**
@@ -119,7 +126,8 @@ public final class ContestDtos {
     }
 
     /** Questão com as correções de discursiva da pessoa (a mais nova primeiro). */
-    public record QuestionDetail(QuestionView question, Reveal reveal, List<EssayView> essays, EssayQuota quota) {
+    /** @param revealLocked questão num simulado em andamento da pessoa: gabarito só depois de terminar */
+    public record QuestionDetail(QuestionView question, Reveal reveal, List<EssayView> essays, EssayQuota quota, boolean revealLocked) {
     }
 
     public record BlockView(String label, List<String> disciplines, int count, Integer minCorrect, long available) {

@@ -131,12 +131,13 @@ export type Audience = 'ALL' | 'ADMINS'
 export type BroadcastRequest = { title: string; body: string; audience: Audience }
 
 /** Espelha `AdminDtos.ServiceLimit`. */
-export type LimitKey = 'TRACK17' | 'TRACK17_DAILY' | 'GEMINI_IMPORT' | 'GEMINI_DAILY' | 'GOOGLE_CALENDAR' | 'FIPE' | 'PRICE_CHECKS' | 'GEMINI_CONTEST'
+export type LimitKey = 'TRACK17' | 'TRACK17_DAILY' | 'GEMINI_ALL' | 'GEMINI_IMPORT' | 'GEMINI_DAILY' | 'GOOGLE_CALENDAR' | 'FIPE' | 'PRICE_CHECKS' | 'GEMINI_CONTEST'
 export type ServiceLimit = {
   key: LimitKey
   configured: boolean
   period: 'TOTAL' | 'DAY' | 'PEOPLE'
   used: number | null
+  /** Nulo = só contagem (os recursos da IA somam no `GEMINI_ALL`) */
   limit: number | null
   error: string | null
 }

@@ -23,7 +23,15 @@ export type ExamRef = {
   answersUrl: string | null
 }
 
-export type MyState = { answered: number; lastCorrect: boolean | null; lastAnswer: string | null; inReview: boolean; essayDone: boolean }
+/** `lockedAttemptId`: simulado em andamento com a questão (gabarito só depois de terminar) */
+export type MyState = {
+  answered: number
+  lastCorrect: boolean | null
+  lastAnswer: string | null
+  inReview: boolean
+  essayDone: boolean
+  lockedAttemptId: string | null
+}
 
 export type QuestionView = {
   id: string
@@ -83,7 +91,8 @@ export type EssayView = {
 }
 export type EssayQuota = { enabled: boolean; unlimited: boolean; dayUsed: number; dayLimit: number; monthUsed: number; monthLimit: number }
 export type EssayResult = { essay: EssayView; reveal: Reveal; quota: EssayQuota }
-export type QuestionDetail = { question: QuestionView; reveal: Reveal | null; essays: EssayView[]; quota: EssayQuota }
+/** `revealLocked`: questão num simulado em andamento, gabarito só depois de terminar */
+export type QuestionDetail = { question: QuestionView; reveal: Reveal | null; essays: EssayView[]; quota: EssayQuota; revealLocked: boolean }
 
 export type QuestionFilter = {
   discipline?: string

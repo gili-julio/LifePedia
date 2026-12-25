@@ -9,7 +9,7 @@ import { useAuthConfig } from './auth-config'
 import { GoogleButton } from './GoogleButton'
 import type { User } from './types'
 
-/** Vincular/desvincular a conta Google (entrar com um clique). Conta criada pelo Google não desvincula. */
+/** Vincular/desvincular a conta Google (entrar com um clique). Conta sem senha não desvincula. */
 export function GoogleAccount() {
   const { user, setUser } = useAuth()
   const { data } = useAuthConfig()
@@ -40,7 +40,7 @@ export function GoogleAccount() {
           {user.googleLinked
             ? user.hasPassword
               ? 'Vinculada: você pode entrar com o Google ou com e-mail e senha.'
-              : 'Sua conta foi criada pelo Google e entra só por ele.'
+              : 'Sua conta está sem senha e entra só pelo Google. Para entrar também com e-mail, crie uma senha em Senha e aparelhos.'
             : 'Vincule para entrar com um clique, sem digitar a senha.'}
         </CardDescription>
       </CardHeader>

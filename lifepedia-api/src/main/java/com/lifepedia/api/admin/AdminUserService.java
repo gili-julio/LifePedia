@@ -68,7 +68,7 @@ public class AdminUserService {
         User actor = find(actorId);
         User user = find(id);
         if (user.isAdmin() == admin) return toAdminUser(user, actorId);
-        if (!admin && properties.isFixed(user.getEmail())) {
+        if (!admin && fixed(user)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Esta é a conta admin definida no servidor e não perde o acesso.");
         }
         if (!admin && user.getId().equals(actorId)) {
@@ -88,7 +88,7 @@ public class AdminUserService {
         if (blocked && user.getId().equals(actorId)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Você não pode bloquear a sua própria conta.");
         }
-        if (blocked && properties.isFixed(user.getEmail())) {
+        if (blocked && fixed(user)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "A conta admin definida no servidor não pode ser bloqueada.");
         }
         user.setBlocked(blocked);
@@ -114,6 +114,11 @@ public class AdminUserService {
 
     private AdminUser toAdminUser(User u, UUID viewerId) {
         return new AdminUser(u.getId(), u.getName(), u.getUsername(), u.getEmail(), u.imageUrl(), u.getCreatedAt(),
-                u.getLastSeenAt(), u.isAdmin(), u.isBlocked(), properties.isFixed(u.getEmail()), u.getId().equals(viewerId));
+                u.getLastSeenAt(), u.isAdmin(), u.isBlocked(), fixed(u), u.getId().equals(viewerId));
+    }
+
+    /** Admin fixo = conta do {@code ADMIN_EMAIL} que já virou admin (e-mail comprovado pelo Google). */
+    private boolean fixed(User user) {
+        return user.isAdmin() && properties.isFixed(user.getEmail());
     }
 }

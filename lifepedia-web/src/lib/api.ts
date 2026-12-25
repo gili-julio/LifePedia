@@ -3,11 +3,14 @@
 export class ApiError extends Error {
   readonly status: number
   readonly fieldErrors: Record<string, string>
+  /** Segundos para tentar de novo (429 com `Retry-After`) */
+  readonly retryAfter: number | null
 
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}, retryAfter: number | null = null) {
     super(message)
     this.status = status
     this.fieldErrors = fieldErrors
+    this.retryAfter = retryAfter
   }
 }
 
@@ -53,10 +56,12 @@ async function request(path: string, { method = 'GET', body, query }: RequestOpt
 
   if (!response.ok) {
     const problem = await response.json().catch(() => null)
+    const retryAfter = Number(response.headers.get('Retry-After') ?? problem?.retryAfter)
     throw new ApiError(
       response.status,
       problem?.detail ?? `Erro inesperado (${response.status}).`,
       problem?.errors ?? {},
+      Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
     )
   }
   return response

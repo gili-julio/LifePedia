@@ -25,4 +25,8 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
     @Modifying
     @Query("delete from UserSession s where s.userId = :userId")
     int deleteByUser(UUID userId);
+
+    @Modifying
+    @Query("delete from UserSession s where s.userId = :userId and s.id <> :keep")
+    int deleteByUserExcept(UUID userId, UUID keep);
 }
