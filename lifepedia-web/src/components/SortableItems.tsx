@@ -45,7 +45,7 @@ export function SortableItems({ ids, label, onReorder, children }: Props) {
           onDragStart: ({ active }) => `Pegou ${name(active.id)}.`,
           onDragOver: ({ active, over }) => over ? `${name(active.id)} vai para ${position(over.id)}.` : undefined,
           onDragEnd: ({ active, over }) => over ? `${name(active.id)} ficou em ${position(over.id)}.` : `Soltou ${name(active.id)}.`,
-          onDragCancel: ({ active }) => `Cancelado. ${name(active.id)} voltou ao lugar.`,
+          onDragCancel: ({ active }) => `Cancelado. ${name(active.id)} voltou para o ${position(active.id)}.`,
         },
       }}>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>{children}</SortableContext>

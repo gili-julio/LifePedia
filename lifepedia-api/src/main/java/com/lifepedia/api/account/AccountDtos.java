@@ -11,11 +11,12 @@ import com.lifepedia.api.financing.FinancingDtos.FinancingData;
 import com.lifepedia.api.financing.FinancingDtos.SimulationData;
 import com.lifepedia.api.group.GroupMember;
 import com.lifepedia.api.note.NoteDtos.NoteData;
+import com.lifepedia.api.notification.NotificationSettingsDtos.SettingsExport;
 import com.lifepedia.api.planning.PlanItem;
 import com.lifepedia.api.task.TaskDtos.LabelData;
 import com.lifepedia.api.task.TaskDtos.TaskData;
 import com.lifepedia.api.user.UserDtos.UserSummary;
-import com.lifepedia.api.user.UserResponse.Preferences;
+import com.lifepedia.api.user.User;
 import com.lifepedia.api.finance.wallet.WalletDtos.WalletData;
 import com.lifepedia.api.price.PriceDtos.WatchData;
 import com.lifepedia.api.contest.ContestDtos.ContestExport;
@@ -42,12 +43,12 @@ import java.util.UUID;
 public final class AccountDtos {
 
     /** Versão do arquivo exportado; mudou o formato? Crie {@code @4} e mantenha a importação das anteriores. */
-    public static final String FORMAT = "lifepedia/account@14";
+    public static final String FORMAT = "lifepedia/account@16";
     /** Versões aceitas na importação ({@code @1}: sem tarefas; {@code @2}: sem frequência; {@code @3}: sem notas). */
     public static final Set<String> IMPORTABLE = Set.of("lifepedia/account@1", "lifepedia/account@2",
             "lifepedia/account@3", "lifepedia/account@4", "lifepedia/account@5", "lifepedia/account@6", "lifepedia/account@7",
             "lifepedia/account@8", "lifepedia/account@9", "lifepedia/account@10", "lifepedia/account@11",
-            "lifepedia/account@12", "lifepedia/account@13", FORMAT);
+            "lifepedia/account@12", "lifepedia/account@13", "lifepedia/account@14", "lifepedia/account@15", FORMAT);
 
     private AccountDtos() {
     }
@@ -81,7 +82,7 @@ public final class AccountDtos {
      * {@code wallet} (cartões com ciclo e pagamentos e contas com saldo, desde o {@code @10}), {@code prices} (desde o {@code @11}),
      * as anotações do dia nos {@code devProjects} (desde o {@code @12}) e {@code school} (vínculos com matérias, notas,
      * links e nomes das avaliações, desde o {@code @13}) e {@code contests} (plano, simulados, respostas e discursivas
-     * corrigidas, desde o {@code @14}) são
+     * corrigidas, desde o {@code @14}) e {@code notifications} (preferências de notificação, desde o {@code @15}) são
      * só registro (não importam).
      *
      * @param profile ignorado na importação
@@ -114,11 +115,27 @@ public final class AccountDtos {
             WalletData wallet,
             List<WatchData> prices,
             List<EnrollmentExport> school,
-            ContestExport contests) {
+            ContestExport contests,
+            SettingsExport notifications) {
     }
 
-    /** @param preferences menu e módulos escondidos (só registro, desde o {@code @6}) */
-    public record Profile(String name, String username, String email, Preferences preferences) {
+    /** @param preferences menu e módulos escondidos (desde o {@code @6}) e cartões do Início (desde o {@code @16}), só registro */
+    public record Profile(String name, String username, String email, ProfilePreferences preferences) {
+    }
+
+    /** Preferências no arquivo, só registro: campo ausente ou nome desconhecido (de outra versão) não barram a importação. */
+    public record ProfilePreferences(Boolean sidebarIcons, List<String> hiddenModules, HomeLayoutData homeLayout) {
+
+        public static ProfilePreferences of(User user) {
+            var layout = user.homeLayout();
+            return new ProfilePreferences(user.isSidebarIcons(), user.hiddenModules().stream().map(Enum::name).toList(),
+                    new HomeLayoutData(layout.order().stream().map(Enum::name).toList(),
+                            layout.hidden().stream().map(Enum::name).toList(), layout.custom()));
+        }
+    }
+
+    /** Cartões do Início no arquivo ({@code custom} opcional). */
+    public record HomeLayoutData(List<String> order, List<String> hidden, Boolean custom) {
     }
 
     public record CategoryData(

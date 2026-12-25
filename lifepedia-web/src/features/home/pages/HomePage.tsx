@@ -6,25 +6,27 @@ import {
   CalendarCheckIcon,
   ClockIcon,
   FlameIcon,
+  LayoutDashboardIcon,
+  NewspaperIcon,
+  PartyPopperIcon,
   PinIcon,
   TruckIcon,
   WrenchIcon,
   UsersIcon,
   WalletIcon,
+  XIcon,
+  ZapIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { navStyle } from '@/components/layout/nav-items'
 import { Skeleton } from '@/components/ui/skeleton'
 import { absenceTone, remainingLabel, TONE_BAR, TONE_TEXT } from '@/features/attendance/absences'
 import { useCommitments } from '@/features/attendance/api'
 import { useAuth } from '@/features/auth/auth-context'
 import { useHiddenModules } from '@/features/auth/preferences'
-import type { AppModule } from '@/features/auth/types'
 import { useContestSummary } from '@/features/contests/api'
 import { useDeliverySummary } from '@/features/deliveries/api'
 import { useVehicleSummary } from '@/features/vehicles/api'
@@ -43,7 +45,11 @@ import { currentYearMonth, formatDate, formatMonth, formatRelative, todayIso } f
 import { useMoney } from '@/lib/hide-values'
 import { TONE_CLASS } from '@/lib/tones'
 import { cn } from '@/lib/utils'
+import { dismissBanner, dismissedBannerYear, featuredYear } from '@/features/retrospective/season'
+import { HomeCard, HomeCardFallback } from '../components/HomeCard'
+import { HomeLayoutEditor } from '../components/HomeLayoutEditor'
 import { RecentChanges } from '../components/RecentChanges'
+import { DEFAULT_ORDER, type HomeCardId, moduleHidden, useHomeLayout } from '../layout'
 
 const FILTERS: TaskFilters = { list: null, tag: null, assignee: null, sort: 'MANUAL' }
 const NOTE_FILTERS = { status: 'ACTIVE', q: '', folderId: null, tagId: null, taskId: null, commitmentId: null } as const
@@ -57,84 +63,157 @@ function taskLink(item: TaskItem) {
   return item.groupId ? `/grupos/${item.groupId}?aba=tarefas&tarefa=${id}` : `/tarefas?tarefa=${id}`
 }
 
-/** Módulos com cartão no Início. */
-const HOME_MODULES: AppModule[] = ['TASKS', 'ATTENDANCE', 'SCHOOL', 'FINANCE', 'FINANCING', 'NOTES', 'DEV', 'DELIVERIES', 'VEHICLES']
+const DayDigestCard = lazy(() => import('@/features/notifications/DayDigestCard'))
+const PricesHomeCard = lazy(() => import('../components/PricesHomeCard'))
+const ArchitectureHomeCard = lazy(() => import('../components/ArchitectureHomeCard'))
 
-/** Início: tarefas de hoje, hábitos, frequência, o mês no financeiro, financiamentos, notas, o dia no Dev, contas ligadas e as mudanças do sistema. */
+/** Cartão de cada id do layout (largura no desktop no `className`). */
+const CARDS: Record<HomeCardId, (today: string) => ReactNode> = {
+  DAY_DIGEST: () => (
+    <Suspense fallback={<HomeCardFallback title="Seu dia" to="/notificacoes/resumo/hoje" icon={NewspaperIcon} body="h-15"
+      description="O que você tem hoje nos módulos do resumo." className="lg:col-span-3" />}>
+      <DayDigestCard className="lg:col-span-3" />
+    </Suspense>
+  ),
+  TASKS: (today) => <TasksCard today={today} />,
+  HABITS: () => <HabitsCard />,
+  ATTENDANCE: () => <AttendanceCard />,
+  SCHOOL: (today) => <SchoolCard today={today} />,
+  CONTESTS: () => <ContestCard />,
+  FINANCE: () => <FinanceCard />,
+  FINANCING: () => <FinancingsCard />,
+  NOTES: () => <NotesCard />,
+  DEV: () => <DevCard />,
+  DELIVERIES: () => <DeliveriesCard />,
+  VEHICLES: () => <VehiclesCard />,
+  PRICES: () => <Suspense fallback={null}><PricesHomeCard /></Suspense>,
+  ARCHITECTURE: () => (
+    <Suspense fallback={<HomeCardFallback title="Arquitetura" to="/arquitetura" description="Projetos e maquetes" body="h-14" />}>
+      <ArchitectureHomeCard />
+    </Suspense>
+  ),
+  ACCOUNTS: () => <AccountsCard />,
+}
+
+/**
+ * Início: retrospectiva (dezembro e janeiro) e os cartões na ordem escolhida pela pessoa ("Editar Início", `?editar=1`):
+ * "Seu dia", tarefas, hábitos, frequência, escola, concursos, financeiro, financiamentos, notas, Dev, entregas, veículos,
+ * preços, arquitetura e contas ligadas; depois as mudanças do sistema.
+ */
 export function HomePage() {
   const { user } = useAuth()
   const today = todayIso()
   const firstName = user?.name.trim().split(/\s+/)[0] ?? ''
   const hidden = useHiddenModules()
-  const show = (module: AppModule) => !hidden.has(module)
-  const any = HOME_MODULES.some(show)
+  const layout = useHomeLayout(user)
+  const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const editing = params.has('editar')
+  const customized = user?.preferences.homeLayout?.custom ?? false
+  const cards = layout.order.filter((id) => !layout.hidden.includes(id) && !moduleHidden(id, hidden))
+  const retroYear = user ? featuredYear(today, user.createdAt) : null
+  const unknownHidden = (user?.preferences.homeLayout?.hidden ?? []).filter((id) => !(DEFAULT_ORDER as string[]).includes(id))
+
+  function startEditing() {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('editar', '1')
+      return next
+    }, { state: { fromHome: true } })
+  }
+
+  /** Aberto pelo botão daqui: volta no histórico (sem entrada repetida); por link de fora, troca a URL. */
+  function stopEditing() {
+    if ((location.state as { fromHome?: boolean } | null)?.fromHome) {
+      void navigate(-1)
+      return
+    }
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('editar')
+      return next
+    }, { replace: true })
+  }
+
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Olá{firstName && `, ${firstName}`}</h1>
-        <p className="text-sm text-muted-foreground first-letter:uppercase">{longDate.format(new Date(`${today}T12:00:00`))}</p>
-      </div>
-      {/* Módulo escondido no perfil não aparece (nem busca os dados); `grid-flow-dense` fecha os buracos. */}
-      {any ? (
-        <div className="grid gap-4 lg:grid-flow-dense lg:grid-cols-3">
-          {show('TASKS') && <TasksCard today={today} />}
-          {show('TASKS') && <HabitsCard />}
-          {show('ATTENDANCE') && <AttendanceCard />}
-          {show('SCHOOL') && <SchoolCard today={today} />}
-          {show('SCHOOL') && <ContestCard />}
-          {show('FINANCE') && <FinanceCard />}
-          {show('FINANCING') && <FinancingsCard />}
-          {show('NOTES') && <NotesCard />}
-          {show('DEV') && <DevCard />}
-          {show('DELIVERIES') && <DeliveriesCard />}
-          {show('VEHICLES') && <VehiclesCard />}
-          <AccountsCard />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Olá{firstName && `, ${firstName}`}</h1>
+          <p className="text-sm text-muted-foreground first-letter:uppercase">{longDate.format(new Date(`${today}T12:00:00`))}</p>
         </div>
-      ) : (
-        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-          Os módulos do Início estão desligados. <Link to="/perfil" className="font-medium text-foreground underline-offset-2 hover:underline">Ligue no perfil</Link>.
-        </p>
-      )}
-      <section aria-labelledby="recent-changes" className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="recent-changes" className="text-lg font-semibold tracking-tight">Mudanças recentes no sistema</h2>
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/novidades">Ver todas <ArrowRightIcon /></Link>
+        {!editing && (
+          <Button variant="outline" className="min-h-11 shrink-0 sm:min-h-9" aria-label="Editar Início" onClick={startEditing}>
+            <LayoutDashboardIcon /> <span className="sm:hidden">Editar</span><span className="hidden sm:inline">Editar Início</span>
           </Button>
-        </div>
-        <div className="max-w-3xl">
-          <RecentChanges limit={3} />
-        </div>
-      </section>
+        )}
+      </div>
+      {editing ? (
+        <HomeLayoutEditor key={layout.order.join() + layout.hidden.join()} saved={layout} unknownHidden={unknownHidden}
+          onClose={stopEditing} />
+      ) : (
+        <>
+          {retroYear != null && <RetrospectiveBanner year={retroYear} />}
+          {/* Escondido não aparece nem busca os dados. Ordem padrão: `grid-flow-dense` fecha buracos; ordem escolhida: respeitada. */}
+          {cards.length ? (
+            <div className={cn('grid gap-4 lg:grid-cols-3', !customized && 'lg:grid-flow-dense')}>
+              {cards.map((id) => <Fragment key={id}>{CARDS[id](today)}</Fragment>)}
+            </div>
+          ) : (
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+              <p>Nenhum cartão no Início. Escolha os que quer ver ou ligue os módulos no <Link to="/perfil#modulos" className="font-medium text-foreground underline-offset-2 hover:underline">perfil</Link>.</p>
+              <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={startEditing}>
+                <LayoutDashboardIcon /> Editar Início
+              </Button>
+            </div>
+          )}
+          <section aria-labelledby="recent-changes" className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="recent-changes" className="text-lg font-semibold tracking-tight">Mudanças recentes no sistema</h2>
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/novidades">Ver todas <ArrowRightIcon /></Link>
+              </Button>
+            </div>
+            <div className="max-w-3xl">
+              <RecentChanges limit={3} />
+            </div>
+          </section>
+        </>
+      )}
     </div>
   )
 }
 
-function HomeCard({ title, description, to, children, className }: {
-  title: string
-  description: ReactNode
-  to: string
-  children: ReactNode
-  className?: string
-}) {
-  const style = navStyle(to)
-  const Icon = style?.icon
+/** Chamada para a retrospectiva no fim e no começo do ano (de 1º de dezembro a 31 de janeiro); fechada, só volta no ano seguinte. */
+function RetrospectiveBanner({ year }: { year: number }) {
+  const [dismissed, setDismissed] = useState(() => dismissedBannerYear() === year)
+  if (dismissed) return null
+
+  function close() {
+    dismissBanner(year)
+    setDismissed(true)
+  }
+
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex min-w-0 items-center gap-2">
-          {Icon && <Icon className={cn('size-4 shrink-0', style?.tone && TONE_CLASS[style.tone].icon)} aria-hidden />}
-          <span className="min-w-0 truncate" title={title}>{title}</span>
-        </CardTitle>
-        <CardDescription>{description}</CardDescription>
-        <CardAction>
-          <Button asChild variant="ghost" size="sm">
-            <Link to={to} aria-label={`Abrir ${title.toLowerCase()}`}><span className="lg:max-xl:hidden">Abrir</span> <ArrowRightIcon /></Link>
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex-1">{children}</CardContent>
-    </Card>
+    <section aria-labelledby="retro-banner"
+      className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-brand/15 blur-3xl" />
+      <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+        <ZapIcon className="size-6 fill-current" aria-hidden />
+      </span>
+      <div className="relative min-w-0 flex-1 space-y-1">
+        <h2 id="retro-banner" className="text-lg font-bold tracking-tight tabular-nums">Seu {year} no LifePedia</h2>
+        <p className="text-sm text-muted-foreground">Veja os números do seu ano em cada módulo e compartilhe uma imagem com os amigos.</p>
+      </div>
+      <Button asChild className="relative w-full sm:w-auto">
+        <Link to="/retrospectiva"><PartyPopperIcon /> Ver retrospectiva</Link>
+      </Button>
+      <Button variant="ghost" size="icon-sm" aria-label="Fechar o cartão da retrospectiva" onClick={close}
+        className="absolute top-1 right-1 size-11 sm:relative sm:top-auto sm:right-auto sm:-my-2 sm:-mr-2">
+        <XIcon />
+      </Button>
+    </section>
   )
 }
 
@@ -191,7 +270,7 @@ function TasksCard({ today }: { today: string }) {
             })}
             {rest > 0 && (
               <li className="pt-2 text-xs text-muted-foreground">
-                e mais {rest} — <Link to="/tarefas" className="underline underline-offset-2">ver todas</Link>
+                e mais {rest}, <Link to="/tarefas" className="underline underline-offset-2">ver todas</Link>
               </li>
             )}
           </ul>

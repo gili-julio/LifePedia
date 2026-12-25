@@ -18,6 +18,7 @@ compartilham usuário, autenticação, design e padrões.
 |---|---|---|
 | **Usuários** | ✅ v1.3 | Cadastro com **@username** único e obrigatório, login (sessão em cookie HttpOnly, **lembrar de mim** por 30 dias), **entrar/cadastrar com o Google** e vincular no perfil, **notificações** (também **push** no celular/computador), **exportar/importar dados** e **excluir conta** |
 | **Busca** | ✅ v1.0 | **Busca geral** (Ctrl K, "/" ou a lupa do topo) em lançamentos, fixos, categorias, cartões, contas, financiamentos, tarefas, agenda, frequência, notas (com o trecho do texto), matérias da Escola, entregas, veículos (gastos e manutenções), grupos (lançamentos, fixos, planejamento e chat), amigos, Dev (com as anotações do dia) e Arquitetura: **sem acento** e com **erro de digitação**, resultados por tipo com **prévia**, palavras **destacadas**, filtros de módulo, período, entrada/saída e **valor** (também digitado: "> 100", "50,90", "100-200"), **telas e ações rápidas**, buscas e itens **recentes** e **só no grupo** aberto; **busca dentro das listas** (lançamentos em todos os meses com **soma** do que achou e **ações em lote**: categoria, mês, banco e excluir) |
+| **Retrospectiva** | ✅ v1.0 | **Seu ano no LifePedia**: um cartão por módulo usado com os números do ano (ganhos x gastos e maior categoria, tarefas concluídas e mês mais produtivo, dias de hábito e maior sequência, notas, presença, média e índice da Escola, questões e acerto nos Concursos, km e abastecimentos, entregas, conquistas e grupos), **destaque do ano**, seletor de ano, cartão no **Início** em dezembro e janeiro e **imagem para compartilhar** gerada no aparelho (sem valores em reais nem nomes de categoria e curso, a menos que a pessoa peça; sem link público) |
 | **Grupos** | ✅ v1.3 | Grupos com nome e **imagem** (recorte antes de salvar), convites diretos (aceitar/recusar) ou por **link**, admins e membros, **chat** em tempo real (responder, editar, apagar, não lidas na sidebar), **atalhos na sidebar** (até 3 fixados ou com atividade recente) e **planejamento** (compras e investimentos com prazo, simulação, cenários e "e se") |
 | **Amigos** | ✅ v1.0 | Pedidos de amizade por nome ou @username (aceitar/recusar/cancelar), perfil do amigo e **conquistas** com níveis (tarefas, hábitos, amigos, grupos, lançamentos) |
 | **Financeiro** | ✅ v1.3 | Ganhos e despesas **fixos** (mensais), lançamentos **ocasionais**, **categorias personalizáveis com cor**, comparativo do mês, histórico, gastos por categoria, **investimentos** (fora das despesas, somam na reserva do grupo), **adiantar/adiar parcelas**, **importação de extrato/fatura com IA, pelo site ou com o seu agente** e **finanças em grupo**; **simulador** do saldo dos próximos meses (fixos + média dos ocasionais, ganhos e gastos livres) com **investimento** (CDI, Selic, IPCA+, prefixado ou poupança, taxas do Banco Central, IR regressivo), **saldo atual x simulado**, **aportado x rendimento**, valores em **reais de hoje**, salvar e **comparar** até 3; **Carteira**: cartões com **fechamento e vencimento** (compra cai na **fatura certa**, parcelas nas seguintes), fatura aberta com **previsão**, média, **meta** e **limite livre**, próximas faturas, botão **Paguei**, contas com **saldo projetado** até o fim do mês, **lançamento rápido** (ou colando o aviso do banco), **conferência** com a fatura importada, avisos de fechamento, vencimento e meta e cartões mostrados no **grupo** |
@@ -94,16 +95,23 @@ compartilham usuário, autenticação, design e padrões.
   mantém a sessão por 30 dias (cookie persistente); sem marcar, a sessão acaba ao fechar o navegador (ou em 8h). Sair
   encerra a sessão no servidor (o token deixa de valer na hora).
   - **Google**: a primeira entrada cria a conta (sem senha; o app leva ao perfil para escolher o @username). E-mail que
-    já tem conta e que o Google confirma é **vinculado automaticamente**. Em *Meu perfil → Conta Google* dá para
-    vincular ou desvincular (conta criada pelo Google não desvincula, pois ficaria sem como entrar). Excluir conta sem
-    senha pede para confirmar com o Google.
+    já tem conta e que o Google confirma é **vinculado automaticamente**: por segurança, a senha antiga é apagada e os
+    outros aparelhos saem (a tela avisa; dá para criar outra senha no perfil). E-mail que o Google não confirma não cria
+    conta nem vincula. Em *Meu perfil → Conta Google* dá para vincular ou desvincular (conta sem senha não desvincula,
+    pois ficaria sem como entrar). Excluir conta sem senha pede para confirmar com o Google.
+  - **Senha e aparelhos** (*Meu perfil*): trocar a senha (pede a atual) ou criar uma (conta sem senha confirma com o
+    Google); os outros aparelhos saem na hora. "Sair dos outros aparelhos" encerra todas as sessões, menos a atual. Não
+    há "esqueci a senha" por e-mail (o app não envia e-mail): quem vinculou o Google entra por ele e cria outra senha.
 - **Termos de uso e Política de privacidade** (LGPD): páginas públicas em `/termos` e `/privacidade` (links no login,
   no cadastro, no perfil e nas próprias páginas). O cadastro exige marcar "Tenho 18 anos ou mais, li e aceito"; quem
   entra pelo Google ou chega depois de uma versão nova vê um aviso que bloqueia o app até aceitar (ou sair). A versão e
   a data do aceite ficam na conta. Controlador e contato de privacidade: `features/legal/legal.ts` (web).
-- **Administração** (`/admin`, só admins; *Dashboard* no menu do perfil): a conta do `ADMIN_EMAIL` é sempre admin
+- **Administração** (`/admin`, só admins; *Dashboard* no menu do perfil): a conta do `ADMIN_EMAIL` vira admin quando
+  entra (ou vincula) com o Google e o Google confirma o e-mail; cadastro por senha com esse e-mail nasce comum. Depois é sempre admin
   (não perde o acesso nem pode ser bloqueada); os outros admins são dados ou tirados por um admin no painel (ninguém tira
-  o próprio acesso). Abas: **Visão geral** (usuários, novos e ativos em 7/30 dias pelo último acesso, cadastros por dia
+  o próprio acesso). Sem login com Google na instância, promova o primeiro admin à mão no banco:
+  `docker compose exec db psql -U lifepedia -d lifepedia -c "update users set admin = true where email = 'voce@exemplo.com'"`
+  (ajuste usuário e banco se mudou `DB_USER`; no Coolify, pelo terminal do serviço `db`). Abas: **Visão geral** (usuários, novos e ativos em 7/30 dias pelo último acesso, cadastros por dia
   ou semana, uso da IA da importação com resultado de cada leitura, pessoas por módulo), **Usuários** (busca, filtro,
   ordem, cadastro, último acesso, toggle de admin com confirmação; detalhe só com dados de cadastro e quantidades, nunca
   o conteúdo; bloquear conta e encerrar sessões), **Avisos** (faixa no topo do app para todos, até 3 no ar, com
@@ -121,8 +129,28 @@ compartilham usuário, autenticação, design e padrões.
   fechado as mesmas notificações acima e as **mensagens do chat** dos grupos (a última de cada grupo substitui as
   anteriores). Tocar abre a tela certa. Com o app aberto e em foco, não aparece nada (a tela já se atualiza). Sair da
   conta para o push do aparelho; entrar de novo com a mesma conta religa sozinho. No iPhone/iPad só pelo app instalado.
-- **Início** (`/`, logo no topo): resumo do dia — tarefas de hoje e atrasadas, sequência dos hábitos e o mês no
-  financeiro (entradas, saídas, saldo) — e, por último, **Mudanças recentes no sistema**: linha do tempo com as 3
+- **Preferências de notificações** (`/notificacoes/preferencias`, pelo sino, por *Meu perfil* e pela busca): para cada
+  módulo e cada tipo de aviso, **Na hora** (padrão, como sempre foi), **Só no resumo diário** ou **Desligado**. Avisos de
+  segurança e das contas conectadas e os avisos da administração ficam travados em "Na hora" (com a explicação). Módulo
+  escondido no perfil não gera aviso (nem push do chat, no caso de Grupos). **Horário de silêncio** (desligado por padrão;
+  ex.: 22:00 às 07:00, pode atravessar a meia-noite, no fuso escolhido): sem push nem aviso na tela, e o que chegar aparece
+  no sino quando o silêncio acaba (mudou o horário? o que está guardado segue o novo). Nada de resumo no dia do cadastro.
+  **Resumo do dia** no horário escolhido (padrão 08:00): um aviso só com o dia da pessoa
+  (tarefas e agenda com hora, hábitos, contas e fixos que vencem hoje e nos próximos 3 dias, entregas com previsão ou
+  novidade, aulas/provas/entregas da Escola, documentos e revisões de veículo) e o que ficou guardado, por módulo e com o
+  link de cada item (`/notificacoes/resumo/<id>`); cada parte pode ser tirada nas preferências e módulo escondido fica de
+  fora; sem nada, não sai. O push só traz contagens ("Seu dia: 3 compromissos, 2 contas vencendo"), nunca valores nem
+  nomes. **Resumo da semana** (opcional, no dia escolhido, padrão segunda, no horário do resumo): a semana que passou
+  (tarefas concluídas, hábitos, gastos contra o mês, questões de Concursos, notas criadas) e os próximos 7 dias
+  (compromissos, vencimentos, provas). *Seu dia* e *Próximos 7 dias* também abrem a qualquer hora
+  (`/notificacoes/resumo/hoje` e `/semana`, sem gerar aviso), e o Início tem o cartão **Seu dia** (dá para desligar ali ou em *Editar Início*). A tela
+  mostra a prévia ("Amanhã às 08:00, com 3 avisos") e tem *Restaurar padrão*. As preferências vão no arquivo da conta.
+- **Início** (`/`, logo no topo): cartão **Seu dia** (opcional: contagem por parte do resumo e os próximos horários),
+  tarefas de hoje e atrasadas, sequência dos hábitos, o mês no financeiro (entradas, saídas, saldo), **Preços** (com algum item acompanhado: itens no
+  alvo ou que mais mudaram de preço, com o menor preço visto) e **Arquitetura** (com algum projeto: os mexidos por último,
+  seus e compartilhados). **Editar Início** (botão no topo, ou "Editar o Início" na busca): arrastar pela alça ou usar as setas
+  para mudar a ordem, ligar/desligar cada cartão, *Restaurar padrão*, *Salvar*/*Cancelar* e aviso ao sair ou cancelar sem salvar; vale
+  para a conta em todos os aparelhos, e módulo escondido no perfil some do Início sozinho. Por último, **Mudanças recentes no sistema**: linha do tempo com as 3
   novidades mais recentes (título, áreas afetadas em badges, "Novo" por 7 dias; tocar abre o detalhe em linguagem
   simples) e *Ver todas* (`/novidades`).
 - **Meus dados** (em *Meu perfil*):
@@ -490,7 +518,8 @@ compartilham usuário, autenticação, design e padrões.
   corrigir as discursivas).
 - **Discursiva com IA**: o texto vai ao Gemini com o enunciado, o padrão de resposta e os critérios; volta a nota por
   critério (passos de 0,25), pontos fortes, o que faltou e um resumo. Limite por pessoa configurável na aba Base (padrão
-  4 por dia e 20 em 30 dias), sem limite para admin; o `AI_DAILY_LIMIT` do servidor vale para todos.
+  4 por dia e 20 em 30 dias), sem limite para admin; o `AI_DAILY_LIMIT` do servidor vale para todos. Questão de um
+  simulado em andamento não mostra o gabarito nem corrige fora dele até o simulado terminar.
 - **Revisão**: errou, a questão entra na fila e volta em 1, 3, 7 e 15 dias; acertou na data, avança; errou de novo,
   recomeça.
 - **Plano**: nome, modelo, data da prova (opcional), meta diária e disciplinas com peso (1 a 3); a meta da semana se
@@ -533,6 +562,27 @@ compartilham usuário, autenticação, design e padrões.
   lançamentos e fixos do grupo filtram na API; Tarefas usa a busca geral; as demais listas filtram no navegador.
 - **Banco**: a migração V41 cria as extensões `unaccent` e `pg_trgm` (vêm na imagem `postgres`); o usuário do banco
   precisa poder criar extensão (o do compose pode).
+
+### Retrospectiva - conceitos
+
+- **O que é** (`/retrospectiva`): o ano da pessoa em números, um cartão por módulo que ela usa e não escondeu no perfil
+  (cartão sem dado não aparece). O primeiro cartão é o destaque do ano. Anos: do cadastro da conta até o atual; o ano
+  corrente conta até hoje (fuso `TIME_ZONE`). Em janeiro, a página abre no ano que acabou.
+- **Números** (sempre da API, `GET /api/retrospective[/{ano}]`, só da própria pessoa): ganhos x gastos com fixos (ajuste de
+  cada mês) e ocasionais pelo mês, como no resumo do financeiro, investimento à parte, quanto sobrou e as 5 maiores
+  categorias; tarefas concluídas sem contar hábitos (por mês, mês mais produtivo, de grupo), dias de hábito feitos e a
+  maior sequência de um hábito; notas criadas;
+  presença nos compromissos (marcações); média do ano e índice até o fim do ano do vínculo com mais matérias; questões
+  resolvidas, acerto, discursivas e simulados; km rodados pelas leituras, abastecimentos e gasto com os veículos da
+  pessoa; entregas recebidas; níveis de conquista; grupos novos e mensagens. Contas agregadas no banco, nada é gravado.
+  Porcentagens arredondam para baixo e nunca mostram 0% ou 100% quando não são exatas (99,7% vira 99%).
+- **Onde aparece**: cartão "Seu ano no LifePedia" no Início de 1º de dezembro a 31 de janeiro (o x fecha até o ano
+  seguinte, lembrado no aparelho); o ano todo pelo menu do
+  usuário (*Retrospectiva do ano*) e pela busca (ação rápida).
+- **Compartilhar**: a imagem (PNG 1080 x 1350, nas cores do tema) é desenhada no próprio navegador e vai pelo
+  compartilhar do aparelho ou é baixada; não existe link público. Por padrão mostra só contagens e porcentagens, sem
+  nomes (categoria, curso); valores em reais e nomes só ligando "Incluir valores e nomes" (desligada e travada com
+  "ocultar valores" ligado).
 
 ## Arquitetura
 
@@ -638,8 +688,8 @@ VPS de 4 GB com o Coolify) e `COOKIE_SECURE` sempre ligado.
    | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | opcional: notificações push (ver abaixo); vazias = sem push |
    | `VAPID_SUBJECT` | com o push: contato, ex.: `https://app.seudominio.com.br` ou `mailto:...` |
    | `AI_API_KEY` | opcional: chave do Gemini para a importação pelo site (ver abaixo); vazia = só o agente da pessoa |
-   | `AI_MODEL` / `AI_TIMEOUT` / `AI_DAILY_LIMIT` | opcionais: modelo (`gemini-3.5-flash-lite`), tempo máximo da leitura (`180s`) e leituras por dia somando todas as contas (`100`) |
-   | `ADMIN_EMAIL` | opcional: e-mail da conta que é sempre admin (painel `/admin`); vazio = nenhuma fixa |
+   | `AI_MODEL` / `AI_TIMEOUT` / `AI_DAILY_LIMIT` | opcionais: modelo (`gemini-3.5-flash-lite`), tempo máximo da leitura (`180s`) e usos da IA por dia somando todas as contas e todos os recursos (importação, Escola, daily, Concursos; `100`, contado no banco) |
+   | `ADMIN_EMAIL` | opcional: e-mail da conta que é sempre admin (painel `/admin`), promovida só ao entrar com Google de e-mail confirmado; vazio = nenhuma fixa |
    | `ARCHITECTURE_QUOTA` / `ARCHITECTURE_MAX_MODEL` | opcionais: espaço de cada conta para maquetes e anexos (`300MB`) e tamanho máximo de uma maquete comprimida (`100MB`); os arquivos ficam no volume de uploads |
    | `INTEGRATIONS_KEY` | opcional: chave AES (32 bytes em base64, `openssl rand -base64 32`) que cifra os tokens das contas ligadas (GitLab, GitHub, Google Agenda); vazia = só o Duolingo. **Não perca nem troque**: os tokens salvos deixam de abrir |
    | `TRACK17_API_KEY` | opcional: chave da API do **17TRACK** (rastreio das entregas, ver abaixo); vazia = entregas salvas sem atualização automática |
@@ -725,13 +775,14 @@ Os dados são sensíveis, então a segurança é parte do projeto, não um extra
 |---|---|
 | Senhas | **BCrypt custo 12** (hash com salt; nunca texto puro). Hashes antigos são atualizados no login. Senha mín. 8 caracteres |
 | Sessão no navegador | JWT (HS256) em **cookie HttpOnly + Secure + SameSite=Strict**, `Path=/api`. O JavaScript não lê o token (protege contra roubo via XSS). O token só carrega o id do usuário e o id da sessão. Cada login cria uma **sessão no banco**: o token só vale enquanto ela existe (sair, ou excluir a conta, invalida na hora). Sem "lembrar de mim": cookie de sessão do navegador e 8h; com: cookie persistente de 30 dias. Sessões vencidas são apagadas toda madrugada |
-| Login com Google | Botão oficial (Google Identity Services); a API confere o ID token (assinatura pelas chaves do Google, emissor, **audiência = nosso Client ID**, validade). Vincula automaticamente só e-mail **confirmado pelo Google**; nunca troca o Google já vinculado de uma conta. Mesmo limite por IP do login. Conta sem senha nunca entra por senha. Ação sensível em conta sem senha: login no Google dos últimos 10 min com a conta vinculada |
+| Login com Google | Botão oficial (Google Identity Services); a API confere o ID token (assinatura pelas chaves do Google, emissor, **audiência = nosso Client ID**, validade). Cria conta e vincula automaticamente só e-mail **confirmado pelo Google**; ao vincular uma conta que tinha senha, a senha é apagada e as outras sessões saem (quem cadastrou o e-mail de outra pessoa perde o acesso). Conta cujo e-mail nunca foi comprovado e que está ligada a outro Google: o dono comprovado do e-mail assume (o Google de antes sai, a senha é apagada e as sessões saem); com o e-mail já comprovado, o Google vinculado nunca é trocado. Vincular pelo perfil um Google de outro e-mail continua permitido (não dá para tomar o e-mail de ninguém por esse caminho). Mesmo limite por IP do login. Conta sem senha nunca entra por senha. Ação sensível em conta sem senha: login no Google dos últimos 10 min com a conta vinculada |
 | CSRF | SameSite=Strict + cabeçalho `X-Requested-With` obrigatório em requisições que alteram dados |
-| Força bruta | Limite de login/cadastro por IP (20 / 10 min; IP real do cliente atrás de proxy, sem dar para forjar) e bloqueio de 15 min por e-mail após 5 senhas erradas. Confirmação de senha (excluir conta): mesmo bloqueio, por usuário |
+| Força bruta | Limite de login/cadastro por IP (20 / 10 min; IP real do cliente atrás de proxy, sem dar para forjar; IPv6 conta pelo /64). Senha errada atrasa o par e-mail + IP: 5 livres, depois espera de 15 s que dobra até 15 min (a tela de login mostra a contagem e libera o botão no fim); por e-mail, só um teto alto (50 em 15 min) para erros de outra pessoa nunca travarem o dono (que pode entrar de outra rede ou pelo Google). Confirmação de senha (excluir conta, trocar senha): bloqueio por usuário |
+| Senha e sessões | Trocar senha pede a atual (conta sem senha: login no Google dos últimos 10 min com a conta vinculada) e encerra as outras sessões. "Sair dos outros aparelhos" no perfil. Logout fecha também o tempo real (chat) daquela sessão; sessão vencida fecha no próximo ping. Sem recuperação por e-mail (o app não envia e-mail): risco aceito, a saída é o Google vinculado ou o admin |
 | LGPD | Política de privacidade e Termos de uso publicados (`/privacidade`, `/termos`), com controlador, encarregado e canal do titular. Aceite obrigatório no cadastro e a cada versão nova, gravado com versão e data (`users.terms_version`/`terms_accepted_at`). Direitos do titular no próprio app: acessar e levar os dados (exportar), corrigir (perfil), apagar (excluir conta), revogar consentimento (desvincular Google, desativar push). Sem cookies de rastreio ou publicidade |
 | Conta | Excluir pede a senha atual (ou o Google, em conta sem senha) + "EXCLUIR"; apaga tudo do usuário (FKs em cascata, foto de perfil, fotos dos itens e das notas, maquetes e anexos dos projetos de arquitetura no disco) e o cookie. Token de conta que não existe mais é recusado (**401**) em toda requisição |
 | Exportar/importar | Só os próprios dados, logado. Exportar: 20/h; importar: 10/h (prévia 60/h); arquivo até 25 MB (nginx), validado inteiro (versão, categorias, valores, datas) antes de gravar — tudo ou nada |
-| Enumeração de contas | Login responde igual e no mesmo tempo para e-mail inexistente e senha errada |
+| Enumeração de contas | Login responde igual e no mesmo tempo para e-mail inexistente e senha errada. O cadastro avisa "e-mail já cadastrado" (risco aceito: sem confirmação por e-mail não há como esconder sem confundir a pessoa; limitado por IP) |
 | Isolamento | Todo dado tem dono; buscas sempre filtram pelo usuário do token (outro usuário recebe 404) |
 | Foto de perfil | Visível para qualquer usuário logado (nunca sem sessão); só o dono troca ou remove. Mesma validação e regravação das imagens de grupo |
 | Grupos | Tudo do grupo (itens, métricas, membros, imagem) só para membros; quem não é membro recebe **404**. Ações de admin → 403 para membro comum. Convite direto exige aceite |
@@ -743,18 +794,21 @@ Os dados são sensíveis, então a segurança é parte do projeto, não um extra
 | Busca de usuários | Convite de grupo (só admins) e adicionar amigo: mín. 2 caracteres, até 10 resultados, devolve apenas nome, @username e foto (nunca e-mail) |
 | Chat do grupo | Só membros leem, escrevem e recebem o stream (não membro → **404**); editar/apagar só a própria mensagem (403). O stream SSE é por usuário logado e só recebe mensagens de grupos de que ele é membro no envio. Texto puro (sem HTML), até 2.000 caracteres, 30 mensagens/min por pessoa |
 | Amigos | Perfil e conquistas de alguém só para quem é amigo (senão **404**); conquistas financeiras nunca aparecem para amigos (só contagem, nunca valores). Pedidos: 30/h por usuário, até 50 sem resposta; aceitar só quem recebeu |
-| Administração | Rotas `/api/admin/**` barradas na cadeia do Spring Security (`AdminAccess`, confere no banco a cada requisição: tirar o admin vale na hora) e de novo no controller; sem login **401**, sem admin **403**. O front só esconde o menu e a rota (`RequireAdmin`, que reconfere a conta). Primeiro admin só pelo `ADMIN_EMAIL` (fixo: não perde o acesso nem é bloqueado); os outros só por outro admin, nunca o próprio. Bloquear apaga as sessões (token vale nada na hora, stream do chat fecha) e impede login; o detalhe da conta mostra só cadastro e contagens. Toda ação fica em `admin_audit_log` |
+| Administração | Rotas `/api/admin/**` barradas na cadeia do Spring Security (`AdminAccess`, confere no banco a cada requisição: tirar o admin vale na hora) e de novo no controller; sem login **401**, sem admin **403**. O front só esconde o menu e a rota (`RequireAdmin`, que reconfere a conta). Primeiro admin só pelo `ADMIN_EMAIL`, e só com o e-mail comprovado pelo Google (fixo: não perde o acesso nem é bloqueado); os outros só por outro admin, nunca o próprio. Bloquear apaga as sessões (token vale nada na hora, stream do chat fecha) e impede login; o detalhe da conta mostra só cadastro e contagens. Toda ação fica em `admin_audit_log` |
 | Arquitetura | Projeto só para o dono e para quem ele compartilhou (amigo aceito ou membro de um grupo do dono); sem acesso → **404**, papel menor → **403** (só ver < comentar < editar; compartilhar e excluir só o dono). Maquete enviada como GLB cru, conferida pela API (cabeçalho, tamanho declarado, bloco JSON) e gravada com nome aleatório; espaço por conta reservado antes do envio. Anexos: imagens regravadas em JPEG; PDF servido com `Content-Security-Policy: sandbox` e `nosniff`. **Link público** (`/maquete/<token>`): única rota de dados sem login (`GET /api/public/architecture/**`), token aleatório de 256 bits, com validade (1 a 365 dias), apagável, limite por IP; mostra só a versão atual e as vistas (nada de comentários, anexos ou e-mail) |
-| Integrações e Dev | Tokens das contas externas **cifrados** (AES-256-GCM, chave `INTEGRATIONS_KEY` só no ambiente), nunca devolvidos nem logados; contas, eventos, repositórios, MRs e issues só do dono (**404** para os outros). Chamadas ao GitLab/GitHub/Google/Duolingo só pelo `SafeHttpClient` (GitLab da empresa: só https, porta 443, IP público). Google: OAuth com `state` cifrado ligado à pessoa (10 min), só `calendar.readonly`; desligar revoga. Limites por pessoa para conectar, sincronizar e buscar repositórios. Resumo do daily: só quando a pessoa pede, com o prompt montado na API |
+| Integrações e Dev | Tokens das contas externas **cifrados** (AES-256-GCM, chave `INTEGRATIONS_KEY` só no ambiente), nunca devolvidos nem logados; contas, eventos, repositórios, MRs e issues só do dono (**404** para os outros). Chamadas ao GitLab/GitHub/Google/Duolingo só pelo `SafeHttpClient` (GitLab da empresa: só https, porta 443, IP público). Google: OAuth com `state` cifrado ligado à pessoa e ao navegador (cookie curto HttpOnly só na rota da volta; 10 min, uso único), só `calendar.readonly`; desligar revoga. Limites por pessoa para conectar, sincronizar e buscar repositórios. Resumo do daily: só quando a pessoa pede, com o prompt montado na API |
 | Entregas | Entrega só do dono e, se ele compartilhou com um grupo, dos membros (os outros recebem **404**); só o dono edita, arquiva, troca a foto ou exclui (**403** para membros). Membros veem só o apelido e a cidade do endereço. Ao **17TRACK** vai só o código de rastreio e ao **ViaCEP** só o CEP (os dois pelo `SafeHttpClient`); link da transportadora só `http(s)`. Limites: 15 entregas novas por dia, 60 em andamento, 30 buscas de CEP por minuto e atualizar à mão no máximo a cada 5 min |
 | Veículos | Acesso por `VehicleAccess` (dono, amigo ou grupo com quem foi compartilhado; sem acesso **404**, papel menor **403**): ver < lançar < editar; compartilhar, arquivar e excluir só o dono. Cada um edita só os próprios gastos; o dono e quem edita podem apagar o de outro (o financeiro da pessoa não muda). Lançamento no financeiro só pela fachada `ExpenseLinks` (mesmas regras de categoria e grupo do financeiro). À FIPE vão só os códigos de marca/modelo/ano (validados, `SafeHttpClient`). Limites: 20 veículos, 200 lançamentos por dia, 60 consultas à FIPE por minuto |
 | Preços | Item pessoal só do dono; do grupo, só para membros (**404** para os outros); excluir só quem criou ou admin (**403**). Ao Buscapé vai só o nome do produto e às lojas só o link colado, pelo `SafeHttpClient` (http(s), IP público, sem seguir para endereço interno). O botão do navegador roda só quando a pessoa clica, na página da loja, e só abre o LifePedia com nome, preço e link para confirmar. Limites: itens por pessoa, 5 links por item, 200 preços anotados, consultas por hora e cota diária |
-| Concursos | Respostas, revisão, simulados, discursivas e plano só do dono (**404** para os outros). A base de questões é do app: escrever só pelo admin (`/api/admin/contests`), rascunho invisível para os outros. Discursiva vai ao Gemini só quando a pessoa pede (prompt na API, texto marcado como dado); limite por pessoa no banco (admin sem limite) + `AI_DAILY_LIMIT`. Painel do admin mostra só contagens |
+| Concursos | Respostas, revisão, simulados, discursivas e plano só do dono (**404** para os outros). A base de questões é do app: escrever só pelo admin (`/api/admin/contests`), rascunho invisível para os outros. Discursiva vai ao Gemini só quando a pessoa pede (prompt na API, texto entre marcadores aleatórios e tratado como dado); limite por pessoa no banco (admin sem limite) + `AI_DAILY_LIMIT`. Gabarito fechado para questões do simulado em andamento. Links de prova e gabarito importados só `http(s)`. Painel do admin mostra só contagens |
 | Escola | Vínculos, matérias e avaliações só do dono (**404** para os outros); compromisso e grupo escolhidos são conferidos (o compromisso precisa ser dele, o grupo precisa tê-lo como membro). No grupo, só links, professor, sala e próximas avaliações, nunca notas. O PDF do SIGAA, o texto das notas e o da tela inicial são lidos só no navegador (só vai o que a pessoa marcou na prévia); na leitura por IA o arquivo vai ao Gemini pela API (prompt montado na API, nada vai para log ou disco). Limites: 10 vínculos, 300 matérias por vínculo, 40 avaliações por matéria, 12 links, 5 leituras por IA por dia |
 | Busca | Cada módulo busca só no que a pessoa vê (dela, dos grupos em que é membro e compartilhado com ela; módulos escondidos ficam fora); busca num grupo só para membros (**404**); amigos por nome e @username, nunca e-mail. Texto até 100 letras, 8 palavras e 20 itens por tipo; SQL com parâmetros (o texto nunca entra na consulta) e `LIKE` escapado. Lote: até 500 lançamentos, todos da pessoa (**404**), tudo ou nada. Recentes só no aparelho, apagados ao sair |
+| Retrospectiva | Só logado e só os números da própria pessoa (toda consulta filtra pelo usuário do token; não existe id de outra pessoa na rota); módulos escondidos no perfil ficam fora; ano fora do período da conta → **400**. SQL só com parâmetros. A imagem para compartilhar é desenhada no navegador (nada vai para servidor de fora, sem link público) e, por padrão, sem valores em reais nem nomes de categoria e curso |
+| Preferências de notificações | Só as da própria pessoa (rota sem id: `/api/notifications/settings`, sempre o usuário do token); horários `HH:mm`, fuso da lista IANA, tipos e modos de uma lista fechada (tipo desconhecido **400**); avisos de segurança/contas e da administração não desligam (**400**). Resumos do dia e da semana: abre só o da própria pessoa (**404**), cada um sai uma vez (marca própria no banco, sem duplicar se a API reiniciar ou rodar em duas instâncias), nunca para conta bloqueada, partes sempre filtradas pelo `user_id` (e grupos/compartilhamentos da pessoa) e pelos módulos visíveis; push e texto do aviso só com contagens (sem valores nem nomes); dia da semana `1..7` e partes de uma lista fechada (**400**) |
 | Carteira | Cartões, contas e faturas só do dono (`findByIdAndUserId`, **404**); conta escolhida para pagar e grupos validados como da pessoa. Só os 4 últimos números do cartão, nunca o número completo nem senha do banco. O aviso de compra colado é lido só no navegador e não vai para a API. No grupo aparecem só os cartões que o dono marcou, para membros (**404** para quem não é), e saem quando ele deixa o grupo. Limites: 20 cartões e 20 contas |
-| Rede | Portas só em `127.0.0.1`; banco com senha aleatória; API e nginx rodam **sem root**; `no-new-privileges` |
-| Navegador | CSP restritiva (única origem externa: `accounts.google.com/gsi`, para o botão do Google; `wasm-unsafe-eval` só para o WebAssembly que comprime e abre as maquetes, sem `eval` de JS), `Cross-Origin-Opener-Policy: same-origin-allow-popups` (popup do Google), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, sem versão do servidor |
+| Rede | Portas só em `127.0.0.1`; banco com senha aleatória; API e nginx rodam **sem root**; `no-new-privileges`. A API só aceita `X-Forwarded-For` vindo das redes privadas do Docker (10/8, 172.16/12, 192.168/16; nunca de loopback ou de fora). Nginx fora dessas redes? Passe `TRUSTED_PROXIES` (regex) no `environment` da API. No dev, quem chama a porta local da API passa pelo gateway do Docker (confiável) e pode forjar o IP, mas só da própria máquina. Vite de desenvolvimento só em `127.0.0.1` |
+| IA | `AI_DAILY_LIMIT` único para todos os recursos, contado no banco (não zera no deploy), + limites por pessoa. Texto de fora vai entre marcadores com sufixo aleatório, e marcadores parecidos no texto são neutralizados |
+| Navegador | HSTS de 1 ano só pelo nginx (sem `includeSubDomains`; em `http://localhost` o navegador ignora; o da API está desligado para não haver dois). CSP restritiva (única origem externa: `accounts.google.com/gsi`, para o botão do Google; `wasm-unsafe-eval` só para o WebAssembly que comprime e abre as maquetes, sem `eval` de JS), `Cross-Origin-Opener-Policy: same-origin-allow-popups` (popup do Google), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, sem versão do servidor |
 | Notificações push | Web Push com chaves VAPID (a privada só no ambiente). O conteúdo vai **cifrado de ponta a ponta** até o aparelho (RFC 8291): o serviço de push do navegador (Google, Mozilla, Apple, Microsoft) não lê o texto. A API só envia para esses serviços (lista fixa, `https` na porta 443, sem redirecionamento). Cada aparelho fica ligado à **sessão de login**: sair, sessão vencida ou excluir a conta param o envio; outra pessoa no mesmo navegador não herda o push. Com o app em foco nada aparece. O texto da notificação aparece na tela de bloqueio, conforme o aparelho |
 | App instalado (PWA) | O service worker **não guarda nada da API nem das telas**: só a página "Sem conexão" (e o ícone dela); também recebe e mostra os push. Os dados vêm sempre da rede, com a mesma sessão em cookie; sair do app não deixa dado salvo no aparelho (as buscas recentes também são apagadas). Instalar exige HTTPS (ou `localhost`) |
 | Segredos | Só em `.env` (fora do git). A API **não sobe** sem `JWT_SECRET` |
@@ -765,6 +819,10 @@ Pontos em aberto / recomendações:
 - **HTTPS**: hoje é só local. Antes de expor fora da máquina, coloque um proxy com TLS (Caddy/Traefik) na frente.
 - **Criptografia em disco**: o volume do Postgres não é criptografado — ative o **BitLocker** no Windows.
 - **Backup**: ainda não há rotina de backup dos volumes `lifepedia-db` e `lifepedia-uploads`.
+- **Recuperar senha**: não há envio de e-mail. Sem Google vinculado, quem esquece a senha depende do admin.
+- **Dependências e imagens**: o CI do web roda `npm audit --omit=dev --audit-level=high` (falha com vulnerabilidade alta ou
+  crítica no que vai para o navegador). Falta o OWASP dependency-check na API, fixar imagens por digest e as Actions por SHA,
+  e endurecer containers (`cap_drop`, `read_only`).
 - **Busca de usuários**: qualquer usuário logado encontra outros pelo nome/@username ao adicionar amigo (sem opção de ficar oculto).
 - **Importação com IA**: com o agente da pessoa, a fatura vai para o serviço que ela escolher e a tela orienta a ocultar
   dados do cartão. Pelo site, o arquivo vai inteiro para o Google com a chave do servidor, conforme avisa a tela. O prompt é

@@ -49,7 +49,13 @@ export function PrivacyPage() {
             cômodos marcados (nome, área e contorno), luzes da vista noturna, anexos (imagens e PDFs), com quem você
             compartilhou e os links públicos que criou.</li>
           <li>Amigos, pedidos de amizade, conquistas e notificações.</li>
-          <li>Preferências do menu: formato no computador e módulos que você escondeu.</li>
+          <li>Preferências do menu e do Início: formato no computador, módulos que você escondeu e a ordem e os cartões
+            escondidos do Início (inclusive o "Seu dia").</li>
+          <li>Preferências de notificação: o que chega na hora, só no resumo do dia ou desligado em cada tipo de aviso, o
+            horário de silêncio, o horário do resumo, as partes que entram nele, se o resumo da semana está ligado e em que
+            dia e o seu fuso horário. O resumo do dia e o da semana são montados na
+            hora com o que você já tem nos módulos (só os que estão visíveis); o aviso guarda só contagens e o push nunca
+            leva valores em reais nem nomes.</li>
           <li>Contas externas que você liga (Google Agenda, GitLab, GitHub, Duolingo): o apelido e a cor que você deu, o
             usuário ou e-mail da conta, o endereço do GitLab da empresa, a validade do token e o histórico das
             sincronizações. Os tokens de acesso ficam <strong>cifrados</strong> e nunca são mostrados de novo.</li>

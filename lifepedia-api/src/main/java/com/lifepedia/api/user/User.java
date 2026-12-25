@@ -4,6 +4,7 @@ import com.lifepedia.api.shared.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.OffsetDateTime;
 import java.util.Arrays;
@@ -11,7 +12,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** Conta. {@code @DynamicUpdate}: cada escrita grava só as colunas que mudou (escritas paralelas não se desfazem). */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User extends BaseEntity {
 
@@ -53,8 +56,20 @@ public class User extends BaseEntity {
     @Column(name = "hidden_modules", nullable = false, length = 400)
     private String hiddenModules = "";
 
+    /** Ordem dos cartões do Início (nomes de {@link HomeCard}); vazio = a padrão. */
+    @Column(name = "home_order", nullable = false, length = 600)
+    private String homeOrder = "";
+
+    /** Cartões do Início que a pessoa escondeu. */
+    @Column(name = "home_hidden", nullable = false, length = 600)
+    private String homeHidden = "";
+
     @Column(name = "blocked_at")
     private OffsetDateTime blockedAt;
+
+    /** E-mail comprovado pelo Google (e-mail confirmado igual ao da conta); nulo = nunca comprovado. */
+    @Column(name = "email_verified_at")
+    private OffsetDateTime emailVerifiedAt;
 
     /** Último acesso (gravado no máximo a cada {@code LastSeenTracker.INTERVAL}). */
     @Column(name = "last_seen_at", insertable = false, updatable = false)
@@ -120,6 +135,14 @@ public class User extends BaseEntity {
 
     public void setGoogleSub(String googleSub) {
         this.googleSub = googleSub;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    public void markEmailVerified() {
+        if (emailVerifiedAt == null) emailVerifiedAt = OffsetDateTime.now();
     }
 
     public String getImageKey() {
@@ -190,5 +213,19 @@ public class User extends BaseEntity {
     public void setPreferences(boolean sidebarIcons, Collection<AppModule> hidden) {
         this.sidebarIcons = sidebarIcons;
         this.hiddenModules = hidden.stream().distinct().sorted().map(Enum::name).collect(Collectors.joining(","));
+    }
+
+    public HomeLayout homeLayout() {
+        return HomeLayout.of(homeOrder, homeHidden);
+    }
+
+    /** Grava a ordem (cartões que faltam entram na posição padrão) e os escondidos. */
+    public void setHomeLayout(List<HomeCard> order, Collection<HomeCard> hidden) {
+        this.homeOrder = HomeLayout.orderValue(order);
+        this.homeHidden = HomeLayout.hiddenValue(hidden);
+    }
+
+    public boolean isHomeCardVisible(HomeCard card) {
+        return !homeLayout().hidden().contains(card);
     }
 }

@@ -1,4 +1,4 @@
-import { EyeOffIcon, TagIcon, PackagePlusIcon, PlusIcon, SparklesIcon, ClipboardPasteIcon, CreditCardIcon, CarIcon, type LucideIcon } from 'lucide-react'
+import { BellRingIcon, EyeOffIcon, TagIcon, PackagePlusIcon, PlusIcon, SparklesIcon, ClipboardPasteIcon, CreditCardIcon, CarIcon, PartyPopperIcon, NewspaperIcon, LayoutDashboardIcon, type LucideIcon } from 'lucide-react'
 import type { AppModule } from '@/features/auth/types'
 import { itemLinks, visibleSections, type DynamicLinks } from '@/components/layout/nav-items'
 import { matchesSearch } from '@/lib/search-text'
@@ -24,6 +24,10 @@ const QUICK: QuickAction[] = [
   { id: 'new-price', label: 'Acompanhar preço de um item', icon: TagIcon, to: '/precos?novo=1', module: 'PRICES', keywords: 'lista de desejos promoção' },
   { id: 'new-delivery', label: 'Nova entrega', icon: PackagePlusIcon, to: '/entregas?nova=1', module: 'DELIVERIES', keywords: 'rastreio código' },
   { id: 'new-vehicle', label: 'Novo veículo', icon: CarIcon, to: '/veiculos?novo=1', module: 'VEHICLES', keywords: 'carro moto' },
+  { id: 'day-digest', label: 'Seu dia e sua semana', icon: NewspaperIcon, to: '/notificacoes/resumo/hoje', keywords: 'resumo do dia da semana hoje agenda vencimentos' },
+  { id: 'retrospective', label: 'Retrospectiva do ano', icon: PartyPopperIcon, to: '/retrospectiva', keywords: 'resumo do ano números compartilhar' },
+  { id: 'edit-home', label: 'Editar o Início', icon: LayoutDashboardIcon, to: '/?editar=1', keywords: 'cartões página inicial ordem organizar esconder mostrar painel' },
+  { id: 'notification-preferences', label: 'Preferências de notificações', icon: BellRingIcon, to: '/notificacoes/preferencias', keywords: 'avisos alertas silêncio não perturbe resumo do dia da semana desligar push' },
   { id: 'toggle-values', label: 'Ocultar ou mostrar valores', icon: EyeOffIcon, run: 'toggle-values', keywords: 'esconder privacidade' },
 ]
 

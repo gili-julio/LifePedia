@@ -130,6 +130,7 @@
     --destructive: #b91c1c;
     --border: #e4e4e7;
     --input: #d4d4d8;
+    --control-border: #7a7a84;
     --ring: #7c3aed;
     --chart-1: var(--cat-blue);
     --chart-2: var(--cat-orange);
@@ -198,6 +199,7 @@
     --destructive: #f87171;
     --border: #222228;
     --input: #2e2e35;
+    --control-border: #70707a;
     --ring: #a78bfa;
     --sidebar: #0e0e11;
     --sidebar-foreground: #c8c8ce;
@@ -216,6 +218,9 @@
     }
   body {
     @apply bg-background text-foreground;
+    /* A Manrope troca "(c)" por "©" (e outras sequências) por ligadura/alternativa contextual: texto da pessoa sai como foi escrito */
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
     }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -233,7 +238,7 @@
     box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 33%, transparent);
   }
 }
-/* Link e aba ativa em roxo, rótulo de grupo do menu e skeleton com contraste nos dois temas. */
+/* Link e aba ativa em roxo, rótulo de grupo do menu, skeleton e borda do checkbox desmarcado com contraste nos dois temas. */
 @layer utilities {
   .text-primary[data-variant="link"] {
     color: var(--brand-text);
@@ -243,6 +248,14 @@
   }
   div[data-slot="skeleton"] {
     background-color: var(--skeleton);
+  }
+  [data-slot="checkbox"]:not([data-state="checked"]):not([data-state="indeterminate"]):not([aria-invalid="true"]):not(:focus-visible) {
+    border-color: var(--control-border);
+  }
+  /* Trilho do Switch desligado com >= 3:1 no cartão e no fundo (o do shadcn some no claro e no escuro). */
+  [data-slot="switch"][data-state="unchecked"],
+  .dark [data-slot="switch"][data-state="unchecked"] {
+    background-color: var(--control-border);
   }
   [data-slot="tabs-list"][data-variant="default"] {
     background-color: var(--card);

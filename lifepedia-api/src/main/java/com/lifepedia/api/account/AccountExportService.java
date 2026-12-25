@@ -8,6 +8,7 @@ import com.lifepedia.api.account.AccountDtos.GroupRecurringData;
 import com.lifepedia.api.account.AccountDtos.GroupTransactionData;
 import com.lifepedia.api.account.AccountDtos.PlanItemData;
 import com.lifepedia.api.account.AccountDtos.Profile;
+import com.lifepedia.api.account.AccountDtos.ProfilePreferences;
 import com.lifepedia.api.account.AccountDtos.RecurringData;
 import com.lifepedia.api.account.AccountDtos.TransactionData;
 import com.lifepedia.api.architecture.ArchitectureService;
@@ -38,6 +39,7 @@ import com.lifepedia.api.group.UserGroupRepository;
 import com.lifepedia.api.financing.FinancingService;
 import com.lifepedia.api.financing.FinancingSimulationService;
 import com.lifepedia.api.note.NoteService;
+import com.lifepedia.api.notification.NotificationSettingsService;
 import com.lifepedia.api.planning.PlanItem;
 import com.lifepedia.api.planning.PlanItemRepository;
 import com.lifepedia.api.shared.BusinessException;
@@ -49,7 +51,6 @@ import com.lifepedia.api.task.TaskOccurrence;
 import com.lifepedia.api.task.TaskTransferService;
 import com.lifepedia.api.user.User;
 import com.lifepedia.api.user.UserService;
-import com.lifepedia.api.user.UserResponse.Preferences;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,6 +97,7 @@ public class AccountExportService {
     private final PriceWatchService prices;
     private final SchoolService school;
     private final ContestService contests;
+    private final NotificationSettingsService notificationSettings;
     private final RateLimiter rateLimiter;
 
     public AccountExportService(UserService users, CategoryRepository categories, RecurringEntryRepository recurring,
@@ -107,7 +109,8 @@ public class AccountExportService {
                                 FinancingSimulationService simulations, ArchitectureService architecture, DevService dev,
                                 IntegrationService integrations, SimulatorService financeSimulator,
                                 DeliveryService deliveries, VehicleService vehicles, WalletService wallet, PriceWatchService prices,
-                                SchoolService school, ContestService contests, RateLimiter rateLimiter) {
+                                SchoolService school, ContestService contests, NotificationSettingsService notificationSettings,
+                                RateLimiter rateLimiter) {
         this.users = users;
         this.categories = categories;
         this.recurring = recurring;
@@ -133,6 +136,7 @@ public class AccountExportService {
         this.prices = prices;
         this.school = school;
         this.contests = contests;
+        this.notificationSettings = notificationSettings;
         this.rateLimiter = rateLimiter;
     }
 
@@ -163,14 +167,14 @@ public class AccountExportService {
 
         return new AccountData(AccountDtos.FORMAT, OffsetDateTime.now(),
                 new Profile(user.getName(), user.getUsername(), user.getEmail(),
-                        new Preferences(user.isSidebarIcons(), user.hiddenModules())),
+                        ProfilePreferences.of(user)),
                 cats.stream().map(c -> new CategoryData(ref(c.getId()), c.getName(), c.getType(), c.getColor())).toList(),
                 fixed, occasional, groups(userId, names), own.lists(), own.tags(), own.tasks(), attendance.export(userId),
                 notes.export(userId), financings.export(userId), simulations.export(userId),
                 architecture.exportData(userId), dev.exportData(userId), integrations.exportData(userId),
                 financeSimulator.exportData(userId), deliveries.exportData(userId), vehicles.exportData(userId),
                 wallet.exportData(userId), prices.exportData(userId),
-                school.exportData(userId), contests.exportData(userId));
+                school.exportData(userId), contests.exportData(userId), notificationSettings.exportData(userId));
     }
 
     /** Planilha com as mesmas informações, para abrir no Excel/Google Planilhas. */

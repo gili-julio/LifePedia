@@ -16,7 +16,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Por feature**: `src/features/<modulo>/{types.ts, api.ts, components/, pages/}`. Páginas entram em
   `src/app/router.tsx` com `lazy`.
 - Import com alias `@/` (→ `src/`).
-- **Componentes shadcn**: adicione com `npx shadcn@latest add <nome>`; não reescreva `components/ui/*` à mão (exceção: textos em inglês para leitor de tela traduzidos, "Fechar" em `dialog`/`sheet` e "Abrir ou fechar menu" em `sidebar`; refaça ao atualizar o componente).
+- **Componentes shadcn**: adicione com `npx shadcn@latest add <nome>`; não reescreva `components/ui/*` à mão (exceção: textos em inglês para leitor de tela traduzidos, "Fechar" em `dialog`/`sheet` e "Abrir ou fechar menu", "Menu" e "Navegação do LifePedia" (título e descrição da gaveta no celular) em `sidebar`; refaça ao atualizar o componente).
   Atenção: o CLI atual às vezes gera `import { cn } from "cn"` e instala o pacote npm `cn` — troque o import por
   `@/lib/utils` e rode `npm uninstall cn`. Trocar o estilo: `style` no `components.json` + `add <todos> --overwrite`.
 - **Dados do servidor só via TanStack Query**. Chaves começam com o nome do módulo (`['finance', ...]`) e as
@@ -105,7 +105,13 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   *Indicadores* da barra rola até o título (`METRICS_ID`) e põe o foco nele.
 - **Login**: "Lembrar de mim" vai no corpo do login (`remember`); o cookie é da API. Google: `GoogleButton` (botão
   oficial, `ux_mode: popup`, tema pelo `dark`), Client ID por `useAuthConfig` (`/api/auth/config`); sem ID, nada do
-  Google aparece. Conta criada pelo Google (`hasPassword` false) confirma ações sensíveis pelo Google.
+  Google aparece. Conta sem senha (`hasPassword` false) confirma ações sensíveis pelo Google. Login com Google que devolve
+  `passwordRemoved` (vinculou conta que tinha senha) mostra um aviso calmo no `GoogleSignIn` (`loginWithGoogle` devolve
+  `{user, passwordRemoved, googleReplaced}`). Senha e aparelhos no perfil: `AccountSecurity` (`PUT /api/users/me/password`, chave
+  `['auth', 'sessions']` para `GET|DELETE /api/users/me/sessions`, sair dos outros com `AlertDialog`; formulário valida todos
+  os campos de uma vez e erro da API vai para o campo, sem toast repetido). Espera do login (429 com `retryAfter`, lido em
+  `ApiError.retryAfter`): aviso fixo `role="alert"` com contagem regressiva e *Entrar* desligado até acabar. Dev: Vite só em
+  `127.0.0.1` (`npm run dev -- --host` para testar no celular).
 - **Chat** (`features/chat`): chaves `['chat', groupId, 'messages']` (infinite, `staleTime: Infinity`, a 1ª página é a
   mais recente) e `['chat', 'unread']`. Um `EventSource` por aba (`useChatStream` no `AppLayout`) faz `upsertMessage`
   e invalida as não lidas; reconectou → invalida `['chat']`. Mutações também fazem upsert (o stream repete, sem
@@ -154,8 +160,26 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Instante x dia**: `yyyy-MM-dd` → `formatDate` (texto, sem fuso); instante ISO (`createdAt`, `since`) →
   `formatInstantDate`/`formatRelative` (fuso do navegador). Nunca `slice(0, 10)` num instante (vira o dia em UTC).
 - **Início** (`features/home`, rota índice `/`): só lê hooks de outros módulos (`useAgenda`, `useHabits`, `useSummary`,
-  `useCommitments` + os textos/tom de `attendance/absences.ts`, `useNotes`, `useFinancingOverview`);
-  não some valores nem calcule sequência no front. **Mudanças do sistema**: lista em `home/changelog.ts` (mais nova
+  `useCommitments` + os textos/tom de `attendance/absences.ts`, `useNotes`, `useFinancingOverview`, `usePriceWatches`,
+  `useProjects`); não some valores nem calcule sequência no front. **Cartões**: registro em `layout.ts` (`HOME_CARDS`, espelho
+  de `user/HomeCard`: id, nome, dica, caminho, módulo) e desenho em `CARDS` do `HomePage` (cada um usa `HomeCard`/`HomeCardFallback`
+  de `components/HomeCard.tsx`; Preços, Arquitetura e *Seu dia* `lazy` com `Suspense`; *Seu dia* e Arquitetura com `HomeCardFallback` da altura de um
+  item (`body`, igual ao esqueleto interno); Preços não desenha nada até a lista chegar, para não piscar um cartão que some). Cartão novo só aparece com algo para mostrar (Preços com item acompanhado, Arquitetura com projeto; volta nulo, como
+  Dev, Entregas e Veículos). Grade: ordem salva é respeitada (`custom`); só a ordem padrão usa `grid-flow-dense`. Ordem e escondidos
+  vêm de `user.preferences.homeLayout` (`useHomeLayout`; sem o campo, API antiga, = padrão; id desconhecido é ignorado e
+  mantido ao salvar; `completeOrder` igual ao da API). Módulo escondido no perfil esconde o cartão (`moduleHidden`) e no editor
+  o interruptor fica travado com link para `/perfil#modulos`. **Editar Início** (`HomeLayoutEditor`, aberto por `?editar` na
+  URL: botão no topo, ação da busca e link nas preferências de notificações): rascunho local, `SortableItems` + setas
+  (botões 44px no celular) + `Switch`, *Restaurar padrão*, barra fixa com *Cancelar*/*Salvar* (`saveHomeLayout` → `setUser`,
+  invalida `['notifications', 'settings']` e o `['notifications', 'digest', 'today']`), `useBlocker` (sair da rota ou do
+  `?editar`) + `beforeunload`; *Cancelar* com rascunho pergunta antes. Sair pelo botão volta no histórico (`state.fromHome`,
+  sem entrada repetida). Desligado = selo "Escondido" e só o ícone atenuado (texto com contraste normal); nome sempre
+  inteiro, dica em 2 linhas; abaixo de 360px as setas viram menu ⋮ (*Subir*/*Descer*). Arrastando: `bg-brand-soft` +
+  `ring-brand`. Acessibilidade: seta que chega na ponta passa o foco para a outra, *Restaurar padrão* foca *Salvar* (ou o
+  título), região `aria-live` anuncia a nova posição e o cancelamento do arraste, interruptor travado com `aria-describedby`
+  no "Escondido no perfil". `useBlocker` + `AlertDialog`: *Sair sem salvar* marca `leaving` antes do `proceed` e o
+  `onOpenChange` não chama `reset` depois disso (senão o voltar do celular reabre a tela); o mesmo nas preferências de
+  notificações. **Mudanças do sistema**: lista em `home/changelog.ts` (mais nova
   primeiro; `modules` só com os valores de `ChangeModule`); toda entrega que o usuário percebe adiciona uma entrada,
   escrita para quem usa (sem nomes de tela internos, rota, API ou termos técnicos), sem travessão. "Novo" = até 7
   dias; Início mostra 3, `/novidades` todas.
@@ -200,6 +224,7 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   sem recorte), foto do veículo por `ImagePicker shape="rect"`. Gráfico de gasto empilhado com a paleta categórica do tema
   em ordem fixa por grupo (`GROUPS`, "Outros" em cinza), legenda na mesma ordem; consumo em linha com `--cat-yellow` (cor do módulo).
 - **Admin, limites**: `LimitsCard` (aba Sistema) lê `useAdminLimits`; texto e unidade de cada chave em `LIMIT_LABEL`.
+  Linha com `limit` nulo e `used` (Gemini por recurso) mostra só a contagem; o teto da IA é o `GEMINI_ALL`.
 - **Arquitetura** (`features/architecture`): chaves `['architecture', ...]`; mutações invalidam o módulo e as
   notificações. Papel sempre da API (`canAct(role, 'EDIT')` só esconde botões). **Conversão no navegador**
   (`convert/convert.ts`, importado com `import()` só ao enviar; constantes e tipos em `convert/options.ts`): arquivos
@@ -235,7 +260,9 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   tarefas do plano). Resposta do item do simulado atualiza o cache direto (`setQueryData`), sem recarregar. Cronômetro: diferença
   entre o `now` da API e a hora em que a resposta chegou (`receivedAt`, gravado no `queryFn`), nunca só o relógio do aparelho.
   Resultado, aprovação, dificuldade, revisão e metas **sempre da API**; o front só mostra (a sugestão de pesos ao escolher um
-  modelo no plano é só preenchimento). Texto da questão por `RichText` (⟦trecho⟧ sublinhado, sem HTML). Aba Base só para
+  modelo no plano é só preenchimento). Texto da questão por `RichText` (⟦trecho⟧ sublinhado, sem HTML). `revealLocked`
+  (questão num simulado em andamento): `QuestionDialog` esconde *Ver gabarito*, o link do gabarito oficial e a correção e mostra `LockedNotice` (cadeado + *Ir para o
+  simulado*); na lista, `QuestionCard` com `mine.lockedAttemptId` troca *Responder*/*Ver gabarito* pelo mesmo aviso. Aba Base só para
   `user.admin` (a API confere de novo).
 - **Escola** (`features/school`): chaves `['school', ...]`; mutações invalidam o módulo, `['tasks']` (avaliação vira
   tarefa) e `['notes']` (pasta da matéria). Média, parcial, situação, risco, índice, média por semestre, progresso e faltas
@@ -258,10 +285,57 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   `noopener noreferrer` (`LinkButtons`). Pasta de notas: `useNoteFolder` e depois `/notas?pasta=<id>` (o `NotesBoard`
   abre na pasta por `initialFolderId`). Compromisso e grupo escolhidos nos formulários vêm de `useCommitments` e
   `useGroups` (o formulário só abre com eles carregados).
-- **Notificação nova**: tipo em `features/notifications/types.ts` + texto/link em `notification-content.tsx`.
-  `useReminderToasts` (no `AppLayout`) mostra `TASK_REMINDER` como toast quando as não lidas sobem.
+- **Retrospectiva** (`features/retrospective`, rota `/retrospectiva`, `?ano=`): chave `['retrospective', ano | 'current']`, só
+  leitura. Todos os números vêm da API (`useRetrospective`); `blocks.ts` só escolhe texto, ícone e cor do módulo de cada
+  bloco (a ordem é a do destaque: o primeiro vira o cartão grande) e o número grande nunca é dinheiro. Dinheiro dos detalhes
+  por `useMoney` (`PageHeader hideValues`). Entrada dos cartões com `animate-in` + `motion-reduce:animate-none`. Imagem para
+  compartilhar em `share-image.ts` (canvas 1080 x 1350, cores lidas das variáveis do tema, fonte Manrope já carregada;
+  nada de serviço externo; com menos de 5 quadros eles crescem e centralizam, quadro sozinho na linha ocupa as 2 colunas) e
+  `ShareDialog` (Web Share com arquivo quando `navigator.canShare` aceita, senão "Baixar imagem" é o botão principal; valores
+  em reais e nomes só com "Incluir valores e nomes", travada com os valores ocultos; por padrão a imagem usa a legenda
+  `anonymous` do bloco, sem categoria nem curso; nunca link público). Cartão no Início só de 1º de dezembro a 31
+  de janeiro (`season.ts`, `featuredYear`; o x guarda o ano fechado no `localStorage`, volta no ano seguinte); fora disso
+  pelo menu do usuário e pela ação rápida da busca. Não entra na sidebar.
+- **Notificação nova**: tipo em `features/notifications/types.ts` + texto/link em `notification-content.tsx` + nome em
+  `preferences.ts` (`TYPE_LABEL`, aparece nas preferências). `useReminderToasts` (no `AppLayout`) mostra `TASK_REMINDER`
+  como toast quando as não lidas sobem (nunca os com `held`: chegaram no horário de silêncio).
+- **Preferências de notificação** (`features/notifications`, rota `/notificacoes/preferencias`): chave
+  `['notifications', 'settings']` (`useNotificationSettings`; salvar põe a resposta no cache e invalida `['notifications']`).
+  Lista de tipos, módulo, trava (`lock`) e a prévia do resumo (`next`) **sempre da API**; o front só agrupa por módulo
+  (`moduleMeta`/`moduleOrder`: nome de `MODULES`, ícone e cor do `nav-items.ts`; sem módulo = "Conta e sistema") e
+  formata (`digestWhen`, no fuso da conta). Rascunho local na página (remontada por `dataUpdatedAt`), barra fixa embaixo
+  com *Salvar*; *Restaurar padrão* com `AlertDialog`. Modo por tipo = `role="radiogroup"` com `input type="radio"` (teclado
+  nativo; 44px no celular). Resumo aberto em `/notificacoes/resumo/:digestId` (`useDigest`, marca como lido ao abrir;
+  `hoje`/`semana` usam `useDigestToday`/`useDigestWeek`, sem aviso). Partes, contagens, links e valores **sempre da API**
+  (`DigestView.sections`, até 30 itens por parte com o `total`); o front só escolhe nome, ícone e cor (`SECTIONS` em
+  `digest.ts`, espelho de `DigestSection`), link por `itemLink(kind)`, complemento por `itemDetail` e dia por `shortDay`.
+  Cartão da parte: `DigestSectionCard` (contagem colada ao título; na semana, com linhas juntadas, "N no total"; `id` = a parte, para `/notificacoes/resumo/hoje#BILLS`; valor por `useMoney`, com
+  "−" neutro e "a pagar" para leitor de tela em fixos e documentos por `isPayable`; a tela tem `hideValues`). Linha do item:
+  no celular só o nome trunca e quando/valor vão numa 2ª linha pequena; no desktop coluna de quando `w-32`. Quando por
+  `itemWhen` ("Vence hoje", "Vence dom. 27/12", horário, "Dia todo"). Semana: `groupWeek` (o que se repete em 2 dias ou mais
+  uma vez só, "Todo dia às 19:00", em "Na semana toda"; o resto por dia, com cabeçalho). Gastos do recap com "−". Id que não
+  é UUID (ou 400/404 da API) = "Resumo não encontrado."; seletor *Hoje*/*Próximos 7 dias* logo abaixo do título (posição
+  fixa), período numa linha abaixo dele; o resumo de um aviso não repete a data. Texto do aviso
+  (`notification-content.tsx`) por `partTexts`/`joinParts` (espelho de `PushTexts.partTexts`: até 3 partes e "mais N itens").
+  Cartão **Seu dia** do Início: `DayDigestCard` (export default, `lazy` + `Suspense` no `HomePage`; aparece pelo layout do
+  Início, item `DAY_DIGEST`; volta nulo com erro ou com `homeCard` falso no resumo). O interruptor das preferências grava o mesmo
+  `DAY_DIGEST` (a página recarrega o `user` depois de salvar). Próximos itens só
+  de agora em diante no fuso da conta (`timeZone` das preferências, relógio a cada minuto), com o ícone da parte; chips
+  levam à parte (`#SEÇÃO`); vazio com *Escolher o que entra no resumo*; ação *Abrir* como os outros cartões.
+  Preferências do resumo: `SummaryCard` (partes por `Checkbox`, só as com módulo visível por
+  `sectionVisible`; `digestOff` sempre em ordem do enum para comparar o rascunho; dia da semana por `Select` de `WEEKDAYS`;
+  prévias `next` e `nextWeekly` da API, e, com horário ou partes mudados, o texto "Salve para valer"; texto do cartão
+  monta a lista só com as partes visíveis; `Select` com 44px no celular por `data-[size=default]:h-11` e itens `min-h-11`).
+  Sino (`NotificationsSheet`): largura toda no celular e `max-w-sm` a partir de `sm` (classes com `data-[side=right]:` para
+  vencer as do `sheet`). Entradas: botão *Preferências* no `NotificationsSheet`, `NotificationSettingsCard` no perfil e ação rápida da busca.
+  Rótulo do modo no celular é o `short` de `MODES` (nome acessível = `label` no `aria-label` do radio; sem `truncate`);
+  selecionado com fundo, borda `brand-border` e negrito. Fuso por `TimeZonePicker` (combobox com busca sobre
+  `Intl.supportedValuesOf('timeZone')`; a API confere); *Restaurar padrão* mantém o fuso salvo. Sair com alterações não
+  salvas: `useBlocker` + `AlertDialog` e `beforeunload`. Aviso com `held` mostra "Chegou no silêncio" no sino (neutro).
+  `next.quiet`: o resumo cai no silêncio e `next.at` já é o fim dele. Módulo escondido: só o nome do aviso atenuado
+  (`text-muted-foreground`; controles com contraste normal) + link `/perfil#modulos` (bloco Módulos do `MenuPreferences`).
 - **Conta** (`features/account`): importar manda só `format/categories/recurring/transactions/taskLists/taskTags/tasks`
-  (perfil, grupos, frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços, escola e concursos do arquivo são registro; aceita `IMPORTABLE_FORMATS`, `@1` sem tarefas; exporta `@14`); sempre prévia (`dryRun`) antes de gravar; `REPLACE` exige confirmação explícita. Excluir
+  (perfil, grupos, frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços, escola, concursos, preferências de notificação e cartões do Início do arquivo são registro; aceita `IMPORTABLE_FORMATS`, `@1` sem tarefas; exporta `@16`); sempre prévia (`dryRun`) antes de gravar; `REPLACE` exige confirmação explícita. Excluir
   conta: senha (ou Google, em conta sem senha) + "EXCLUIR", e depois `logout()` (limpa o estado local).
 - **Abas com muitos itens**: `components/ScrollTabsList` (com o `value` da aba) no lugar do `TabsList`: rola dentro da
   faixa no celular (a página não ganha rolagem lateral) e mantém a aba ativa à vista.
@@ -318,7 +392,8 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Tema e cores** ("Sóbrio Elétrico"; tokens em `src/index.css`, `:root` = claro, `.dark` = escuro, todos com contraste AA
   como texto onde viram texto):
   - **Base**: `background`, `card`/`popover`, `muted`/`accent` (superfície elevada e hover), `border`, `input`, `track`
-    (trilho de barras de progresso, `bg-track`), `sidebar-*`. Fonte Manrope; números com `tabular-nums`.
+    (trilho de barras de progresso, `bg-track`), `sidebar-*`. Fonte Manrope; números com `tabular-nums`. Ligaduras e alternativas contextuais desligadas no `body`
+    (`index.css`): a Manrope trocaria "(c)" por "©" em texto da pessoa (questões, notas, chat); não religue em texto de usuário.
   - **Roxo só para marca, botão principal, foco e item ativo**: `primary` (#7C3AED, texto branco), `ring` e `brand`
     (destaque: ícone ativo, foco, raio), `brand-text` (links e texto ativo), `brand-soft`/`brand-soft-foreground` (aba
     escolhida, seleção), `brand-border`, `sidebar-active` (fundo do item ativo do menu, com bolinha `bg-brand`). Link do
@@ -352,7 +427,9 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
     simulado: respondida em `brand-soft`, atual em `primary`, marcada para voltar com borda `warning` e legenda.
   - **Desvios do design system** (contraste): `--accent` no escuro = `#1F1F24` (igual a `muted`, hover visível no
     `#131316`); textos de chip laranja/turquesa/amarelo mais escuros no claro; `warning-text`/`income-text` para texto;
-    rótulo de grupo do menu (`--sidebar-label`) e skeleton (`--skeleton`) por regra em `index.css`; avisos do sonner com as
+    rótulo de grupo do menu (`--sidebar-label`), skeleton (`--skeleton`) e borda do `Checkbox` desmarcado e
+    trilho do `Switch` desligado (`--control-border`: `#7A7A84` no claro, `#70707A` no escuro, >= 3:1 no cartão e no fundo; o
+    `--input` global fica como está para não escurecer os campos) por regra em `index.css`, sem mexer em `components/ui`; avisos do sonner com as
     cores de status por variáveis em `index.css` e abaixo da barra do topo (`offset` no `main.tsx`).
   - **Cores do usuário** (categorias, etiquetas, listas, matérias): dado salvo no banco, nunca sobrescreva. Use-as em
     marcas (bolinha, barras) e, como etiqueta, só por `colorChipStyle(cor)` de `lib/colors.ts` (fundo com alfa + texto
@@ -368,6 +445,11 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   `hooks/use-mobile.ts` foi ajustado para 1024px) e gaveta abaixo disso. Com a sidebar aberta o conteúdo perde
   256px: grades de 4 colunas só em `xl`. Coisa que precisa existir com a gaveta fechada (notificações, toasts)
   fica no `AppLayout`, não dentro da sidebar.
+  Rolagem: `ScrollReset` (no `AppLayout`) vai ao topo quando o caminho muda (ou ao `#id`, esperando a tela montar, ex.:
+  `/perfil#modulos`, também ao abrir o app direto nesse link); voltar/avançar ficam com o navegador. Não use o
+  `ScrollRestoration` do React Router: com a chave padrão ele sobe a página a cada `?aba=`/`?mes=`. `PageHeader` com uma
+  única ação: sem `secondary` vira atalho (contorno) no celular; `secondary` (ex.: *Desfazer amizade*) vai para o ⋮
+  (`ActionSheet`, com o vermelho de `destructive`).
   Item com `module` some quando a pessoa o esconde no perfil (`visibleSections` + `useHiddenModules`; o Início esconde
   os cartões do módulo e não busca os dados dele). Formato da sidebar vem da conta (`preferences.sidebarIcons` no
   `defaultOpen` do `SidebarProvider`; o cookie `sidebar_state` não é mais lido): Ctrl+B e a borda trocam só até

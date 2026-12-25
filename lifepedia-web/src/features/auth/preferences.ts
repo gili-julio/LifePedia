@@ -31,6 +31,6 @@ export function useHiddenModules(): ReadonlySet<AppModule> {
 }
 
 /** Grava as preferências na conta (valem em todos os aparelhos). */
-export function savePreferences(preferences: Preferences) {
-  return api<User>('/api/users/me/preferences', { method: 'PUT', body: preferences })
+export function savePreferences({ sidebarIcons, hiddenModules }: Preferences) {
+  return api<User>('/api/users/me/preferences', { method: 'PUT', body: { sidebarIcons, hiddenModules } })
 }

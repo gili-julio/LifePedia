@@ -21,16 +21,33 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
 - `SecurityConfig.bearerTokenResolver`: lê `Authorization: Bearer` ou o cookie `lifepedia_session`; ignora o token
   nas rotas públicas de auth (um cookie vencido não pode bloquear o login).
 - `SecurityFilters.RequireCustomHeaderFilter`: CSRF — escrita sem `Authorization` exige `X-Requested-With`.
-- `SecurityFilters.AuthRateLimitFilter` + `RateLimiter` (memória): limite por IP em login/cadastro.
-  `AuthService.login`: bloqueio por e-mail após N falhas, hash "dummy" para tempo constante, upgrade de hash BCrypt.
-- `server.forward-headers-strategy: native` — o IP do cliente vem do `X-Forwarded-For` que o nginx define (o nginx
-  já resolve o IP real atrás do proxy do Coolify com `real_ip`; a API nunca é exposta direto).
+- `SecurityFilters.AuthRateLimitFilter` + `RateLimiter` (memória): limite por IP em login/cadastro. Chave de IP sempre
+  por `ClientIps.key` (IPv6 agrupado pelo /64). `RateLimiter` guarda a janela de cada chave (a limpeza respeita a de cada
+  uma) e tem `record(key, janela)`, `count`, `sinceLast`, `reset`. Uso único (ex.: `state` do OAuth) em `OneTimeUse.claim`.
+  `AuthService.login`: espera progressiva por e-mail + IP (`login-fail:`; 5 livres, 15 s dobrando até `lockout-window`) e
+  teto alto por e-mail (`login-fail-email:`, 10 x), hash "dummy" para tempo constante, upgrade de hash BCrypt. A espera
+  sai como `RetryLaterException` (429 + `Retry-After` + `retryAfter` no ProblemDetail, pelo `GlobalExceptionHandler`).
+  HSTS desligado no `SecurityConfig` (fica só no nginx).
+- `server.forward-headers-strategy: native` + `server.tomcat.remoteip.internal-proxies` (`TRUSTED_PROXIES`, padrão: redes
+  privadas 10/8, 172.16/12, 192.168/16, sem loopback): só o nginx do compose define o IP do cliente pelo `X-Forwarded-For`
+  (o nginx já resolve o IP real atrás do proxy do Coolify com `real_ip`; a API nunca é exposta direto). Teste da regex em
+  `config/TrustedProxiesTest`.
 - Sem segredo padrão: `JWT_SECRET` e `DB_PASSWORD` são obrigatórios (perfil `dev` lê `../.env`).
 - `jwtDecoder` também valida que a sessão do `sid` existe e não venceu (`user_sessions`; logout e conta excluída
   apagam → 401). Sessão e token nascem juntos em `TokenService.issue(user, remember)`; logout chama `revoke`.
   `SessionCleanupJob` apaga as vencidas (3h30).
 - Google: `GoogleTokenVerifier` (chaves públicas do Google, `iss`, `aud` = `GOOGLE_CLIENT_ID`, validade) → `GoogleIdentity`.
-  Em teste, `@MockitoBean GoogleTokenVerifier` (nada de rede). Conta sem senha (`password_hash` nulo) nunca entra por
+  Em teste, `@MockitoBean GoogleTokenVerifier` (nada de rede). Sem `emailVerified`: não cria conta (400) nem vincula (409).
+  Vínculo automático de conta com senha: `changePasswordHash(null)` + `revokeAll` + `passwordRemoved` na resposta. Login ou
+  vínculo com e-mail confirmado igual ao da conta grava `User.markEmailVerified` (`email_verified_at`, V49) e publica
+  `GoogleEmailVerifiedEvent` (o `AdminBootstrap` promove o
+  `ADMIN_EMAIL` só por ele; nada de promoção ao subir nem no cadastro). Admin fixo só protege quem já é admin
+  (`AdminUserService.fixed`). Conta de e-mail nunca comprovado ligada a outro Google: o login Google com o e-mail
+  confirmado assume (troca o `googleSub`, apaga a senha, `revokeAll`, `googleReplaced`); e-mail já comprovado → 409.
+  `linkGoogle` com Google de outro e-mail continua permitido (o dono comprovado toma de volta no 1º login).
+- Senha e sessões: `AuthService.changePassword` (atual ou `confirmIdentity` pelo Google; `TokenService.revokeOthers`);
+  `UserController` `PUT /me/password`, `GET|DELETE /me/sessions`. `SessionsRevokedEvent` (`all`, `one`, `allExcept`) fecha os
+  streams do chat certos (`ChatStreams` guarda `sid` e validade de cada stream; logout = `revoke` publica `one`). Conta sem senha (`password_hash` nulo) nunca entra por
   senha (o hash "dummy" só mantém o tempo). Cookie de sessão só por `SessionCookies` (login, logout, excluir conta).
 - Ação sensível de quem já está logado (ex.: excluir conta) confirma com `AuthService.confirmIdentity` (senha via
   `verifyPassword`, com limite de erros por usuário; conta sem senha: ID token do Google de até 10 min com o `sub`
@@ -45,7 +62,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   com PDFBox para páginas e senha; `ImportQuota`, pura, testada em `ImportQuotaTest`), grava a linha e chama o Gemini num
   thread virtual, sem transação; no máximo `MAX_RUNNING` leituras juntas (segura os arquivos na memória). Fim e falha só por
   `ImportDraftService.complete/fail`, que notificam na mesma transação. `ImportDraftJob` encerra leitura perdida (a API
-  reiniciou) e apaga rascunho esquecido. Prompt só em `ImportPrompt` (`ImportPromptTest`). HTTP só por `shared/ai/GeminiClient`
+  reiniciou) e apaga rascunho esquecido. Teto diário por `AiQuota.tryGlobal`. Prompt só em `ImportPrompt` (`ImportPromptTest`). HTTP só por `shared/ai/GeminiClient`
   (`java.net.http`; `GeminiClientTest` com servidor local). Testes de integração usam `@MockitoBean GeminiClient`
   (`ImportAssistantIntegrationTest`), sem rede. Limite `multipart` da API é o da importação; imagens têm 1 MB em
   `Images.uploadBytes`. Tudo fica na memória (`file-size-threshold`): documento não passa pelo disco.
@@ -56,7 +73,9 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `SessionsRevokedEvent`). `last_seen_at` só pelo `UserRepository.touchLastSeen` (nativo; a entidade não grava a coluna).
   Uso da IA só por `AiUsageLog.record`. Limites dos serviços (`AdminService.limits`, sem transação: lê a cota do 17TRACK
   pela fachada `delivery/TrackingQuota` e a da FIPE por `vehicle/FipeClient.quota`); serviço novo com cota = linha em `limits` + chave em `LimitKey`/`LIMIT_LABEL` no
-  web. Teste em `AdminIntegrationTest` (o perfil de teste fixa `lifepedia.admin.email`).
+  web. Gemini: `GEMINI_ALL` (todos os recursos, `AdminStats.aiUsedLastDay`) contra `AI_DAILY_LIMIT`; os por recurso só contam.
+  Teste em `AdminIntegrationTest` (o perfil de teste fixa `lifepedia.admin.email`; o admin fixo entra por
+  `ApiTestSupport.fixedAdmin(google)`, Google com e-mail confirmado).
 - **Arquitetura** (`architecture/`): acesso só por `ArchitectureAccess.require(projeto, usuário, papel mínimo)` (dono,
   compartilhamento direto ou por grupo do qual a pessoa é membro na hora; o maior papel vale). Arquivos só por
   `ArchitectureFiles` (`architecture/` no `STORAGE_DIR`, chave aleatória + extensão do `Type`; `receiveModel` copia o
@@ -68,11 +87,17 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   cookie, limite por IP). Cena por versão (`ArchSceneService`: variantes com os ajustes em JSON validado por `MaterialOverride`, cômodos com o
   contorno em JSON, luzes; FK em cascata com a versão) entra no link público (`sceneOf`) e no arquivo da conta (só os
   nomes). Teste em `ArchitectureIntegrationTest` (perfil de teste: espaço de 1 MB e maquete de 600 KB).
+- **IA** (`shared/ai`): todo uso passa por `AiQuota` (`tryGlobal` = `AI_DAILY_LIMIT` somando todos os recursos nas últimas
+  24 h, contado em `ai_usage` + memória para rajadas; `tryUser(pessoa, recurso, limite)` no banco) e grava `AiUsageLog.record`
+  (falha também). Texto de fora no prompt sempre por `PromptData` (marcador `<nome-xxxxxxxxxxxx>` aleatório por chamada e
+  `<nome`/`</nome` do texto neutralizados; `PromptDataTest`, `AiQuotaTest`).
 - **Integrações** (`integration/`): token só pelo `SecretBox` (`seal`/`open`; sem `INTEGRATIONS_KEY` só o Duolingo
   funciona). Chamada ao serviço só por `ApiCalls` (`SafeHttpClient.exchange`: sem redirect, IP público, 443) e fora de
   transação; o que grava vai num `TransactionTemplate` depois. Serviço novo = cliente + `AccountSyncer` (`supports`,
   `sync(Connection)`, `usage`) + valor em `IntegrationProvider` + textos no front. `IntegrationSyncService.sync` evita duas
-  ao mesmo tempo na mesma conta; `AUTH` = conta em `ERROR` + aviso uma vez, o resto só no histórico (20 por conta).
+  ao mesmo tempo na mesma conta; Google OAuth: `googleStart` devolve `GoogleConsent` (URL + `nonce`), o controller põe o
+  cookie `GoogleStateCookie` (HttpOnly, `SameSite=Lax`, path `/api/integrations/google`, 10 min) e o callback exige o mesmo
+  `nonce` do cookie (`MessageDigest.isEqual`), uso único por `OneTimeUse` e apaga o cookie; `AUTH` = conta em `ERROR` + aviso uma vez, o resto só no histórico (20 por conta).
   Outros módulos usam só `IntegrationLinks` (conta da pessoa, `Connection`, `codeHost`, agenda, Duolingo). Testes em
   `IntegrationIntegrationTest` e `DevIntegrationTest` com `@MockitoBean` dos clientes (`provider()` precisa de stub: a
   lista de `CodeHost` filtra por ele), `SecretBoxTest`, `PipelinesTest` e o caso de `exchange` no `SafeHttpClientTest`.
@@ -81,7 +106,8 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   de `rules_since`) e checa issues sumidas fora de transação; grava tudo numa transação só. Tarefa da issue só por
   `TaskLinks.createPersonal`/`completePersonal`; concluir publica `task/TaskDoneEvent` e `DevTaskListener` fecha a issue
   depois do commit (thread virtual). Aviso só se o repositório já sincronizou antes (`synced_at`). Prompt do daily só em
-  `DevDailyPrompt`; uso por `AiUsageLog.DEV_DAILY`. Raias acompanhadas por `DevLanes` (JSON em `dev_repos.lanes`; `current`
+  `DevDailyPrompt` (dados do serviço por `PromptData`); uso por `AiUsageLog.DEV_DAILY`, limite `AiQuota.tryUser` (10/dia) +
+  `tryGlobal`. Raias acompanhadas por `DevLanes` (JSON em `dev_repos.lanes`; `current`
   = a última da ordem entre as etiquetas; `days` = dias corridos no fuso). `CodeHost.snapshot` recebe as raias e já devolve
   só o que é da pessoa (revisor, pipeline disparada por ela, issue de que participa); `labelAddedAt` só quando a raia muda
   (`laneTimes`, fora de transação, até `MAX_LANE_LOOKUPS`). Anotações e rascunho em `DevReportService`. Teste em
@@ -180,17 +206,52 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   Produto parecido: `PriceReferenceService` (lê `__NEXT_DATA__` da busca do Buscapé) + `ProductMatcher` (números e
   modelos precisam bater; acessório/usado descartado; variante não pedida penalizada) — ajuste de regra ⇒ caso em
   `ProductMatcherTest`. Testes de integração usam `@MockitoBean PriceReferenceService` (nada de rede em teste).
+- **Layout do Início** (`user/HomeCard`, `HomeLayout`): duas colunas em `users` (`home_order`, vazio = padrão; `home_hidden`),
+  como `hidden_modules`. Gravar o layout só por `User.setHomeLayout` (ordem igual à padrão vira vazio), com a linha travada
+  (`UserRepository.lockById`, também em `updatePreferences`); ler por `homeLayout()`/`isHomeCardVisible`. `homeCard` das
+  notificações (preferências, resumo, arquivo) lê e grava só o `DAY_DIGEST`, direto no SQL (`UserRepository.showHomeCard`,
+  `homeHidden`), sem carregar o `User` (a coluna `notification_settings.home_card` saiu na V52). `User` tem `@DynamicUpdate`:
+  cada escrita grava só as colunas que mudou (troca de senha não regrava o layout). Faltou cartão na ordem: vai para o fim na
+  ordem padrão; repetido em `hidden` conta uma vez. Cartão novo = valor no enum na posição padrão (com o
+  `AppModule`) + `features/home/layout.ts` + `CARDS` no `HomePage`. Teste em `HomeLayoutIntegrationTest` (inclui a V52 num
+  banco à parte pelo Flyway, escritas em paralelo de layout, notificações, preferências e senha, e importação com id
+  desconhecido).
 - **Termos (LGPD)**: aceite só por `User.acceptTerms(LegalTerms.VERSION)` (cadastro e `UserService.acceptTerms`);
   `UserResponse.termsAccepted` compara com a versão vigente. Trocar `LegalTerms.VERSION` = todos aceitam de novo (mude
   `LEGAL_VERSION` no web junto). Teste em `UserProfileIntegrationTest`. Cadastro em teste manda `"acceptTerms":true`.
 - **DTO de entrada com booleano opcional**: use `Boolean` (Jackson 3 recusa campo `boolean` ausente → 400).
+- **JSON folgado (conhecido, decisão do projeto)**: a config global do Jackson ignora campo a mais e aceita enum pelo
+  número; não mude sozinho (afeta todos os módulos). Corpo ilegível sai do `GlobalExceptionHandler.handleHttpMessageNotReadable`
+  em pt-BR ("Dados inválidos na requisição." ou, com enum fora da lista, "Opção desconhecida na requisição."), sem detalhe
+  interno. Valide limites e chaves nos DTOs (`@Size` em mapas, enum como chave). Parâmetro de rota/consulta com tipo errado
+  (`handleTypeMismatch`) → 400 "Parâmetro inválido na requisição.", sem ecoar o valor. `ProblemInstanceAdvice` tira o
+  `instance` (caminho pedido) de todo `ProblemDetail`.
 - **Notificações**: `NotificationService.notify(...)` na mesma transação da ação; tipo novo = valor em
-  `NotificationType` + texto no front + caso em `PushTexts` (o `switch` não compila sem ele).
+  `NotificationType` com o módulo (`AppModule`) ou a trava (`Lock.ACCOUNT`/`ADMIN`: não desliga) + texto no front + nome
+  em `features/notifications/preferences.ts` + caso em `PushTexts` (o `switch` não compila sem ele). Nunca grave
+  `Notification` direto: `notify`/`notifyAll`/`send(..., now)` passam pela `NotificationPolicy` (preferências em
+  `notification_settings`: modos "TIPO:MODO" só dos que não são na hora, silêncio, horário do resumo, fuso; módulo
+  escondido e `OFF` não criam, `DIGEST` grava `in_digest`, silêncio grava `held_until` sem push; salvar preferências move o `held_until` do que ainda está guardado para o fim do
+  silêncio novo, ou para agora fora dele, por `NotificationRepository.rehold`). Consultas do sino só
+  pelas de `NotificationRepository` com `VISIBLE`. Contas de horário só em `NotificationTimes` (puro, `NotificationTimesTest`).
+  Resumos em `notification/digest`: `DailyDigestService.run(now)` e `WeeklyDigestService.run(now)` (o job só chama com o
+  `Clock`), marcas por update/upsert condicional em `last_digest_date` e `last_weekly_date` (a entidade não grava as colunas),
+  um aviso por pessoa por `NotificationService.sendDigests(tipo, ...)` e ligação dos avisos guardados por `attachToDigests`
+  (um `update`). Parte nova do resumo = valor em `DigestSection` + um `@Component` de `SectionSource` no pacote do módulo
+  (`load` em lote: uma consulta para a lista de pessoas, sempre por `user_id` + grupos/compartilhamentos dela) +
+  `PushTexts.PART_LABELS` + `digest.ts` no front. Quem está na hora vem só de `DigestDueQueries` (SQL de trechos fixos e
+  parâmetros por fuso, sobre `notification_settings` + `users`); a fonte nunca procura candidatos sozinha.
+  `data` do aviso e push só com contagens (nunca valor, título ou nome); a tela refaz as partes na hora (`DigestViewService`, rotas em `DigestController`). Testes em `DigestIntegrationTest`
+  (partes, módulo escondido, parte tirada, push sem valor, semana idempotente no dia certo em Tóquio, validação,
+  isolamento, `/api/digest/today`) e `NotificationSettingsIntegrationTest` (`@MockitoBean PushService`; silêncio e resumo com instantes fixos no fuso de Tóquio).
+  Push com uma mensagem por pessoa (resumos): `PushService.sendEach(Map)` (uma consulta de aparelhos). Fuso sempre por
+  `NotificationPolicy.zone` (fuso gravado inválido → o do app). Prévia `next` já considera o silêncio (`quiet`).
 - **Push** (`notification/push`): `PushService.send(userIds, PushMessage)` agenda para depois do commit (thread
   virtual; falha só loga). Cifra em `PushCrypto` (RFC 8291/8292, só JDK; testado em `PushCryptoTest` decifrando como o
   navegador). HTTP só pelo `PushGateway` (cliente criado no 1º envio, sem redirect) e só para `allowed-hosts`. Inscrição
   ligada a `user_sessions` (`ON DELETE SET NULL`); envio só com sessão válida (`findActive`). Teste em
   `PushIntegrationTest` com `@MockitoBean PushGateway` e chaves geradas no teste (`@DynamicPropertySource`).
+  O push do chat passa por `NotificationPolicy.pushable` (silêncio e módulo Grupos).
 - **Atividade de grupo**: rota nova de escrita sob `/api/groups/{groupId}/...` já conta como atividade
   (`GroupActivityInterceptor`, registrado em `config/WebConfig`); se não for atividade (preferência pessoal, consulta via
   POST), anote o método com `@NoGroupActivity`. Atalhos e fixar: `GroupService.shortcuts`/`pin` (teste em
@@ -198,7 +259,8 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
 - **Chat** (`chat/`): `ChatService` (membro por `GroupAccess`, `RateLimiter` 30/min, só o autor edita/apaga, apagar
   limpa o texto); toda escrita publica `ChatEvent` (destinatários = membros no envio) e `ChatStreams` entrega por SSE
   **depois do commit** (`@TransactionalEventListener`), com "ping" a cada 25 s e até 5 conexões por usuário. Em
-  memória: uma instância da API só. Histórico por cursor (data + id), não por página. Leitura em `group_chat_reads`
+  memória: uma instância da API só. Cada stream guarda o `sid` e a validade do token: logout, `revokeOthers`/`revokeAll`
+  (`SessionsRevokedEvent`) e token vencido (no ping) fecham os streams certos (`ChatStreamsTest`). Histórico por cursor (data + id), não por página. Leitura em `group_chat_reads`
   (upsert nativo, sem entidade). Teste em `ChatIntegrationTest` (`@MockitoSpyBean ChatStreams`; o stream no MockMvc
   com `asyncExchange()`, senão o teste espera o SSE acabar).
 - **Investimentos**: categoria por `InvestmentCategories.isInvestment` (só despesa; nome normalizado). Resumos pessoal
@@ -227,7 +289,8 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   consulta), nunca no front. Teste em `TaskIntegrationTest`.
   Grupo: o mesmo `TaskController` atende `/api/groups/{groupId}/tasks` (`TaskScope` = dono + quem age + admin, via
   `GroupAccess.requireMember`). Responsáveis da ocorrência só por `TaskService.assignees(task, date, row, everyone)` (trocado na
-  ocorrência → vez do rodízio → todos (`members(task)`, só com `allMembers`) → fixos); conclusão sempre por
+  ocorrência → vez do rodízio → todos (`members(task)`, só com `allMembers`; em lista, como no `TaskAgendaService.pending`, os membros vêm numa consulta
+  só por grupo, `findByGroupIdInOrderByCreatedAtAsc`) → fixos); conclusão sempre por
   `complete` (trata "cada um conclui a sua": `doneBy` na ocorrência até todos). Avisos só por `TaskNotifier` (não
   avisa quem agiu nem ex-membro). Choque de horário em `TaskAgendaService.conflicts` (reaproveita `agenda`; nunca
   mostra tarefa pessoal de outra pessoa). Teste em `TaskAgendaIntegrationTest` (também levar para grupo e
@@ -240,7 +303,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `TaskNotifier.reminder`. Fixo ligado: validar com `requireRecurring` (pessoal + do usuário). Teste em
   `TaskExtrasIntegrationTest`.
 - **Conta** (`account/`): orquestra outros módulos. Exportar/importar usa `AccountDtos.FORMAT`
-  (`lifepedia/account@14`; aceita `AccountDtos.IMPORTABLE` = `@1` a `@14`; frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços, escola e concursos só como registro); mudou o arquivo ⇒ `@15` e importação dos
+  (`lifepedia/account@16`; aceita `AccountDtos.IMPORTABLE` = `@1` a `@16`; frequência, notas, financiamentos, arquitetura, Dev, integrações, simulações, entregas, veículos, carteira, preços, escola, concursos, preferências de notificação e cartões do Início só como registro); mudou o arquivo ⇒ `@17` e importação dos
   anteriores mantida. Tarefas no arquivo: `task/TaskTransferService` (campo ausente = não mexe). Importação valida tudo antes de
   gravar e roda numa transação só (`dryRun` percorre o mesmo caminho sem salvar). Exclusão reaproveita
   `GroupService.leave` (eventos de saída limpam itens e fotos) e depende das FKs `ON DELETE CASCADE/SET NULL` para
@@ -275,7 +338,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   contagem da Frequência só se alguma matéria tem compromisso). Frequência só por `attendance/CommitmentLinks`, tarefa só
   por `TaskLinks` (`createPersonal`, `reschedulePersonal`, `movePersonal`, `completePersonal`, `reopenPersonal`, `completedAt`), pasta só por `note/NoteLinks.personalFolder`. Unidades e links em JSON
   na matéria. Risco por `checkRisk` (uma vez por motivo em `risk_warned`), chamado ao salvar notas e no `SchoolRiskJob`.
-  IA só em `SchoolAiService` (prompt em `SchoolImportPrompt`, `RateLimiter` 5/dia por pessoa + global `AI_DAILY_LIMIT`,
+  IA só em `SchoolAiService` (prompt em `SchoolImportPrompt`, `AiQuota.tryUser` 5/dia por pessoa + `tryGlobal`,
   `AiUsageLog.SCHOOL_IMPORT`). Tela inicial do SIGAA em `SchoolHomeService` (casa pelo nome normalizado; `dryRun` percorre
   o mesmo caminho sem gravar; compromisso por `CommitmentLinks.create`; choque de horário pelos `CommitmentLinks.slots`;
   histórico dos índices em JSON no vínculo); entregue em `SchoolAssessmentService.done`. Com tarefa ligada, entregue é o
@@ -285,11 +348,25 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `ContestAdminService` (admin). Contas só em `ContestRules` (puro, `ContestRulesTest`: dificuldade, etapas da revisão,
   resultado por bloco com mínimos e "erro anula acerto", metas da semana). Resposta grava por `ContestProgress.record` (só
   a 1ª da pessoa conta para a dificuldade; revisão em `contest_reviews`). IA só em `ContestAiService` (prompts em
-  `ContestPrompts`, texto da pessoa entre `<resposta>` como dado; limite global `contest-ai:all` contra `AI_DAILY_LIMIT`;
+  `ContestPrompts`, texto da pessoa por `PromptData` como dado; limite global por `AiQuota.tryGlobal`;
   `AiUsageLog.CONTEST_*`), sempre **fora de transação** e gravando depois num `TransactionTemplate`. Limite por pessoa em
   `ContestEssayService` (contado no banco, admin sem limite, uma correção por vez). Listagem em SQL nativo com fragmentos
   fixos (nunca texto do cliente no SQL). Importação dedup: prova + número, senão SHA-256 do texto (`fingerprint`).
-  Seed por `ContestSeeder` (versão em `contest_settings`). Teste em `ContestIntegrationTest` (`@MockitoBean GeminiClient`).
+  Seed por `ContestSeeder` (versão em `contest_settings`). Gabarito fechado durante simulado aberto da pessoa
+  (`ContestViews.runningAttempts` sobre `ContestAttemptRepository.openWithQuestions`, prazo + `GRACE_MINUTES`): `mine.lockedAttemptId`
+  na lista e no detalhe, `revealLocked`, `answer`/`essay` → 409. Links da
+  importação só `http(s)` com host (`ContestImporter.url`). Teste em `ContestIntegrationTest` (`@MockitoBean GeminiClient`
+  e `GoogleTokenVerifier`, para o admin fixo).
+
+- **Retrospectiva** (`retrospective/`): só leitura, nada gravado. Contas do ano em `RetrospectiveQueries` (`JdbcClient`, uma
+  consulta agregada por bloco, sempre com `:id` = usuário do JWT; período em `Range`: dias para colunas `date`, instantes no
+  fuso do `Clock` para `timestamptz`). Financeiro com fixos por `generate_series` dos meses + ajuste do mês + ocasionais pelo
+  `month` e investimento por `InvestmentCategories.isInvestment(tipo, nome)`; tarefas sem hábito (`not t.habit`) e dias de
+  hábito contados à parte; porcentagens em `percent` (para baixo, 0 e 100 só exatos); hábito por `TaskAgendaService.bestHabit`
+  (pura `HabitStats` no período); status da Escola pelas regras do enum (`passed`/`graded`). Módulo escondido → bloco nulo
+  sem consultar. Tabela nova de módulo que deve entrar no resumo do ano = consulta nova aqui + bloco no DTO e no front.
+  Teste em `RetrospectiveIntegrationTest` (números com dados inventados, virada do ano no fuso, isolamento, ano inválido,
+  porcentagens nas bordas).
 
 ## Testes
 

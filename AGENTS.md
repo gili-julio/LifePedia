@@ -62,13 +62,33 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
 
 ## Segurança (dados sensíveis — regras obrigatórias)
 
-- **Senha**: só `PasswordEncoder` (BCrypt 12). Nunca logar, devolver ou persistir senha/token em texto puro.
+- **Senha**: só `PasswordEncoder` (BCrypt 12). Nunca logar, devolver ou persistir senha/token em texto puro. Trocar senha
+  confere a atual (conta sem senha: login recente no Google com a conta vinculada) e encerra as outras sessões. Sem
+  "esqueci a senha" por e-mail (o app não envia e-mail): quem tem Google vinculado entra por ele e cria outra senha no perfil.
+- **Login**: senha errada atrasa só o par e-mail + IP (IPv6 pelo /64): 5 livres, depois espera de 15 s dobrando até 15 min;
+  por e-mail só um teto alto (50 em 15 min, todos os IPs), para erro de outra pessoa nunca travar o dono. Cadastro responde
+  409 para e-mail já usado (enumeração aceita como risco: o login não revela, e há limite por IP).
+- **E-mail comprovado**: o app não confirma e-mail; só o Google (`email_verified`) comprova. `ADMIN_EMAIL` vira admin só no
+  login/vínculo com Google de e-mail confirmado (cadastro por senha com ele nasce comum). Google só cria conta ou vincula a
+  de mesmo e-mail com `email_verified`; ao vincular uma conta que tinha senha, a senha é apagada e as outras sessões saem
+  (`passwordRemoved` na resposta; o front avisa). E-mail comprovado fica em `users.email_verified_at`. Conta com e-mail
+  nunca comprovado e ligada a outro Google: o dono comprovado do e-mail assume (troca o Google, apaga a senha, encerra as
+  sessões, `googleReplaced`); com o e-mail já comprovado, outro Google recebe 409. Vincular pelo perfil um Google de outro
+  e-mail continua livre (quem faz isso de propósito não perde nada; quem fez para tomar o e-mail perde no 1º login do dono).
+- **Sessões e tempo real**: logout fecha os streams SSE daquela sessão (`sid` no stream), "sair dos outros aparelhos" e
+  troca de senha fecham os outros, bloqueio/`revokeAll` fecha todos, token vencido fecha no próximo ping.
 - **IA**: chave só no ambiente, só na API (`shared/ai/GeminiClient`, cabeçalho, nunca na URL). Prompt montado na API, nunca
   vindo do cliente. Documento e resposta nunca vão para log nem disco; só a lista lida fica no rascunho do dono (na Escola,
   nem isso: o lido volta para a prévia e só grava o que a pessoa importar).
 - **Concursos** (`contest/`): respostas, revisão, simulados, discursivas e plano só do dono (404). Base de questões do app:
   escrever só em `/api/admin/contests` (admin), rascunho nunca aparece para os outros. Texto da discursiva vai ao Gemini só
-  quando a pessoa pede, entre `<resposta>` e tratado como dado no prompt; limite por pessoa (admin sem) + `AI_DAILY_LIMIT`.
+  quando a pessoa pede, entre marcadores aleatórios (`PromptData`) e tratado como dado no prompt; limite por pessoa (admin
+  sem) + `AI_DAILY_LIMIT`. Questão de um simulado em andamento da pessoa não mostra gabarito (`revealLocked`; responder ou
+  corrigir fora do simulado dá 409) até terminar; a lista também avisa (`mine.lockedAttemptId`) e o link do gabarito
+  oficial some.
+- **Limites de IA**: `AI_DAILY_LIMIT` é um só, somando todos os recursos (`shared/ai/AiQuota`), e os diários (global e por
+  pessoa) contam no banco (`ai_usage`), então não zeram no deploy. Texto de fora (da pessoa, de outro serviço) sempre por
+  `PromptData` (marcador com sufixo aleatório por chamada e marcador parecido neutralizado).
 - **Escola** (`school/`): tudo só do dono (404); compromisso validado como dele (`CommitmentLinks.personal`) e grupo como
   membro (`GroupAccess.requireMember`). No grupo nunca vão notas. PDF do SIGAA, texto das notas e da tela inicial só no navegador.
 - **Token**: nunca guardar em `localStorage`/`sessionStorage` nem expor ao JavaScript. No navegador a sessão é o
@@ -80,7 +100,12 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
 - **URL vinda do usuário**: a API só acessa por `shared/net/SafeHttpClient` (anti-SSRF: IP público, portas 80/443,
   tamanho e tempo limitados) e com limite por usuário. Imagem de fora é baixada e regravada pela API; o front nunca
   carrega recurso externo. Link exibido: só `http(s)`, com `rel="noopener noreferrer"`.
-- **Infra**: portas só em `127.0.0.1`; containers sem root; segredos só no `.env`; nada de valor padrão para segredo.
+- **Infra**: portas só em `127.0.0.1`; containers sem root; segredos só no `.env`; nada de valor padrão para segredo. HSTS
+  no nginx (1 ano, sem `includeSubDomains`; em HTTP o navegador ignora). A API só aceita `X-Forwarded-For` de proxy nas redes
+  privadas do Docker (`TRUSTED_PROXIES`; no dev o gateway do Docker também conta, então dá para forjar o IP só da própria
+  máquina). HSTS só no nginx (o do Spring Security está desligado). Vite de desenvolvimento só em `127.0.0.1` (`npm run dev
+  -- --host` para o celular).
+  Limite por IP sempre com `ClientIps.key` (IPv6 pelo /64).
   Mudou serviço, variável ou volume no `docker-compose.yml`? Repita no `docker-compose.prod.yml` (produção, sem
   portas publicadas, variáveis no painel do Coolify) e atualize a seção **Deploy** do `README.md`.
 - **Front**: respeitar a CSP (sem scripts inline, sem CDN/recursos externos, sem `dangerouslySetInnerHTML`). Única
@@ -104,14 +129,21 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
 - **Contas externas** (`integration/`): token só cifrado (`SecretBox`, AES-256-GCM, `INTEGRATIONS_KEY` no ambiente); nunca
   volta na resposta, nem em log, nem no arquivo da conta. Toda chamada a GitLab/GitHub/Google/Duolingo pelo
   `SafeHttpClient.exchange` (o GitLab da empresa é URL do usuário: só https na 443 e IP público). OAuth do Google com
-  `state` cifrado ligado ao usuário (10 min, uso único) e só `calendar.readonly`; o `GET /google/callback` é público
-  (volta de outro site não traz o cookie `SameSite=Strict`), a pessoa sai do `state`. Escrever no serviço (etiqueta, fechar issue) só
+  `state` cifrado ligado ao usuário (10 min, uso único em `OneTimeUse`) e ao navegador (cookie curto `lifepedia_google_state`
+  com o `nonce`, HttpOnly, `SameSite=Lax`, só em `/api/integrations/google`, apagado na volta) e só `calendar.readonly`; o `GET
+  /google/callback` é público (volta de outro site não traz o cookie `SameSite=Strict`), a pessoa sai do `state` + cookie. Escrever no serviço (etiqueta, fechar issue) só
   pelas regras que a pessoa ligou no repositório.
+- **Retrospectiva** (`retrospective/`): só os números da própria pessoa (todas as consultas com o `user_id` do JWT, SQL com
+  parâmetros), módulos escondidos ficam fora; a imagem é desenhada no navegador e, por padrão, sem valores em reais nem nomes
+  (categoria, curso: legenda `anonymous` do bloco).
 - **Rotas públicas** de dados: só `GET /api/public/architecture/**` (link da maquete: token aleatório de 256 bits,
   validade, limite por IP; nunca devolve e-mail, comentários nem anexos; leva vistas, variantes, cômodos e luzes).
 - **Push** (`notification/push`): só para hosts de `lifepedia.push.allowed-hosts` (`https`, 443, sem redirect);
   payload sempre cifrado (`PushCrypto`); aparelho só recebe com sessão de login válida (`session_id`); sincronização
   automática (`auto`) nunca cria nem toma o aparelho de outra pessoa.
+- **Notificações** (`notification/`): preferências só da própria pessoa (rota sem id, usuário do JWT); entrada com horário
+  `HH:mm`, fuso IANA conhecido e tipos/modos de enum (chave desconhecida 400; tipo travado só `IMMEDIATE`); nada de JSON livre
+  gravado. Resumo só do dono (404), idempotente pela marca no banco, em lote, e nunca para conta bloqueada.
 - **PWA** (`lifepedia-web/public/sw.js`): o service worker só guarda a página offline. Nunca coloque em cache
   resposta de `/api` nem telas (dados sensíveis ficariam no aparelho depois de sair).
 - **Admin**: rota nova de administração sempre sob `/api/admin/` (já protegida por `AdminAccess`) e com `admin(jwt)` no
@@ -129,20 +161,31 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   `GET /api/auth/config` (público: `googleClientId` ou nulo). Cada login cria uma linha em `user_sessions` e o JWT leva
   `sid`; o token só vale com a sessão viva (logout apaga). Sem `remember`: cookie sem `Max-Age` e `JWT_EXPIRATION` (8h);
   com: cookie e sessão de 30 dias. Conta Google: `PUT/DELETE /api/users/me/google`; `UserResponse` traz `googleLinked`
-  e `hasPassword` (false = conta criada pelo Google: entra só por ele, sem @username até completar o perfil).
+  e `hasPassword` (false = conta sem senha: entra só pelo Google; criada por ele fica sem @username até completar o perfil).
+  `PUT /api/users/me/password {currentPassword?, newPassword, googleCredential?}` (troca ou cria; encerra as outras sessões),
+  `GET /api/users/me/sessions` (`{others}`) e `DELETE /api/users/me/sessions` (sai dos outros aparelhos, 204). Login com
+  Google que vinculou conta com senha devolve `passwordRemoved: true` (e `googleReplaced: true` quando o dono comprovado do
+  e-mail tirou outro Google). Espera do login: 429 com `Retry-After` e `retryAfter` (segundos) no ProblemDetail.
   - Navegador: resposta `{ expiresAt, user }` + cookie HttpOnly `lifepedia_session` (enviado sozinho pelo navegador).
   - Outros clientes (mobile): cabeçalho `X-Auth-Mode: token` → resposta inclui `token`; depois `Authorization: Bearer <token>`.
 - Erros: RFC 9457 (`ProblemDetail`). O front mostra `detail`; erros de validação vêm em `errors: { campo: mensagem }`.
+  Parâmetro de rota ou de consulta com tipo errado (ex.: id que não é UUID) → 400 "Parâmetro inválido na requisição.", sem
+  repetir o valor enviado. Erros saem sem `instance` (`shared/ProblemInstanceAdvice`).
 - **Categorias** são dados do usuário (tabela `categories`), referenciadas por `categoryId` nos lançamentos.
   As 19 padrão ficam em `DefaultCategories.java` (novos usuários) e na migration `V3` (usuários antigos).
 - Espelhados manualmente — **mudou em um lado, mude no outro**:
   - `EntryType` (`INCOME`/`EXPENSE`) ↔ `lifepedia-web/src/features/finance/types.ts`
-  - `NotificationType` ↔ `features/notifications/types.ts` + texto em `notification-content.tsx`
+  - `NotificationType` ↔ `features/notifications/types.ts` + texto em `notification-content.tsx` + nome em
+    `preferences.ts` (`TYPE_LABEL`); `NotificationMode`, `NotificationType.Lock` e DTOs de `NotificationSettingsDtos` e
+    `DigestDtos.DigestResponse`, `DigestItem` (e `Kind`), `DigestSection`, `WeekRecap` ↔ `features/notifications/types.ts`;
+    partes e texto do resumo (`PushTexts.PART_LABELS`) ↔ `features/notifications/digest.ts` (`SECTIONS`, `partTexts`)
   - `GroupMember.Role` (`ADMIN`/`MEMBER`) ↔ `features/groups/types.ts`; `ShareMode` (`SYNC`/`COPY`) ↔ `features/finance/group/types.ts`
   - `PlanItem.Kind` (`PURCHASE`/`INVESTMENT`) e meses da média (0, 3, 6, 12) ↔ `features/planning/types.ts`
   - Regra do @username (`user/Usernames.java`) ↔ `features/auth/username.ts`
   - Módulos que dá para esconder (`user/AppModule`) ↔ `features/auth/types.ts` (`AppModule`) + textos em
     `features/auth/preferences.ts` (`MODULES`) + `module` dos itens em `components/layout/nav-items.ts`
+  - Cartões do Início (`user/HomeCard`, ordem padrão e `module()`; `HomeLayout.complete`) ↔ `features/home/layout.ts`
+    (`HOME_CARDS`, `completeOrder`) + `CARDS` em `features/home/pages/HomePage.tsx`
   - Parcela no nome ("Loja (3/10)": `finance/Installments.java`) ↔ `features/finance/installments.ts`
   - Nomes de categoria de investimento (`finance/category/InvestmentCategories.java`) ↔ textos que citam "Investir"/"Investimento" no front
   - Versão dos termos (`user/LegalTerms.VERSION`) ↔ `features/legal/legal.ts` (`LEGAL_VERSION`)
@@ -190,6 +233,7 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
     questões (`exam`/`recent`/`difficulty`/`random`) ↔ `QuestionSort`; formato de importação (`ContestImporter`) ↔ README
   - Preços: `PriceDtos` e `PricePoint.Source` ↔ `features/prices/types.ts` (+ `SOURCE_LABEL`); `kind` da notificação
     `PRICE_ALERT` ↔ `priceText` em `notification-content.tsx`; `AppModule.PRICES` ↔ `AppModule` do front
+  - Retrospectiva: DTOs de `RetrospectiveDtos` ↔ `features/retrospective/types.ts` (+ textos dos cartões em `blocks.ts`)
   - DTOs da API ↔ `types.ts` de cada feature no front
 - **Investimento** = despesa em categoria de despesa chamada "Investir"/"Investimento(s)" (sem acento/maiúscula;
   `InvestmentCategories`). `Totals.expense` e `MonthPoint.*Expense` vêm **sem** investimento; `invested` à parte;
@@ -213,8 +257,10 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   (`SummaryService.amountIn`) e web (`features/finance/fixed.ts` → `valueIn`) seguem a mesma regra.
 - **Administração** (`/api/admin/**`, só admin): `AdminAccess` na cadeia de segurança (sem login 401, sem admin 403,
   conferido no banco a cada requisição) + nova checagem no `AdminController`. `UserResponse.admin` mostra o menu
-  *Dashboard*; o front nunca decide acesso sozinho. `ADMIN_EMAIL` (`AdminBootstrap`) = admin fixo (ao subir e ao se
-  cadastrar; não perde o acesso nem é bloqueado). `GET /overview`, `/modules`, `/ai`, `/status`; `GET /users` (paginado:
+  *Dashboard*; o front nunca decide acesso sozinho. `ADMIN_EMAIL` (`AdminBootstrap`) = admin fixo quando entra ou vincula
+  com Google de e-mail confirmado (cadastro por senha não promove; quem já é admin continua); depois de admin, não perde o
+  acesso nem é bloqueado. Instância sem Google: promover à mão no banco (comando no `README.md`, *Administração*).
+  `GET /overview`, `/modules`, `/ai`, `/status`; `GET /users` (paginado:
   `q`, `filter` `ALL|ADMIN|BLOCKED`, `sort` `createdAt|lastSeenAt|name`), `GET /users/{id}` (só cadastro e contagens),
   `PUT /users/{id}/admin {admin}`, `PUT /users/{id}/blocked {blocked}` (bloquear apaga as sessões), `DELETE
   /users/{id}/sessions`; `GET /audit`; `GET/POST /announcements`, `DELETE /announcements/{id}` (encerra);
@@ -224,11 +270,42 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   grava `AuditService.record` na mesma transação. Uso da IA em `ai_usage` (`AiUsageLog`, só o resultado).
 - **Usuário**: `username` obrigatório; `profileComplete=false` (conta antiga sem username) → o front bloqueia com
   aviso e leva a `/perfil` (`PUT /api/users/me`). **Preferências** da conta em `UserResponse.preferences`
-  (`sidebarIcons`, `hiddenModules`), gravadas por `PUT /api/users/me/preferences` (valem em todos os aparelhos): módulo
-  escondido some do menu e do Início, mas a rota continua abrindo e nada é apagado.
+  (`sidebarIcons`, `hiddenModules`, `homeLayout`), gravadas por `PUT /api/users/me/preferences` (só menu e módulos) e `PUT
+  /api/users/me/home-layout {order, hidden}` (cartões do Início; valem em todos os aparelhos): módulo escondido some do menu e
+  do Início, mas a rota continua abrindo e nada é apagado. **Layout do Início**: ids do enum fechado `user/HomeCard` (desconhecido
+  ou repetido na ordem → 400 em pt-BR; repetido em `hidden` conta uma vez); `homeLayout` = `{order (todos, na ordem), hidden,
+  custom}`; cartão que faltar na ordem vai para o fim, na ordem padrão (`HomeLayout.complete`, igual ao `completeOrder` do
+  front), então cartão novo aparece sozinho; nada salvo = ordem padrão (`users.home_order` vazio). Escritas concorrentes não
+  se perdem: `User` tem `@DynamicUpdate`, layout e preferências travam a linha (`lockById`) e o `homeCard` das notificações é
+  um `UPDATE` direto em `home_hidden`. No arquivo da conta, `profile.preferences` é só registro e aceita ids desconhecidos. O cartão *Seu dia* é o `DAY_DIGEST` (V52 levou
+  `notification_settings.home_card = false` para `users.home_hidden`).
 - **Notificações**: `NotificationService.notify(userId, type, actorId, groupId, data)`; `data` são strings gravadas
   no envio (nomes da época). O front monta o texto por `type`; o push usa o texto de `notification/push/PushTexts`
   (espelho de `notification-content.tsx`: **mudou um, mude o outro**).
+- **Preferências de notificação** (`GET/PUT /api/notifications/settings`, só da própria pessoa): `{quietEnabled,
+  quietStart, quietEnd, digestTime ("HH:mm"), timeZone (IANA), modes: {TIPO: IMMEDIATE|DIGEST|OFF}, digestOff?: [SEÇÃO], weeklyEnabled?,
+  weeklyDay? (1..7), homeCard?}` (`homeCard` = compatibilidade: lê e grava o `DAY_DIGEST` do layout do Início; tipo ausente = na hora; campo do resumo nulo = mantém o salvo; a resposta traz também
+  `digestOff`, `weeklyEnabled`, `weeklyDay`, `homeCard` e `nextWeekly` `{at, quiet}` ou nulo, e `types` com `module`/`mode`/`lock` e `next` = `{at, count, quiet}` do próximo resumo: `at` = quando
+  aparece no sino, já no fim do silêncio se o horário cair nele, `quiet: true`). Todo aviso passa
+  pela `NotificationPolicy` em lote: módulo do tipo (`NotificationType.module()`) escondido ou `OFF` = não cria; `DIGEST` =
+  grava fora do sino (`in_digest`) para o resumo; no silêncio = grava com `held_until` (aparece no sino depois, sem push; mudar o silêncio move o que ainda está guardado;
+  `held: true` na resposta e o front não faz toast); tipos com `lock` (`ACCOUNT`: integrações; `ADMIN`: `SYSTEM_MESSAGE`;
+  `SYSTEM`: `DAILY_DIGEST`, `WEEKLY_DIGEST`) sempre na hora (só o silêncio vale). Push do chat segue o silêncio e o módulo Grupos.
+  **Resumo do dia** (`notification/digest`): `DailyDigestJob` a cada minuto → `DailyDigestService.run(now)` e
+  `WeeklyDigestService.run(now)`. Antes de tudo, `DigestDueQueries` acha em SQL quem está perto do horário (horário e fuso
+  de cada um em `notification_settings`; nada no dia do cadastro; sem ninguém, as fontes nem rodam). Do dia: para essas pessoas, as fontes
+  `DigestSource` (avisos guardados e as partes `SectionSource`: tarefas/hábitos, agenda + Frequência, fixos que vencem até
+  +3 dias, entregas, Escola, veículos), marca em
+  `notification_settings.last_digest_date` (upsert condicional, mesma transação) e um `DAILY_DIGEST` (`count`, `modules`,
+  `day`, `parts` = `SEÇÃO:n,...`, `notices`). Da semana (opcional, `weekly_enabled` + `weekly_day` ISO, no horário do resumo e
+  fuso da pessoa): marca própria `last_weekly_date`, `WEEKLY_DIGEST` (`day`, `parts` dos próximos 7 dias, `done`). Partes
+  sempre em lote (uma consulta por fonte), por `user_id` + grupos/compartilhamentos da pessoa, módulos escondidos e partes
+  tiradas (`digest_off`, só no do dia) fora; **nunca valor nem nome no `data` ou no push** (valor só na tela, por `useMoney`).
+  Telas: `GET /api/notifications/{id}/digest` (o do aviso; partes refeitas na hora pelo `day`), `GET /api/digest/today` e
+  `GET /api/digest/week` (sem gerar aviso) → `DigestDtos.DigestResponse` ↔ `DigestView` no front. Parte nova = `DigestSection`
+  + `SectionSource` (`@Component`) + `SECTIONS` em `features/notifications/digest.ts` + `PART_LABELS` em `PushTexts`. Tipo
+  novo de aviso = módulo (ou `lock`) no enum +
+  nome em `features/notifications/preferences.ts` (`TYPE_LABEL`).
 - **Push** (`/api/push`): `GET /config` (`publicKey` VAPID ou nulo), `PUT /subscription`
   (`{endpoint, keys: {p256dh, auth}, auto}` → `{active}`; liga o aparelho à sessão do JWT; `auto` = religar ao abrir o
   app, só se o aparelho já era da pessoa) e `DELETE /subscription` (`{endpoint}`, só do dono). Envio por
@@ -261,7 +338,7 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   query (`extraIncome`/`extraExpense`), nunca é salvo. Prioridade = `position`. Busca de link externo **só** pela API
   (`SafeHttpClient`); a foto volta como data URL JPEG e é reenviada no `imageData` ao salvar o item. Loja bloqueou
   ou faltou preço/foto → `reference` (produto parecido no Buscapé); o front avisa a origem e grava `reference*` no item.
-- **Conta** (`/api/account`): `GET /export` (JSON `lifepedia/account@14`, anexo; importa `@1` a `@14`), `GET /export/spreadsheet` (.xlsx),
+- **Conta** (`/api/account`): `GET /export` (JSON `lifepedia/account@16`, anexo; importa `@1` a `@16`), `GET /export/spreadsheet` (.xlsx),
   `POST /import` (`{mode: MERGE|REPLACE, dryRun, data}`; `dryRun` = prévia com as contagens), `GET /deletion-preview`,
   `DELETE` (`{password, confirmation: "EXCLUIR"}` → 204 + cookie apagado). No arquivo, categorias ligam por `ref` (e fixos também, para a tarefa ligada a um fixo);
   tarefas pessoais vão em `taskLists`/`taskTags`/`tasks` (ausentes = a importação não mexe nas tarefas);
@@ -274,7 +351,9 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   pagamentos; contas com o saldo informado), desde o `@10`, e `prices` (itens acompanhados com alvo, links e preços
   anotados), desde o `@11`, as anotações do dia do Dev (`devProjects[].reports`), desde o `@12`, e `school` (vínculos com matérias, notas, links e
   nomes das avaliações), desde o `@13`, e `contests` (plano, simulados, respostas e discursivas corrigidas), desde o `@14`,
-  são só registro. Mudou o formato? Crie `@15` e mantenha
+  e `notifications` (preferências de notificação: silêncio, resumo, partes do resumo, resumo da semana, cartão do Início,
+  fuso e modos), desde o `@15`, e os cartões do Início (`profile.preferences.homeLayout`), desde o `@16`,
+  são só registro. Mudou o formato? Crie `@17` e mantenha
   a importação dos anteriores (usuários guardam arquivos antigos). Excluir conta = `GroupService.leave` em cada grupo + apagar o usuário (cascata).
 - **Tarefas** (`/api/tasks` e `/api/groups/{id}/tasks`, mesmas rotas): dono é o usuário (`user_id`) ou um grupo
   (`group_id`). A regra de repetição fica
@@ -525,7 +604,8 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
 - **Concursos** (`/api/contests`): `GET /options` (facetas das publicadas), `GET /summary` (Início: hoje, meta, revisões, plano,
   simulado aberto), `GET /questions` (paginado: `discipline`, `subject`, `difficulty`, `kind`, `origin`, `board`, `year`, `examId`,
   `q`, `mine` `ALL|NEW|WRONG|RIGHT`, `includeCancelled`, `sort` `exam|recent|difficulty|random`; sem gabarito), `GET
-  /questions/{id}?reveal` (`{question, reveal, essays, quota}`; `reveal` só depois de responder ou pedindo), `POST
+  /questions/{id}?reveal` (`{question, reveal, essays, quota, revealLocked}`; `reveal` só depois de responder ou pedindo, e
+  nunca com a questão num simulado em andamento da pessoa: `revealLocked`, e `answer`/`essay` dessa questão dão 409), `POST
   /questions/{id}/answer {answer}` (A-E ou C/E; grava, mexe na revisão e conta para a dificuldade só a 1ª resposta da pessoa),
   `POST /questions/{id}/essay {text}` (correção pela IA, fora de transação; 409 com outra correção rodando, 429 no limite),
   `GET /models`, `GET/POST /attempts` (`{modelId}` ou `{blocks, essays, durationMinutes, kind, difficulty, onlyNew, penalty}`;
@@ -536,9 +616,19 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   `GET /questions?status`, `GET/POST/PUT/DELETE /questions[/{id}]`, `PUT /questions/{id}/status`, `POST /import {files, dryRun}`,
   `POST /generate` (rascunhos), `POST /classify {discipline?, limit}`, `GET/PUT /settings`. Conta tudo na API
   (`ContestRules`, puro); o front só mostra.
+- **Retrospectiva** (`/api/retrospective`): `GET` (ano padrão: em janeiro o que acabou, se a conta já existia; senão o atual)
+  e `GET /{ano}` (do ano de cadastro da conta até o atual; fora disso **400**). Resposta `{year, years, from, to, complete,
+  finance, tasks, notes, attendance, school, contests, vehicles, deliveries, achievements, groups}`: bloco nulo = módulo
+  escondido (`AppModule`; Concursos segue `SCHOOL`, conquistas `FRIENDS`) ou sem nada no ano. Só dados da pessoa, agregados
+  no SQL (`RetrospectiveQueries`, `JdbcClient`, nada carregado item a item); dia pelo campo de data, instante pelo fuso
+  `TIME_ZONE`; ano corrente até hoje. Financeiro igual ao resumo (fixos com ajuste por mês + ocasionais pelo `month`,
+  investimento à parte por `InvestmentCategories`); `tasks.done` sem hábitos e `tasks.habitDays` = dias de hábito feitos;
+  porcentagens para baixo, nunca 0 ou 100 sem ser exato; maior sequência de hábito por `TaskAgendaService.bestHabit`. Nada é
+  gravado. O front só formata e monta a imagem para compartilhar no navegador (sem link público).
 - **Limites dos serviços** (`GET /api/admin/limits`, só admin): `[{key, configured, period, used, limit, error}]` para
-  17TRACK (plano e dia, pela `getquota`, guardada 5 min), FIPE (dia, pelos cabeçalhos da última consulta), Gemini (importação, daily e correção de discursivas nas últimas 24 h contra
-  `AI_DAILY_LIMIT`) e Google Agenda (pessoas com conta ligada contra 100, o teto sem verificação).
+  17TRACK (plano e dia, pela `getquota`, guardada 5 min), FIPE (dia, pelos cabeçalhos da última consulta), Gemini
+  (`GEMINI_ALL` = todos os recursos nas últimas 24 h contra `AI_DAILY_LIMIT`; importação, daily e discursivas só como
+  contagem, `limit` nulo) e Google Agenda (pessoas com conta ligada contra 100, o teto sem verificação).
 
 ## Checklist: novo módulo
 

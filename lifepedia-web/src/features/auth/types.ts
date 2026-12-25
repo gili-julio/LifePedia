@@ -16,9 +16,12 @@ export type User = {
   termsAccepted: boolean
   /** Acesso ao painel `/admin` (a API confere de novo em cada chamada) */
   admin: boolean
-  /** Menu só com ícones (computador) e módulos escondidos do menu e do Início; valem em todos os aparelhos */
-  preferences: { sidebarIcons: boolean; hiddenModules: AppModule[] }
+  /** Menu só com ícones (computador), módulos escondidos do menu e do Início e cartões do Início; valem em todos os aparelhos */
+  preferences: { sidebarIcons: boolean; hiddenModules: AppModule[]; homeLayout?: HomeLayoutView }
 }
+
+/** Cartões do Início vindos da API (`HomeLayout`): `order` completa, `hidden` escondidos; id desconhecido é ignorado no front. */
+export type HomeLayoutView = { order: string[]; hidden: string[]; custom: boolean }
 
 /** Espelha `AppModule` da API. */
 export type AppModule = 'FINANCE' | 'FINANCING' | 'TASKS' | 'AGENDA' | 'ATTENDANCE' | 'NOTES' | 'GROUPS' | 'FRIENDS'
@@ -30,6 +33,10 @@ export type AuthResponse = {
   /** "Lembrar de mim": cookie persistente */
   remember: boolean
   user: User
+  /** Login com Google que vinculou uma conta com senha: a senha foi apagada e os outros aparelhos saíram */
+  passwordRemoved?: boolean
+  /** O dono comprovado do e-mail assumiu a conta: o Google vinculado antes e os outros aparelhos saíram */
+  googleReplaced?: boolean
 }
 
 export type LoginRequest = {
@@ -49,3 +56,9 @@ export type RegisterRequest = Omit<LoginRequest, 'remember'> & {
 export type AuthConfig = { googleClientId: string | null }
 
 export type ProfileRequest = { name: string; username: string }
+
+/** Trocar a senha (`currentPassword`) ou criar, em conta sem senha (`googleCredential` recente da conta vinculada). */
+export type PasswordChangeRequest = { currentPassword?: string; newPassword: string; googleCredential?: string }
+
+/** Outras sessões abertas (outros aparelhos ou navegadores). */
+export type SessionsInfo = { others: number }

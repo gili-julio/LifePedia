@@ -39,8 +39,9 @@ Imagem Docker: `docker build -t lifepedia-api .` (o `docker-compose.yml` da raiz
 | `AI_API_KEY` | vazio (importação pelo site desligada) | Chave do Gemini, de projeto com cobrança ativa (ver README da raiz) |
 | `AI_MODEL` | `gemini-3.5-flash-lite` | Modelo do Gemini |
 | `AI_TIMEOUT` | `180s` | Tempo máximo de uma leitura (número puro = segundos) |
-| `AI_DAILY_LIMIT` | `100` | Leituras por dia somando todas as contas |
-| `ADMIN_EMAIL` | vazio | Conta sempre admin (`AdminBootstrap`: ao subir e no cadastro); não perde o acesso nem é bloqueada |
+| `AI_DAILY_LIMIT` | `100` | Usos da IA nas últimas 24 h somando todas as contas e todos os recursos (contado em `ai_usage`) |
+| `ADMIN_EMAIL` | vazio | Conta sempre admin (`AdminBootstrap`: só ao entrar ou vincular com Google de e-mail confirmado); não perde o acesso nem é bloqueada |
+| `TRUSTED_PROXIES` | redes privadas 10/8, 172.16/12, 192.168/16 | Regex dos IPs de proxy cujo `X-Forwarded-For` vale (`server.tomcat.remoteip.internal-proxies`); loopback e IPs públicos nunca |
 | `ARCHITECTURE_QUOTA` | `300MB` | Espaço de cada conta para maquetes e anexos dos projetos dela (inclui versões reservadas) |
 | `ARCHITECTURE_MAX_MODEL` | `100MB` | Tamanho máximo de uma maquete (GLB já comprimido no navegador) |
 | `TRACK17_API_KEY` | vazio (entregas sem atualização automática) | Chave da API do 17TRACK (cabeçalho `17token`) para o rastreio das entregas |
@@ -83,14 +84,17 @@ e `sort=campo,asc|desc` (campos da lista de cada rota; outro campo → `400`). R
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/api/auth/register` | `{name, username, email, password, acceptTerms: true}` → `201` (grava versão e data do aceite) · `400` sem o aceite · `409` se e-mail ou username já existe · cria as categorias padrão |
-| POST | `/api/auth/login` | `{email, password, remember?}` → `200` · `401` se inválido · `429` se bloqueado |
-| POST | `/api/auth/google` | `{credential, remember?}` (ID token do Google) → `200`. Conta vinculada entra; e-mail confirmado pelo Google de conta existente é vinculado; senão cria conta sem senha e sem @username (`profileComplete=false`). `409` se o e-mail não foi confirmado pelo Google ou a conta já tem outro Google · `401` token inválido · `404` sem `GOOGLE_CLIENT_ID` |
+| POST | `/api/auth/login` | `{email, password, remember?}` → `200` · `401` se inválido · `429` espera progressiva (mesmo e-mail + IP depois de 5 erros; `Retry-After` e `retryAfter` em segundos) ou teto do e-mail |
+| POST | `/api/auth/google` | `{credential, remember?}` (ID token do Google) → `200`. Conta vinculada entra; e-mail confirmado pelo Google de conta existente é vinculado; senão cria conta sem senha e sem @username (`profileComplete=false`). Vincular conta com senha apaga a senha, encerra as outras sessões e devolve `passwordRemoved: true`. Conta de e-mail nunca comprovado (`email_verified_at` nulo) ligada a outro Google: o dono comprovado assume (`googleReplaced: true`). `400` e-mail não confirmado (conta nova) · `409` e-mail não confirmado de conta existente ou a conta (de e-mail já comprovado) tem outro Google · `401` token inválido · `404` sem `GOOGLE_CLIENT_ID` |
 | GET | `/api/auth/config` | Público: `{googleClientId}` (nulo = sem botão do Google) |
 | POST | `/api/auth/logout` | Encerra a sessão do token (cookie ou Bearer) e apaga o cookie → `204` |
 | GET | `/api/users/me` | Usuário logado (`username`, `profileComplete`: false = falta dado obrigatório, `googleLinked`, `hasPassword`) |
 | PUT / DELETE | `/api/users/me/google` | `{credential}` vincula a conta Google (`409` se já é de outro usuário ou se já há outra vinculada) · desvincula (`400` em conta sem senha) |
+| PUT | `/api/users/me/password` | `{currentPassword?, newPassword (8 a 72), googleCredential?}` → `UserResponse`; troca (confere a atual) ou cria (conta sem senha: ID token do Google de até 10 min da conta vinculada) e encerra as outras sessões · `400` senha atual errada/confirmação faltando · `429` muitas tentativas |
+| GET / DELETE | `/api/users/me/sessions` | `{others}` = outras sessões abertas · sai dos outros aparelhos (fica só a atual) → `204` |
 | PUT | `/api/users/me` | `{name, username}` — completa/edita o perfil · `409` se o username é de outro |
-| PUT | `/api/users/me/preferences` | `{sidebarIcons, hiddenModules: [FINANCE\|FINANCING\|TASKS\|AGENDA\|ATTENDANCE\|NOTES\|GROUPS\|FRIENDS\|ARCHITECTURE]}` → `UserResponse` (menu só com ícones e módulos escondidos do menu e do Início; repetidos viram um) |
+| PUT | `/api/users/me/preferences` | `{sidebarIcons, hiddenModules: [FINANCE\|FINANCING\|TASKS\|AGENDA\|ATTENDANCE\|NOTES\|GROUPS\|FRIENDS\|ARCHITECTURE]}` → `UserResponse` (menu só com ícones e módulos escondidos do menu e do Início; repetidos viram um; não mexe nos cartões do Início) |
+| PUT | `/api/users/me/home-layout` | `{order: [HomeCard], hidden: [HomeCard]}` (até 40 cada; `DAY_DIGEST\|TASKS\|HABITS\|ATTENDANCE\|SCHOOL\|CONTESTS\|FINANCE\|FINANCING\|NOTES\|DEV\|DELIVERIES\|VEHICLES\|PRICES\|ARCHITECTURE\|ACCOUNTS`) → `UserResponse` com `preferences.homeLayout` `{order, hidden, custom}` (cartão que faltar na ordem vai para o fim, na ordem padrão; repetido em `hidden` conta uma vez; listas vazias = padrão) · `400` cartão desconhecido ou repetido na ordem, lista ausente |
 | PUT | `/api/users/me/terms` | `{version}` → `UserResponse` com `termsAccepted: true` (conta criada pelo Google ou termos novos) · `400` se não é a versão vigente (`LegalTerms.VERSION`) |
 | PUT / DELETE | `/api/users/me/image` | Foto de perfil: multipart `file` (JPEG/PNG até 1 MB, 64–4096 px), regravada como JPEG ≤ 512 px · remover. A anterior sai do disco |
 | GET | `/api/users/{id}/image?v=` | Foto de qualquer usuário (só logado); cache privado de 30 dias. `imageUrl` vem em `/me` e em todo `UserSummary` (membros, convites, autorias) |
@@ -105,7 +109,7 @@ no controller). Toda escrita grava em `admin_audit_log`.
 | GET | `/overview` | `{totalUsers, newUsers7, newUsers30, activeUsers7, activeUsers30, admins, blocked, signupsDaily (30), signupsWeekly (26)}` (dias no fuso `TIME_ZONE`, sem buraco) |
 | GET | `/modules` | `{totalUsers, modules: [{key, users, items}]}` (mais usado primeiro; tarefas e notas de grupo contam para quem criou) |
 | GET | `/ai` | Importação pelo site: `enabled`, `model`, `timeoutSeconds`, `dailyLimit`, `last24h`, `running`, `users30`, `avgDurationMs`, `outcomes` (30 dias) e `daily` (concluídas x falhas) |
-| GET | `/limits` | `[{key, configured, period, used, limit, error}]`: `TRACK17` (plano) e `TRACK17_DAILY` (hoje) pela cota do 17TRACK (guardada 5 min), `GEMINI_IMPORT`, `GEMINI_DAILY` e `GEMINI_CONTEST` (usos nas últimas 24 h contra `AI_DAILY_LIMIT`), `GOOGLE_CALENDAR` (pessoas com Google Agenda ligado contra 100), `FIPE` (consultas do dia pelos cabeçalhos `x-ratelimit-*` da última resposta; erro até a 1ª consulta) |
+| GET | `/limits` | `[{key, configured, period, used, limit, error}]`: `TRACK17` (plano) e `TRACK17_DAILY` (hoje) pela cota do 17TRACK (guardada 5 min), `GEMINI_ALL` (todos os usos da IA nas últimas 24 h contra `AI_DAILY_LIMIT`), `GEMINI_IMPORT`, `GEMINI_DAILY` e `GEMINI_CONTEST` (só contagem, `limit` nulo), `GOOGLE_CALENDAR` (pessoas com Google Agenda ligado contra 100), `FIPE` (consultas do dia pelos cabeçalhos `x-ratelimit-*` da última resposta; erro até a 1ª consulta) |
 | GET | `/status` | Versão e data da build, uptime, Java, fuso, memória, banco (`up`, latência, versão, tamanho, migration), recursos ligados e tarefas agendadas (última execução, situação, próxima) |
 | GET | `/users?q=&filter=ALL\|ADMIN\|BLOCKED&page=&size=&sort=createdAt\|lastSeenAt\|name,asc\|desc` | Paginado: `{id, name, username, email, imageUrl, createdAt, lastSeenAt, admin, blocked, fixedAdmin, self}` |
 | GET | `/users/{id}` | Detalhe: Google, senha, termos, `blockedAt`, sessões ativas, aparelhos com push e `counts` por módulo (nunca conteúdo) · `404` |
@@ -126,9 +130,9 @@ acesso: `users.last_seen_at`, gravado pelo `LastSeenTracker` (interceptor em `/a
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/export` | Arquivo JSON `lifepedia/account@14` (anexo): `profile`, `categories` (`ref`, nome, tipo, cor), `recurring` (`ref`, com `adjustments`), `transactions` (`category` = `ref`), `taskLists`/`taskTags` (`ref`, nome, cor), `tasks` (pessoais: regra, subtarefas, `list`/`tags`/`fixed` = `ref`, `occurrences` com o que mudou em cada dia) `groups` (itens da pessoa em cada grupo, só registro) `commitments` (frequência com `marks`, só registro) `notes` (notas pessoais com pasta e etiquetas pelo nome, só registro), `financings` (contratos pessoais com extras e gastos), `financingSimulations` (pedidos salvos) `architecture` (projetos com versões, vistas e nomes dos anexos + comentários da pessoa, sem os arquivos 3D), `devProjects` (nome, descrição, atalhos, repositórios, `reports` = anotações do dia), `integrations` (serviço, apelido, login, endereço; nunca token), `financeSimulations` (simulações salvas do financeiro) e `deliveries` (`addresses` e `deliveries`: nome, código, situação, transportadora, apelido do endereço, datas) `vehicles` (veículos da pessoa com leituras, gastos, itens, revisões e documentos), `wallet`, `prices` (itens acompanhados) `school` (vínculos com matérias, notas, links e nomes das avaliações) e `contests` (plano, simulados, respostas e discursivas corrigidas), só registro · 20/h |
+| GET | `/export` | Arquivo JSON `lifepedia/account@16` (anexo): `profile` (com `preferences.homeLayout` desde o `@16`), `categories` (`ref`, nome, tipo, cor), `recurring` (`ref`, com `adjustments`), `transactions` (`category` = `ref`), `taskLists`/`taskTags` (`ref`, nome, cor), `tasks` (pessoais: regra, subtarefas, `list`/`tags`/`fixed` = `ref`, `occurrences` com o que mudou em cada dia) `groups` (itens da pessoa em cada grupo, só registro) `commitments` (frequência com `marks`, só registro) `notes` (notas pessoais com pasta e etiquetas pelo nome, só registro), `financings` (contratos pessoais com extras e gastos), `financingSimulations` (pedidos salvos) `architecture` (projetos com versões, vistas e nomes dos anexos + comentários da pessoa, sem os arquivos 3D), `devProjects` (nome, descrição, atalhos, repositórios, `reports` = anotações do dia), `integrations` (serviço, apelido, login, endereço; nunca token), `financeSimulations` (simulações salvas do financeiro) e `deliveries` (`addresses` e `deliveries`: nome, código, situação, transportadora, apelido do endereço, datas) `vehicles` (veículos da pessoa com leituras, gastos, itens, revisões e documentos), `wallet`, `prices` (itens acompanhados) `school` (vínculos com matérias, notas, links e nomes das avaliações) e `contests` (plano, simulados, respostas e discursivas corrigidas) e `notifications` (preferências de notificação: `quietEnabled`, `quietStart`, `quietEnd`, `digestTime`, `timeZone`, `modes`), só registro · 20/h |
 | GET | `/export/spreadsheet` | Os mesmos dados em `.xlsx` (abas Lançamentos, Fixos, Ajustes dos fixos, Categorias, Tarefas, Tarefas concluídas, Grupos), gerado sem biblioteca (`XlsxWriter`) |
-| POST | `/import` | `{mode: MERGE\|REPLACE, dryRun, data}` (`data.format` `@1` a `@14`) → `{applied, created, skipped, removed, categoriesReused, syncedDetached}` (contagens com `tasks` e `taskLabels`). Tudo ou nada; `dryRun` só conta · `400` se versão/ref/tipo/mês inválidos · 10/h (prévia 60/h) |
+| POST | `/import` | `{mode: MERGE\|REPLACE, dryRun, data}` (`data.format` `@1` a `@16`) → `{applied, created, skipped, removed, categoriesReused, syncedDetached}` (contagens com `tasks` e `taskLabels`). Tudo ou nada; `dryRun` só conta · `400` se versão/ref/tipo/mês inválidos · 10/h (prévia 60/h) |
 | GET | `/deletion-preview` | Contagens pessoais + por grupo: `deletesGroup`, `newAdmin`, itens que saem |
 | DELETE | `/` | `{password, confirmation: "EXCLUIR"}` → `204` + cookie apagado · `400` senha errada · `429` após 5 erros |
 
@@ -151,9 +155,14 @@ usuário é apagado com a foto de perfil — FKs em cascata cuidam do resto (`us
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/notifications?page=&size=` | Mais recentes primeiro (`size` até 50): `{id, type, data, groupId, imageUrl, read, createdAt}` |
-| GET | `/api/notifications/unread-count` | `{count}` |
-| POST | `/api/notifications/{id}/read` · `/api/notifications/read-all` | Marca como lida(s) |
+| GET | `/api/notifications?page=&size=` | Só as do sino, mais recentes primeiro (`size` até 50): `{id, type, data, groupId, imageUrl, read, held, createdAt}`. Fora: as guardadas para o resumo e as criadas no silêncio até ele acabar (`held: true` depois disso: o app não faz aviso na tela) |
+| GET | `/api/notifications/unread-count` | `{count}` (só as do sino) |
+| POST | `/api/notifications/{id}/read` · `/api/notifications/read-all` | Marca como lida(s) (`read-all` só as do sino: a guardada no silêncio continua não lida) |
+| GET | `/api/notifications/{id}/digest` | Resumo do dia ou da semana da pessoa (`DigestController`): `DigestResponse` `{id, kind (DAY\|WEEK), from, to, createdAt, read, count, groups: [{module, items}], sections: [{section, total, items}], recap, pending, homeCard}` (`groups` = avisos guardados que entraram nele, por módulo; `sections` refeitas na hora para o `day` do aviso, até 30 itens por parte; `recap` só no da semana) · `404` se não for um resumo dela |
+| GET | `/api/digest/today` | O dia de hoje no fuso da pessoa, com as partes ligadas e `pending` (avisos esperando o próximo resumo), **sem gerar aviso** (tela "Seu dia" e cartão do Início) |
+| GET | `/api/digest/week` | Os próximos 7 dias (`sections`) e os 7 que passaram (`recap`: `tasksDone`, `habitsDone`, `notesCreated`, `questions`, `correct`, `spent`, `monthSpent`; campo nulo = módulo escondido), sem gerar aviso |
+| GET | `/api/notifications/settings` | Preferências: `{quietEnabled, quietStart, quietEnd, digestTime, timeZone, types: [{type, module, mode, lock}], next: {at, count, quiet}}` (`at` = quando aparece no sino; horário do resumo dentro do silêncio → fim do silêncio e `quiet: true`), `digestOff` (partes tiradas do resumo do dia), `weeklyEnabled`, `weeklyDay` (1 = segunda a 7 = domingo), `homeCard` (lido do layout do Início: `DAY_DIGEST` fora de `hidden`) e `nextWeekly` (`{at, quiet}` ou nulo com o da semana desligado); sem nada salvo = padrão (tudo `IMMEDIATE`, silêncio desligado 22:00 às 07:00, resumo 08:00 com todas as partes, sem o da semana, cartão do Início ligado, fuso `TIME_ZONE`). `lock` = `ACCOUNT` (integrações) ou `ADMIN` (`SYSTEM_MESSAGE`); `DAILY_DIGEST` e `WEEKLY_DIGEST` não aparecem |
+| PUT | `/api/notifications/settings` | `{quietEnabled, quietStart, quietEnd, digestTime ("HH:mm"), timeZone (IANA), modes: {TIPO: IMMEDIATE\|DIGEST\|OFF}, digestOff?: [TASKS\|HABITS\|EVENTS\|BILLS\|DELIVERIES\|SCHOOL\|VEHICLES], weeklyEnabled?, weeklyDay? (1..7), homeCard?}` (`homeCard` liga/desliga o `DAY_DIGEST` do layout do Início, sem mexer na ordem; até 60 modos; ausente = `IMMEDIATE`; campo do resumo nulo = mantém o salvo) → mesma resposta do GET · `400` dia da semana fora de 1..7, parte fora da lista, horário inválido, silêncio **ligado** com início igual ao fim, fuso desconhecido, tipo/modo fora da lista (`detail` "Opção desconhecida na requisição.") ou tipo travado com outro modo que não `IMMEDIATE` |
 | GET | `/api/push/config` | `{publicKey}` (chave VAPID para o navegador; nula = push desligado) |
 | PUT | `/api/push/subscription` | `{endpoint, keys: {p256dh, auth}, auto?}` → `{active}`. Liga o aparelho à conta e à **sessão** atual (logout/sessão vencida param o envio). `auto: true` (ao abrir o app) só religa aparelho que já era da pessoa; nunca cria. Ativar de propósito manda um push de confirmação. `400` serviço de push fora da lista ou chaves inválidas · `503` push desligado |
 | DELETE | `/api/push/subscription` | `{endpoint}` → `204` (só o aparelho da própria conta) |
@@ -179,6 +188,53 @@ para o dono e quem pode lançar; `vehicleId`, `vehicleName`, `kind` = `ITEM`/`RE
 `SOON`/`DUE`, `date` esperada e `kmLeft`).
 Carteira: `CARD_REMINDER` (sem ator; `cardId`, `cardName`, `kind` = `CLOSING`/`DUE`/`BUDGET`, `amount`, `date` do
 fechamento ou vencimento, `percent` na meta).
+
+`DAILY_DIGEST` (resumo do dia, sem ator): `count` (itens das partes + avisos guardados), `modules` (`AppModule` separados
+por vírgula), `day` (`yyyy-MM-dd`, dia do resumo no fuso da pessoa), `parts` (`SEÇÃO:n` separados por vírgula) e `notices`
+(avisos guardados). Resumo antigo, sem `parts`: só os avisos. `WEEKLY_DIGEST` (resumo da semana, sem ator): `day` (1º dia
+dos próximos 7), `parts` (dos próximos 7 dias), `modules`, `count` e `done` (tarefas concluídas nos 7 que passaram). Nunca
+valores, títulos nem nomes: a tela refaz as partes na hora.
+
+**Preferências** (`NotificationPolicy`, em lote para cada envio): módulo do tipo escondido no perfil ou modo `OFF` → o
+aviso não é criado; `DIGEST` → gravado com `in_digest` (fora do sino, sem push) até o próximo resumo; no **silêncio**
+(janela `[início, fim)` no fuso da pessoa; início depois do fim atravessa a meia-noite) → gravado com `held_until` = fim do
+silêncio, sem push. Tipos travados (`NotificationType.Lock`) sempre na hora, só respeitando o silêncio. O push do chat
+pula quem está no silêncio ou escondeu Grupos.
+
+**Resumo diário** (`notification/digest`): `DailyDigestJob` a cada minuto chama `DailyDigestService.run(agora)`.
+Primeiro `DigestDueQueries` acha as pessoas (por rodada do job, 3 consultas leves: os fusos gravados, lidos uma vez e
+usados pelos dois resumos, + quem está na janela do diário + quem está na do semanal) cujo horário
+do resumo (sem preferência = 08:00 no fuso do app) caiu entre 4 h atrás e agora no fuso de cada uma, que ainda não têm a
+marca do dia e que não se cadastraram nesse dia (nem resumo do dia nem da semana no dia do cadastro); ninguém na janela = as fontes nem rodam. Para quem o horário passou há no máximo 3 h
+(`NotificationTimes.DIGEST_CATCH_UP`, conferido em memória; depois disso fica para o dia seguinte), grava a marca `notification_settings.last_digest_date` com um upsert condicional
+(`... on conflict do update ... where last_digest_date < :dia returning user_id`, pula conta bloqueada) e, na mesma
+transação, cria um `DAILY_DIGEST` por pessoa (respeita o silêncio) e liga os avisos a ele (`digest_id`, um `update` só).
+Reiniciar a API ou duas instâncias não duplicam. Sem nada para mostrar, não sai (a marca fica: aviso guardado depois do
+horário entra no resumo do dia seguinte). O push dos resumos sai em lote
+(`PushService.sendEach`: aparelhos de todos lidos numa consulta, cada um com a sua mensagem). Fuso gravado que deixou de
+existir vale como o do app (`NotificationPolicy.zone`, log WARN sem dado pessoal).
+
+**Partes do dia** (`SectionSource`, um `@Component` por módulo e no pacote dele): `TaskDigestSource` (tarefas com e sem
+horário e hábitos pela `TaskAgendaService.pending`; pessoais + de grupo em que a pessoa é responsável), `CalendarDigestSource`
+(eventos da agenda conectada), `CommitmentDigestSource` (compromissos da Frequência; ligado a uma matéria vira aula da
+Escola; dia marcado "sem aula" e ligado a tarefa ficam fora), `BillDigestSource` (fixos de despesa ativos com dia do mês,
+valor do ajuste do mês se houver, investimento fora, de hoje até +3 dias), `DeliveryDigestSource` (suas e dos grupos, não
+entregues: previsão no dia ou movimento nas últimas 24 h), `SchoolDigestSource` (avaliações sem nota nem entrega, sem
+tarefa ligada) e `VehicleDigestSource` (documentos e revisões com data, para o dono e quem lança). Cada fonte faz **uma
+consulta por lote** (lista de pessoas, por janela distinta) e devolve `DigestItem` (valor só nos fixos e documentos, para a
+tela). `DigestAudience` lê preferências, módulos escondidos e fuso de todos numa vez; `DigestRecipient` filtra partes
+tiradas (`digest_off`) e módulos escondidos. As fontes só recebem as pessoas que `DigestDueQueries` achou (nada de
+consulta em todos os fixos ou tarefas de todos a cada minuto).
+
+**Resumo da semana** (`WeeklyDigestService`, no mesmo job): quem tem `weekly_enabled` e cujo dia e horário caíram na
+janela no fuso dele (`DigestDueQueries.weekly`), devido pelo `NotificationTimes.weeklyDue` (mesmo horário
+do resumo, dia da semana no fuso da pessoa, até 3 h de atraso), marca própria `last_weekly_date` por `update ... returning`
+condicional (idempotente), próximos 7 dias pelas mesmas fontes e a semana que passou por `WeekRecapQueries` (contagens
+agregadas, gastos ocasionais pela data contra o mês até hoje, investimento fora). Ignora as partes tiradas do resumo do
+dia; módulo escondido fica de fora. Prévia `nextWeekly` por `NotificationTimes.nextWeekly`.
+
+**Extensão**: parte nova = valor em `DigestSection` + `SectionSource` + texto em `PushTexts.PART_LABELS` e no front
+(`features/notifications/digest.ts`).
 
 **Push**: toda notificação vira também push (texto em `PushTexts`, link para a tela) e cada mensagem nova do chat vai
 para os outros membros (tag por grupo, a última substitui). O envio roda depois do commit, numa thread virtual, e
@@ -243,6 +299,23 @@ Conquistas: cada nível alcançado fica em `user_achievements` com a data (`unlo
 se os dados diminuírem; no nível máximo a contagem para. Confere depois de cada ação e ao ler. Códigos: `TASKS_DONE` (ocorrências concluídas por mim), `GROUP_TASKS_DONE` (as de
 grupo), `HABIT_STREAK` (maior sequência entre os hábitos pessoais em andamento), `FRIENDS`, `GROUPS` e
 `TRANSACTIONS` (lançamentos; `ownerOnly`). Os valores de cada nível ficam em `achievement/Achievement`.
+
+### Retrospectiva (`/api/retrospective`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/retrospective` | Ano padrão (em janeiro, o que acabou, se a conta já existia; senão o atual) |
+| GET | `/api/retrospective/{ano}` | Ano do cadastro da conta até o atual (fora disso 400). `{year, years, from, to, complete, finance, tasks, notes, attendance, school, contests, vehicles, deliveries, achievements, groups}` |
+
+Só os números de quem está logado. Bloco nulo = módulo escondido no perfil (Concursos segue a Escola; conquistas, Amigos)
+ou sem nada no ano. Ano corrente conta até hoje (`to`). `finance`: `income`, `expense` (sem investimento), `invested`,
+`balance`, `savedPercent`, `entries` (ocasionais) e até 5 `categories` `{name, color, total, percent}`; fixos com o ajuste
+de cada mês, como no resumo. `tasks`: `done` (sem hábitos), `groupDone`, `habitDays` (dias de hábito feitos), `byMonth` (12, sem hábitos), `bestMonth`,
+`habit {title, best}`. Porcentagens (`savedPercent`, `percent`, `rate`) arredondam para baixo e nunca dão 0 ou 100 sem ser exato. `notes`:
+`created`. `attendance`: marcações `present`, `absent`, `canceled`, `rate`. `school` (vínculo com mais matérias no ano):
+`course`, `courses`, `passed`, `hours`, `average` (do ano), `index` (até o fim do ano). `contests`: `answered`, `correct`,
+`rate`, `essays`, `attempts`. `vehicles` (os da pessoa): `km`, `fuelUps`, `liters`, `spent`. `deliveries`: `delivered`,
+`tracked`. `achievements`: `unlocked` (níveis no ano). `groups`: `joined`, `total`, `messages`.
 
 ### Financeiro em grupo (`/api/groups/{groupId}/finance`)
 
@@ -457,8 +530,8 @@ excluir o projeto só o dono. A maquete é um **GLB** gerado e comprimido no nav
 | GET | `/summary` | `{connected, problems, duolingo}` (Início e perfil) |
 | POST | `/gitlab` · `/github` | `{baseUrl? (só GitLab; vazio = gitlab.com; só https 443), token, nickname?, color?}` → 201; token conferido no serviço (escopo `read_api`/`api`, validade). Mesmo usuário e servidor = troca o token · 15 tentativas/h |
 | POST | `/duolingo` | `{username}` (perfil público) → 201; uma por pessoa (outra → 409) |
-| POST | `/google/start` | `{url}` do consentimento (`state` cifrado, 10 min) |
-| GET | `/google/callback` | Volta do Google (pública: o cookie `SameSite=Strict` não vem de outro site; a pessoa sai do `state`, uso único): cria/atualiza a conta e redireciona para `/integracoes?conectado=<id>` ou `?erro=...` |
+| POST | `/google/start` | `{url}` do consentimento (`state` cifrado, 10 min, com `nonce`) + cookie `lifepedia_google_state` (HttpOnly, `SameSite=Lax`, só em `/api/integrations/google`, 10 min) com o mesmo `nonce` |
+| GET | `/google/callback` | Volta do Google (pública: o cookie `SameSite=Strict` não vem de outro site; a pessoa sai do `state`, que só vale com o cookie do mesmo navegador, uso único; o cookie é apagado na resposta): cria/atualiza a conta e redireciona para `/integracoes?conectado=<id>` ou `?erro=...` |
 | PUT | `/{id}` | `{nickname, color}` |
 | PUT | `/{id}/token` | `{token}`; precisa ser a mesma conta no serviço (outra → 400) |
 | POST | `/{id}/sync` | Sincroniza agora (1 por minuto por conta → 429) |
@@ -536,10 +609,10 @@ do app (só publicadas aqui). Contas em `ContestRules` (puro, `ContestRulesTest`
 |---|---|---|
 | GET | `/options` | Facetas das publicadas: `disciplines`, `subjects` (por disciplina), `boards`, `years`, `exams`, `total`, `essays` |
 | GET | `/summary` | Início: `today`, `dailyGoal`, `reviewsDue`, `plan`, `openAttemptId` |
-| GET | `/questions?discipline&subject&difficulty&kind&origin&board&year&examId&q&mine&includeCancelled&sort&page&size` | Paginado, sem gabarito. `mine` `ALL\|NEW\|WRONG\|RIGHT` (pela última resposta); `sort` `exam` (padrão) \| `recent` \| `difficulty` \| `random` (fixo no dia por pessoa). Cada item traz `origin`, `exam` (banca, órgão, ano, cargo, links), `difficulty`, `correctRate` e `mine` |
-| GET | `/questions/{id}?reveal=` | `{question, reveal, essays, quota}`; `reveal` só depois de responder ou com `reveal=true` |
-| POST | `/questions/{id}/answer` | `{answer}` A-E (ou C/E no certo/errado) → `{correct, reveal, reviewDue}` · `400` alternativa inexistente ou discursiva |
-| POST | `/questions/{id}/essay` | `{text}` (30 a 8000) → `{essay, reveal, quota}`; correção pelo Gemini fora de transação · `409` outra rodando · `429` limite · `503` IA desligada |
+| GET | `/questions?discipline&subject&difficulty&kind&origin&board&year&examId&q&mine&includeCancelled&sort&page&size` | Paginado, sem gabarito. `mine` `ALL\|NEW\|WRONG\|RIGHT` (pela última resposta); `sort` `exam` (padrão) \| `recent` \| `difficulty` \| `random` (fixo no dia por pessoa). Cada item traz `origin`, `exam` (banca, órgão, ano, cargo, links), `difficulty`, `correctRate` e `mine` (`lockedAttemptId` = simulado em andamento com a questão: gabarito fechado e `exam.answersUrl` nulo) |
+| GET | `/questions/{id}?reveal=` | `{question, reveal, essays, quota, revealLocked}`; `reveal` só depois de responder ou com `reveal=true`, e nunca com a questão num simulado em andamento da pessoa (`revealLocked: true`) |
+| POST | `/questions/{id}/answer` | `{answer}` A-E (ou C/E no certo/errado) → `{correct, reveal, reviewDue}` · `400` alternativa inexistente ou discursiva · `409` questão de simulado em andamento |
+| POST | `/questions/{id}/essay` | `{text}` (30 a 8000) → `{essay, reveal, quota}`; correção pelo Gemini fora de transação · `409` outra rodando ou questão de simulado em andamento · `429` limite · `503` IA desligada |
 | GET | `/models` | Modelos com os blocos e quantas questões a base tem para cada um |
 | GET / POST | `/attempts` | Paginado / `{modelId}` ou `{name, blocks [{disciplines, count}], essays, durationMinutes, kind, difficulty, onlyNew, penalty}` → `201` com o detalhe e `warnings` (o que faltou na base) · `409` com 3 abertos |
 | GET / DELETE | `/attempts/{id}` | Detalhe com `now` do servidor, itens (gabarito só depois do fim), `result` e `quota`; vencido + 2 min fecha sozinho |
@@ -718,8 +791,12 @@ src/main/java/com/lifepedia/api/
 ├── admin/         painel: AdminAccess (regra de acesso), AdminBootstrap (ADMIN_EMAIL), usuários (AdminUserService),
 │                  números (AdminStats, SQL só de contagem), status (AdminStatusService), avisos (Announcement),
 │                  notificação em massa, auditoria (AuditEntry/AuditService)
-├── notification/  notificações (tipo + dados JSON), contador de não lidas; push/ (Web Push: inscrições, PushCrypto
-│                 aes128gcm + VAPID, PushTexts, envio pelo PushGateway)
+├── notification/  notificações (tipo com módulo/trava + dados JSON), contador de não lidas, preferências
+│                 (NotificationSettings, NotificationPolicy, NotificationTimes: silêncio e horário do resumo);
+│                 digest/ (resumos do dia e da semana: DigestDueQueries, DigestSource, SectionSource, HeldNotificationsSource,
+│                 DigestAudience, DailyDigestService, WeeklyDigestService, WeekRecapQueries, DigestViewService/Controller,
+│                 DailyDigestJob; as fontes das partes ficam nos pacotes dos módulos); push/ (Web Push:
+│                 inscrições, PushCrypto aes128gcm + VAPID, PushTexts, envio pelo PushGateway)
 ├── group/         grupos, membros, convites, link de convite, imagens (GroupImageStore), GroupAccess,
 │                  GroupMemberRemovedEvent, GroupDeletedEvent, atividade (GroupActivityInterceptor), atalhos/fixar
 ├── friend/        pedidos de amizade, amigos, perfil do amigo
@@ -744,6 +821,7 @@ src/main/java/com/lifepedia/api/
 │                  (VehicleTemplates), FipeClient, VehicleReminderJob (avisos e FIPE)
 ├── chat/          chat do grupo: mensagens (cursor), leitura/não lidas, stream SSE (ChatStreams, em memória)
 ├── achievement/   conquistas (Achievement: níveis; AchievementService: contagens + níveis gravados; AchievementProgress)
+├── retrospective/ retrospectiva do ano (RetrospectiveService: blocos por módulo visível; RetrospectiveQueries: SQL agregado)
 ├── task/         tarefas: regra de repetição (Recurrence, pura), ocorrências, agenda (e choque de horário),
 │                 horas visíveis e sono da agenda (AgendaPreference), listas/etiquetas, grupo (responsáveis, Completion)
 │                 (responsável, rodízio, comentários, avisos, aviso diário de atrasadas), hábitos (HabitStats),

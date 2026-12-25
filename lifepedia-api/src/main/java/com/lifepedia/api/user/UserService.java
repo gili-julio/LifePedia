@@ -3,12 +3,16 @@ package com.lifepedia.api.user;
 import com.lifepedia.api.shared.BusinessException;
 import com.lifepedia.api.shared.NotFoundException;
 import com.lifepedia.api.shared.image.ImageFile;
+import com.lifepedia.api.user.UserDtos.HomeLayoutRequest;
 import com.lifepedia.api.user.UserDtos.PreferencesRequest;
 import com.lifepedia.api.user.UserDtos.UpdateProfileRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -39,8 +43,20 @@ public class UserService {
 
     @Transactional
     public UserResponse updatePreferences(UUID id, PreferencesRequest request) {
-        User user = find(id);
+        User user = locked(id);
         user.setPreferences(request.sidebarIcons(), request.hiddenModules());
+        return UserResponse.from(user);
+    }
+
+    /** Ordem e cartões escondidos do Início (nome desconhecido ou repetido na ordem → 400; escondido repetido vale uma vez). */
+    @Transactional
+    public UserResponse updateHomeLayout(UUID id, HomeLayoutRequest request) {
+        List<HomeCard> order = cards(request.order());
+        if (order.size() != new HashSet<>(order).size()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Cartão repetido na ordem do Início.");
+        }
+        User user = locked(id);
+        user.setHomeLayout(order, cards(request.hidden()));
         return UserResponse.from(user);
     }
 
@@ -93,5 +109,15 @@ public class UserService {
                 .ifPresent(other -> {
                     throw new BusinessException(HttpStatus.CONFLICT, "O nome de usuário @" + username + " já está em uso.");
                 });
+    }
+
+    private User locked(UUID id) {
+        return repository.lockById(id).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+    }
+
+    private static List<HomeCard> cards(List<String> names) {
+        return names.stream().map(name -> Arrays.stream(HomeCard.values()).filter(c -> c.name().equals(name)).findFirst()
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
+                        "Cartão do Início desconhecido. Recarregue a página e tente de novo."))).toList();
     }
 }
