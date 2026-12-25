@@ -220,10 +220,18 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `UserResponse.termsAccepted` compara com a versão vigente. Trocar `LegalTerms.VERSION` = todos aceitam de novo (mude
   `LEGAL_VERSION` no web junto). Teste em `UserProfileIntegrationTest`. Cadastro em teste manda `"acceptTerms":true`.
 - **DTO de entrada com booleano opcional**: use `Boolean` (Jackson 3 recusa campo `boolean` ausente → 400).
-- **JSON folgado (conhecido, decisão do projeto)**: a config global do Jackson ignora campo a mais e aceita enum pelo
-  número; não mude sozinho (afeta todos os módulos). Corpo ilegível sai do `GlobalExceptionHandler.handleHttpMessageNotReadable`
-  em pt-BR ("Dados inválidos na requisição." ou, com enum fora da lista, "Opção desconhecida na requisição."), sem detalhe
-  interno. Valide limites e chaves nos DTOs (`@Size` em mapas, enum como chave). Parâmetro de rota/consulta com tipo errado
+- **JSON estrito no corpo das requisições** (`config/JsonConfig`, único lugar): o conversor JSON do MVC usa o mapper do
+  Spring reconstruído (`JsonConfig.strict`) sem coerção de tipos (número/texto/`""` em booleano, decimal/texto/booleano/`""`
+  em inteiro, texto/booleano/`""` em decimal, número/booleano em texto, enum pelo número ou por `"0"`) e com chave repetida
+  recusada (`STRICT_DUPLICATE_DETECTION`, também dentro de `JsonNode`). Continua aceito: inteiro em decimal (`50` em
+  `BigDecimal`), `null` em campo de objeto e `""` em data/mês/UUID (vira nulo). **Campo desconhecido é ignorado** (decisão:
+  front de outra versão e arquivos antigos da conta não podem quebrar); não ligue `FAIL_ON_UNKNOWN_PROPERTIES`. O
+  `JsonMapper` injetado nos serviços segue tolerante (JSON gravado no banco, respostas de serviços externos e da IA): não use
+  o estrito para isso. Teste em `StrictJsonIntegrationTest` (inclui export real reimportado e arquivo `@1`). Corpo ilegível
+  ou com tipo errado sai do `GlobalExceptionHandler.handleHttpMessageNotReadable` em pt-BR ("Dados inválidos na requisição."
+  ou, com enum fora da lista ou pelo número, "Opção desconhecida na requisição."), sem detalhe interno nem o valor enviado;
+  `Content-Type` que a rota não aceita → 415 "Formato do corpo não suportado." (`handleHttpMediaTypeNotSupported`, mantém o
+  `Accept`). Valide limites e chaves nos DTOs (`@Size` em mapas, enum como chave). Parâmetro de rota/consulta com tipo errado
   (`handleTypeMismatch`) → 400 "Parâmetro inválido na requisição.", sem ecoar o valor. `ProblemInstanceAdvice` tira o
   `instance` (caminho pedido) de todo `ProblemDetail`.
 - **Notificações**: `NotificationService.notify(...)` na mesma transação da ação; tipo novo = valor em

@@ -79,6 +79,14 @@ Todas as rotas, exceto `auth` (inclui `GET /api/auth/config`) e `health`, exigem
 e `sort=campo,asc|desc` (campos da lista de cada rota; outro campo → `400`). Resposta:
 `{items, page, size, totalItems, totalPages}`. Para listas completas (seleção, importação) use `/all`.
 
+**Erros e corpo JSON**: erros saem como `ProblemDetail` (RFC 9457) com `detail` em pt-BR e, na validação, `errors: {campo:
+mensagem}`. O corpo é lido de forma estrita (`config/JsonConfig`): cada campo no tipo do DTO, sem conversão (`"homeCard": 5`,
+`"weeklyDay": 3.5`, `"amount": "12.50"`, `"name": 5`, `"type": 0` ou `""` em número/booleano → `400` "Dados inválidos na
+requisição."; enum pelo número ou fora da lista → `400` "Opção desconhecida na requisição."), chave repetida → `400`, sem
+repetir o valor enviado. Campo desconhecido é ignorado (front de outra versão e arquivos antigos da conta continuam valendo);
+inteiro em campo decimal e `""` em data/mês continuam aceitos. `Content-Type` que a rota não aceita → `415` "Formato do corpo
+não suportado.". Parâmetro de rota/consulta com tipo errado → `400` "Parâmetro inválido na requisição.".
+
 ### Auth / usuários
 
 | Método | Rota | Descrição |
@@ -778,7 +786,7 @@ Erros seguem RFC 9457 (`application/problem+json`), com `errors: {campo: mensage
 
 ```
 src/main/java/com/lifepedia/api/
-├── config/        SecurityConfig (JWT, cookie, CORS, BCrypt), SecurityFilters (CSRF, rate limit), WebConfig
+├── config/        SecurityConfig (JWT, cookie, CORS, BCrypt), SecurityFilters (CSRF, rate limit), WebConfig, JsonConfig (JSON de entrada estrito)
 │                  (interceptors), propriedades
 ├── shared/        BaseEntity, exceções, handler global, CurrentUser, RateLimiter, Paging/PageResponse,
 │                  image/ (validação e gravação de imagens), net/SafeHttpClient (busca de URL do usuário, anti-SSRF)
