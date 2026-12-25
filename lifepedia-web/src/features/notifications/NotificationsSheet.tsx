@@ -1,4 +1,4 @@
-import { CheckCheckIcon, Loader2Icon } from 'lucide-react'
+import { CheckCheckIcon, Loader2Icon, MoonIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -24,25 +24,32 @@ export function NotificationsSheet({ open, onOpenChange }: Props) {
   const items = data?.pages.flatMap((p) => p.items) ?? []
   const hasUnread = items.some((n) => !n.read)
 
+  function go(link: string) {
+    onOpenChange(false)
+    navigate(link)
+  }
+
   function view(n: AppNotification) {
     if (!n.read) markRead.mutate(n.id)
-    onOpenChange(false)
-    navigate(notificationContent(n).link)
+    go(notificationContent(n).link)
   }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 sm:max-w-md">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-sm">
         <SheetHeader className="border-b">
           <SheetTitle>Notificações</SheetTitle>
-          <SheetDescription className="flex items-center justify-between gap-2">
-            Convites e avisos para você.
+          <SheetDescription>Convites e avisos para você.</SheetDescription>
+          <div className="flex flex-wrap items-center gap-1">
+            <Button variant="ghost" size="sm" className="-ml-2 min-h-11 sm:min-h-8" onClick={() => go('/notificacoes/preferencias')}>
+              <SlidersHorizontalIcon /> Preferências
+            </Button>
             {hasUnread && (
-              <Button variant="ghost" size="sm" className="-my-1" disabled={markAll.isPending} onClick={() => markAll.mutate()}>
+              <Button variant="ghost" size="sm" className="min-h-11 sm:min-h-8" disabled={markAll.isPending} onClick={() => markAll.mutate()}>
                 <CheckCheckIcon /> Marcar todas como lidas
               </Button>
             )}
-          </SheetDescription>
+          </div>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {isLoading ? (
@@ -63,7 +70,14 @@ export function NotificationsSheet({ open, onOpenChange }: Props) {
                     </Avatar>
                     <div className="min-w-0 flex-1 space-y-1">
                       <p className="text-sm leading-snug">{content.text}</p>
-                      <p className="text-xs text-muted-foreground">{formatRelative(n.createdAt)}</p>
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        {formatRelative(n.createdAt)}
+                        {n.held && (
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-muted px-2 py-0.5 font-medium">
+                            <MoonIcon className="size-3" aria-hidden /> Chegou no silêncio
+                          </span>
+                        )}
+                      </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {!n.read && <span className="size-2 rounded-full bg-primary" aria-label="Não lida" />}

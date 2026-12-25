@@ -27,7 +27,7 @@ public class NotificationController {
         this.service = service;
     }
 
-    /** Mais recentes primeiro; {@code size} até 50. */
+    /** Só as do sino (fora do resumo e do silêncio), mais recentes primeiro; {@code size} até 50. */
     @GetMapping
     public PageResponse<NotificationResponse> list(@AuthenticationPrincipal Jwt jwt,
                                                    @RequestParam(defaultValue = "0") int page,

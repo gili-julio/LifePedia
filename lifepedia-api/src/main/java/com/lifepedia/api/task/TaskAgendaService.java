@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -174,6 +175,30 @@ public class TaskAgendaService {
         return result;
     }
 
+    /** Hábito pessoal com a maior sequência de concluídos entre as datas (retrospectiva do ano). */
+    public record BestHabit(String title, int best) {
+    }
+
+    /** Maior sequência entre os hábitos pessoais de {@code from} a {@code to} (até hoje); vazio sem nenhum concluído. */
+    @Transactional(readOnly = true)
+    public Optional<BestHabit> bestHabit(UUID userId, LocalDate from, LocalDate to) {
+        LocalDate today = service.today();
+        LocalDate upper = min(to, today);
+        if (upper.isBefore(from)) return Optional.empty();
+        List<Task> found = tasks.personalHabitsBetween(userId, from, upper);
+        if (found.isEmpty()) return Optional.empty();
+        Map<UUID, Map<LocalDate, TaskOccurrence>> rows = rowsByTask(occurrences.between(ids(found), from, upper));
+        BestHabit result = null;
+        for (Task task : found) {
+            Map<LocalDate, TaskOccurrence> taskRows = rows.getOrDefault(task.getId(), Map.of());
+            HabitStats stats = HabitStats.of(habitDates(task, from, upper), d -> habitDay(taskRows.get(d), d, today), from);
+            if (stats.best() > 0 && (result == null || stats.best() > result.best())) {
+                result = new BestHabit(task.getTitle(), stats.best());
+            }
+        }
+        return Optional.ofNullable(result);
+    }
+
     /**
      * Ocorrência pendente mostrada entre {@code from} e {@code to}, com horário e responsáveis (para os avisos).
      *
@@ -186,6 +211,11 @@ public class TaskAgendaService {
     public List<Pending> pending(List<Task> found, LocalDate from, LocalDate to) {
         Map<UUID, Map<LocalDate, TaskOccurrence>> rows = rowsByTask(found.isEmpty() ? List.of()
                 : occurrences.window(ids(found), from, to));
+        Set<UUID> everyoneGroups = found.stream().filter(t -> t.getGroupId() != null && t.isAllMembers())
+                .map(Task::getGroupId).collect(Collectors.toSet());
+        Map<UUID, List<UUID>> groupMembers = everyoneGroups.isEmpty() ? Map.of()
+                : members.findByGroupIdInOrderByCreatedAtAsc(everyoneGroups).stream().collect(Collectors.groupingBy(
+                        GroupMember::getGroupId, Collectors.mapping(GroupMember::getUserId, Collectors.toList())));
         List<Pending> result = new ArrayList<>();
         for (Task task : found) {
             Map<LocalDate, TaskOccurrence> taskRows = rows.getOrDefault(task.getId(), Map.of());
@@ -195,7 +225,8 @@ public class TaskAgendaService {
                 LocalDate shown = row != null && row.getMovedTo() != null ? row.getMovedTo() : date;
                 if (shown.isBefore(from) || shown.isAfter(to)) continue;
                 List<UUID> people = task.getGroupId() == null ? List.of()
-                        : TaskService.assignees(task, date, row, service.members(task)).stream()
+                        : TaskService.assignees(task, date, row, task.isAllMembers()
+                        ? groupMembers.getOrDefault(task.getGroupId(), List.of()) : List.of()).stream()
                         .filter(p -> row == null || !row.getDoneBy().contains(p)).toList();
                 result.add(new Pending(task, date, shown,
                         row != null && row.getDueTime() != null ? row.getDueTime() : task.getDueTime(),

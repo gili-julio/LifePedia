@@ -85,6 +85,13 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
             """)
     List<Task> habits(UUID userId, UUID groupId, LocalDate since);
 
+    /** Hábitos pessoais (inclusive encerrados) que podem ter dia entre {@code from} e {@code to}. */
+    @Query("""
+            select t from Task t where t.userId = :userId and t.habit = true and t.dueDate <= :to
+              and (t.repeatUntil is null or t.repeatUntil >= :from)
+            """)
+    List<Task> personalHabitsBetween(UUID userId, LocalDate from, LocalDate to);
+
     /** Tarefas com lembrete que podem ter ocorrência de {@code from} a {@code to} (de todos os donos). */
     @Query("""
             select t from Task t where t.reminderMinutes is not null and t.dueDate is not null and t.completedAt is null
@@ -92,6 +99,17 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
                 or exists (select 1 from TaskOccurrence o where o.taskId = t.id and o.movedTo between :from and :to))
             """)
     List<Task> withReminders(LocalDate from, LocalDate to);
+
+    /** Tarefas pessoais das pessoas e dos grupos delas que podem ter ocorrência pendente de {@code from} a {@code to} (resumo). */
+    @Query("""
+            select t from Task t where (t.userId in :userIds
+                   or t.groupId in (select m.groupId from GroupMember m where m.userId in :userIds))
+              and t.dueDate is not null
+              and ((t.completedAt is null and t.dueDate <= :to and (t.repeatUntil is null or t.repeatUntil >= :from))
+                or exists (select 1 from TaskOccurrence o where o.taskId = t.id and o.movedTo between :from and :to))
+            """)
+    List<Task> digestAgenda(Collection<UUID> userIds, LocalDate from, LocalDate to);
+
 
     /** Grupos com tarefa que pode ter ocorrência pendente em {@code day}. */
     @Query("""

@@ -28,9 +28,13 @@ import {
   UsersIcon,
   TagIcon,
   GraduationCapIcon,
+  NewspaperIcon,
+  CalendarRangeIcon,
 } from 'lucide-react'
 import { formatDate } from '@/lib/format'
 import { Amount } from './Amount'
+import { joinParts, partTexts } from './digest'
+import { moduleList, noticeCount } from './preferences'
 import type { ReactNode } from 'react'
 import type { AppNotification } from './types'
 
@@ -243,6 +247,37 @@ export function notificationContent(n: AppNotification): Content {
       return { text: <>{strong(n.data.name)}: {schoolText(n.data)}</>, link: `/escola/materias/${n.data.courseId}`, icon: GraduationCapIcon }
     case 'CARD_REMINDER':
       return { text: <>{strong(n.data.cardName)}: {cardText(n.data)}</>, link: `/financeiro/carteira/${n.data.cardId}`, icon: CreditCardIcon }
+    case 'DAILY_DIGEST': {
+      const link = `/notificacoes/resumo/${n.id}`
+      if (n.data.parts === undefined) {
+        const modules = moduleList(n.data.modules)
+        return {
+          text: <>Resumo do dia: {strong(noticeCount(Number(n.data.count ?? 0)))}{modules ? <> de {modules}</> : null}</>,
+          link,
+          icon: NewspaperIcon,
+        }
+      }
+      const items = partTexts(n.data.parts)
+      const notices = Number(n.data.notices ?? 0)
+      if (notices > 0) items.push(noticeCount(notices))
+      return { text: <>Seu dia: {strong(joinParts(items))}</>, link, icon: NewspaperIcon }
+    }
+    case 'WEEKLY_DIGEST': {
+      const done = Number(n.data.done ?? 0)
+      const ahead = partTexts(n.data.parts)
+      return {
+        text: (
+          <>
+            Sua semana:{' '}
+            {done > 0 && <>{strong(`${done} ${done === 1 ? 'tarefa concluída' : 'tarefas concluídas'}`)}{ahead.length ? '. ' : ''}</>}
+            {ahead.length > 0 && <>{done > 0 ? 'Vem aí' : 'vem aí'} {strong(joinParts(ahead))}</>}
+            {done === 0 && !ahead.length && 'veja o resumo'}
+          </>
+        ),
+        link: `/notificacoes/resumo/${n.id}`,
+        icon: CalendarRangeIcon,
+      }
+    }
     default:
       return { text: 'Nova notificação', link: '/', icon: BellIcon }
   }

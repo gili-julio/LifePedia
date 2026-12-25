@@ -6,6 +6,9 @@ import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -16,6 +19,18 @@ public final class PushTexts {
     private static final String APP = "LifePedia";
     private static final String IMPORT_LINK = "/financeiro/importar";
     private static final String INTEGRATIONS_LINK = "/integracoes";
+    /** Partes do resumo no push (até 3; o resto soma em "mais N itens"). */
+    private static final int MAX_PARTS = 3;
+    /** Nome de cada parte (singular, plural), na ordem do texto; espelha {@code digestParts} no front. */
+    private static final String[][] PART_LABELS = {
+            {"EVENTS", "compromisso", "compromissos"},
+            {"TASKS", "tarefa", "tarefas"},
+            {"HABITS", "hábito", "hábitos"},
+            {"BILLS", "conta vencendo", "contas vencendo"},
+            {"SCHOOL", "item da Escola", "itens da Escola"},
+            {"DELIVERIES", "entrega", "entregas"},
+            {"VEHICLES", "lembrete de veículo", "lembretes de veículo"},
+    };
 
     private PushTexts() {
     }
@@ -94,13 +109,82 @@ public final class PushTexts {
             case PRICE_ALERT -> new PushMessage(data.getOrDefault("name", APP), priceText(data),
                     "/precos/" + URLEncoder.encode(data.getOrDefault("watchId", ""), StandardCharsets.UTF_8),
                     type.name() + ":" + data.get("watchId"), false);
+            case DAILY_DIGEST -> new PushMessage(APP, digestText(data), "/", "digest", false);
+            case WEEKLY_DIGEST -> new PushMessage(APP, weekText(data), "/", "weekly-digest", false);
         };
+    }
+
+    /**
+     * Resumo do dia ou da semana: abre a tela do resumo; a tag faz o de hoje substituir o de ontem. Só contagens: nunca
+     * valores, nomes de pessoas nem títulos.
+     */
+    public static PushMessage digest(NotificationType type, UUID id, Map<String, String> data) {
+        boolean week = type == NotificationType.WEEKLY_DIGEST;
+        return new PushMessage(APP, week ? weekText(data) : digestText(data), "/notificacoes/resumo/" + id,
+                week ? "weekly-digest" : "digest", false);
     }
 
     /** Mensagem nova no chat; a tag por grupo faz a última substituir as anteriores. */
     public static PushMessage chat(UUID groupId, String groupName, String author, String body) {
         String text = body.length() > 140 ? body.substring(0, 139) + "…" : body;
         return new PushMessage(groupName, author + ": " + text, "/grupos/" + groupId + "?aba=chat", "chat:" + groupId, true);
+    }
+
+    /** "Seu dia: 3 compromissos, 2 contas vencendo e 1 aviso" (resumo antigo, sem partes: "N avisos para ver"). */
+    private static String digestText(Map<String, String> data) {
+        if (!data.containsKey("parts")) {
+            String count = data.getOrDefault("count", "0");
+            return "Seu resumo do dia: " + count + ("1".equals(count) ? " aviso" : " avisos") + " para ver";
+        }
+        List<String> items = partTexts(data.get("parts"));
+        int notices = number(data.get("notices"));
+        if (notices > 0) items.add(notices + (notices == 1 ? " aviso" : " avisos"));
+        return "Seu dia: " + join(items);
+    }
+
+    /** "Sua semana: 12 tarefas concluídas. Vem aí 5 compromissos e 2 contas vencendo". */
+    private static String weekText(Map<String, String> data) {
+        int done = number(data.get("done"));
+        List<String> ahead = partTexts(data.get("parts"));
+        String past = done > 0 ? done + (done == 1 ? " tarefa concluída" : " tarefas concluídas") : null;
+        String next = ahead.isEmpty() ? null : "vem aí " + join(ahead);
+        if (past == null) return next == null ? "Seu resumo da semana" : "Sua semana: " + next;
+        return "Sua semana: " + past + (next == null ? "" : ". " + Character.toUpperCase(next.charAt(0)) + next.substring(1));
+    }
+
+    /** Até {@link #MAX_PARTS} partes na ordem fixa; o resto vira "mais N itens". */
+    private static List<String> partTexts(String parts) {
+        Map<String, Integer> counts = new HashMap<>();
+        if (parts != null && !parts.isBlank()) {
+            for (String item : parts.split(",")) {
+                String[] pair = item.split(":");
+                if (pair.length == 2) counts.put(pair[0], number(pair[1]));
+            }
+        }
+        List<String> texts = new ArrayList<>();
+        int rest = 0;
+        for (String[] label : PART_LABELS) {
+            int n = counts.getOrDefault(label[0], 0);
+            if (n <= 0) continue;
+            if (texts.size() < MAX_PARTS) texts.add(n + " " + (n == 1 ? label[1] : label[2]));
+            else rest += n;
+        }
+        if (rest > 0) texts.add("mais " + rest + (rest == 1 ? " item" : " itens"));
+        return texts;
+    }
+
+    private static String join(List<String> items) {
+        if (items.isEmpty()) return "nada novo";
+        if (items.size() == 1) return items.getFirst();
+        return String.join(", ", items.subList(0, items.size() - 1)) + " e " + items.getLast();
+    }
+
+    private static int number(String value) {
+        try {
+            return value == null ? 0 : Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private static String deliveryText(Map<String, String> data) {

@@ -18,6 +18,8 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, UUID> 
 
     List<GroupMember> findByGroupIdOrderByCreatedAtAsc(UUID groupId);
 
+    List<GroupMember> findByGroupIdInOrderByCreatedAtAsc(Collection<UUID> groupIds);
+
     long countByGroupId(UUID groupId);
 
     long countByUserId(UUID userId);
