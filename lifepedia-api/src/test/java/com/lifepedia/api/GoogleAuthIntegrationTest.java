@@ -1,7 +1,6 @@
 package com.lifepedia.api;
 
 import com.lifepedia.api.auth.GoogleIdentity;
-import com.lifepedia.api.auth.GoogleTokenVerifier;
 import com.lifepedia.api.shared.BusinessException;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
@@ -11,7 +10,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import java.time.Instant;
@@ -19,18 +17,17 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest(properties = "lifepedia.google.client-id=test-client.apps.googleusercontent.com")
+@SpringBootTest(properties = {"lifepedia.google.client-id=test-client.apps.googleusercontent.com",
+        "lifepedia.admin.email=" + GoogleAuthIntegrationTest.ADMIN_EMAIL})
 @AutoConfigureMockMvc
 class GoogleAuthIntegrationTest extends ApiTestSupport {
 
-    /** Mesmo e-mail de {@code lifepedia.admin.email} no perfil de teste (só este teste usa neste contexto). */
-    private static final String ADMIN_EMAIL = "admin-fixo@lifepedia.dev";
-
-    @MockitoBean
-    GoogleTokenVerifier google;
+    /** Admin deste contexto, diferente do fixo dos outros testes: o banco é o mesmo e aqui a conta ainda não pode existir. */
+    static final String ADMIN_EMAIL = "admin-google@lifepedia.dev";
 
     @Test
     void configExposesClientId() {
@@ -179,7 +176,7 @@ class GoogleAuthIntegrationTest extends ApiTestSupport {
 
     @Test
     void invalidCredentialIsRejected() {
-        when(google.verify("ruim")).thenThrow(new BusinessException(HttpStatus.UNAUTHORIZED, "inválido"));
+        doThrow(new BusinessException(HttpStatus.UNAUTHORIZED, "inválido")).when(google).verify("ruim");
         assertThat(googleLogin("ruim", false)).hasStatus(401);
     }
 
@@ -220,7 +217,7 @@ class GoogleAuthIntegrationTest extends ApiTestSupport {
 
     private String google(String sub, String email, boolean verified, Instant issuedAt) {
         String credential = "cred-" + UUID.randomUUID();
-        when(google.verify(credential)).thenReturn(new GoogleIdentity(sub, email, verified, "Pessoa Google", issuedAt));
+        doReturn(new GoogleIdentity(sub, email, verified, "Pessoa Google", issuedAt)).when(google).verify(credential);
         return credential;
     }
 

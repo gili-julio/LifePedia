@@ -1,7 +1,6 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.vehicle.FipeClient;
 import com.lifepedia.api.vehicle.FipeClient.Price;
 import com.lifepedia.api.vehicle.VehicleReminderJob;
 import org.junit.jupiter.api.Test;
@@ -9,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,9 +25,6 @@ import static org.mockito.Mockito.when;
 @SpringBootTest
 @AutoConfigureMockMvc
 class VehicleIntegrationTest extends ApiTestSupport {
-
-    @MockitoBean
-    FipeClient fipe;
 
     @Autowired
     VehicleReminderJob reminders;

@@ -1,12 +1,10 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.auth.GoogleTokenVerifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -20,9 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @AutoConfigureMockMvc
 class AdminIntegrationTest extends ApiTestSupport {
-
-    @MockitoBean
-    GoogleTokenVerifier google;
 
     private static final String PASSWORD = "segredo123";
 
@@ -176,10 +171,6 @@ class AdminIntegrationTest extends ApiTestSupport {
             assertThat(json).extractingPath("$[?(@.key == 'GOOGLE_CALENDAR')].limit").asArray().containsExactly(100);
         });
         assertThat(send("GET", registerAndGetBearer(), "/api/admin/limits", null)).hasStatus(403);
-    }
-
-    private String fixedAdmin() {
-        return fixedAdmin(google);
     }
 
     private String register(String email) {

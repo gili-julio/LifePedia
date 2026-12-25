@@ -1,12 +1,15 @@
 # Perfil de testes (banco via Testcontainers).
 lifepedia:
   storage:
-    dir: ${java.io.tmpdir}/lifepedia-test-uploads
+    # Uma pasta por JVM de teste (test.fork vem do Surefire).
+    dir: ${java.io.tmpdir}/lifepedia-test-uploads-${test.fork:0}
   jwt:
     secret: test-only-secret-0123456789abcdef-0123456789
   auth:
     # Muitos cadastros do mesmo IP.
     ip-limit: 10000
+    # Hash rápido nos testes (produção usa 12).
+    bcrypt-strength: 4
   # Os testes chamam os agendamentos direto (TaskOverdueJob.notifyOverdue, TaskReminderJob.remind).
   scheduling:
     enabled: false

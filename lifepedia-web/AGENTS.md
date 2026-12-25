@@ -8,7 +8,7 @@ atualizada**). Aqui ficam só as regras do front. Mudou tela, rota, estrutura ou
 
 React 19 · TypeScript 6 · Vite 8 · Tailwind CSS v4 (sem `tailwind.config`, tema em `src/index.css`) ·
 shadcn/ui (estilo `radix-maia`: cantos bem arredondados, botões em pílula) · tema "Sóbrio Elétrico" (ver **Tema e cores**) · fonte Manrope (`@fontsource-variable/manrope`) · React Router 8 (data router) · TanStack Query 5 · React Hook Form + Zod 4 ·
-Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · Tiptap 3 + lowlight (editor das notas) · three.js + three-mesh-bvh + gltf-transform + meshoptimizer + fflate (maquetes 3D) · pdfjs-dist (histórico da Escola, lido no navegador) · next-themes · sonner · lucide-react. Lint com oxlint.
+Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · Tiptap 3 + lowlight (editor das notas) · three.js + three-mesh-bvh + gltf-transform + meshoptimizer + fflate (maquetes 3D) · pdfjs-dist (histórico da Escola, lido no navegador) · next-themes · sonner · lucide-react. Lint com oxlint. Testes com Vitest.
 
 ## Convenções
 
@@ -488,9 +488,12 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 ## Verificação
 
 ```bash
-npm run build && npm run lint
+npm run build && npm run lint && npm test
 ```
 
-O CI (`.github/workflows/web.yml`) roda os dois quando muda código em `lifepedia-web/` (só `.md` não dispara).
+O CI (`.github/workflows/web.yml`) roda os três quando muda código em `lifepedia-web/` (só `.md` não dispara).
+
+**Testes** (Vitest, `npm test`): só funções puras (`lib/`, utilitários e regras das features), em `<arquivo>.test.ts` ao
+lado do arquivo testado. Sem teste de componente nem de tela; o que depende de API se valida no navegador.
 
 Para testar no navegador: API no ar (compose da raiz) + `npm run dev`.

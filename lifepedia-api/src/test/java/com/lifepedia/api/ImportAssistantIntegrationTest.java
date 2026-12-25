@@ -3,7 +3,6 @@ package com.lifepedia.api;
 import com.jayway.jsonpath.JsonPath;
 import com.lifepedia.api.finance.importing.ImportDraftJob;
 import com.lifepedia.api.finance.importing.ImportDraftService;
-import com.lifepedia.api.shared.ai.GeminiClient;
 import com.lifepedia.api.shared.ai.GeminiClient.AiException;
 import com.lifepedia.api.shared.ai.GeminiClient.Attachment;
 import com.lifepedia.api.shared.ai.GeminiClient.Failure;
@@ -20,7 +19,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -51,9 +49,6 @@ class ImportAssistantIntegrationTest extends ApiTestSupport {
             {"format":"lifepedia/transactions@4","items":[{"descriptionNormal":"Padaria"},{"descriptionNormal":"Feira"}]}""";
     private static final String ROWS = """
             {"rows":"[{\\"key\\":\\"a\\"}]","itemCount":1}""";
-
-    @MockitoBean
-    GeminiClient gemini;
 
     @Autowired
     ImportDraftService drafts;

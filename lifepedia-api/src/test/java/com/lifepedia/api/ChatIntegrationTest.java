@@ -1,13 +1,11 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.chat.ChatStreams;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import java.util.List;
@@ -26,9 +24,6 @@ import static org.mockito.Mockito.verify;
 @SpringBootTest
 @AutoConfigureMockMvc
 class ChatIntegrationTest extends ApiTestSupport {
-
-    @MockitoSpyBean
-    ChatStreams streams;
 
     @Test
     void membersChatEditDeleteReplyAndReadState() {

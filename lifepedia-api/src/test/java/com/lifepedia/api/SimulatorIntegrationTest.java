@@ -1,14 +1,12 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.financing.BcbClient;
 import com.lifepedia.api.financing.CorrectionIndex;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.YearMonth;
 import java.util.List;
@@ -28,9 +26,6 @@ class SimulatorIntegrationTest extends ApiTestSupport {
     private static final String SAVED = "/api/finance/simulator/saved";
 
     private final YearMonth now = YearMonth.now();
-
-    @MockitoBean
-    BcbClient bcb;
 
     @Test
     void projectsTheBalanceWithChangesAndInvestment() {

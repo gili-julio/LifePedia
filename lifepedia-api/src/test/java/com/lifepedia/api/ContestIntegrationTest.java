@@ -1,13 +1,11 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.auth.GoogleTokenVerifier;
 import com.lifepedia.api.shared.ai.GeminiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 import java.util.UUID;
@@ -46,12 +44,6 @@ class ContestIntegrationTest extends ApiTestSupport {
               {"tipo":"DISCURSIVA","disciplina":"Banco de Dados %1$s","enunciado":"Explique ACID. %1$s",
                "padraoResposta":"Atomicidade, consistência, isolamento e durabilidade.",
                "criterios":[{"nome":"Conceitos","pontos":10},{"nome":"Exemplos","pontos":5}],"linhas":20}]}""";
-
-    @MockitoBean
-    GeminiClient gemini;
-
-    @MockitoBean
-    GoogleTokenVerifier google;
 
     @Test
     void adminBuildsTheBaseAndPeopleStudy() {
@@ -237,9 +229,5 @@ class ContestIntegrationTest extends ApiTestSupport {
         } catch (GeminiClient.AiException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    private String fixedAdmin() {
-        return fixedAdmin(google);
     }
 }

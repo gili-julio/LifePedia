@@ -97,7 +97,7 @@ class GeminiClientTest {
 
     @Test
     void respectsTheTimeout() {
-        delayMillis = 2000;
+        delayMillis = 600;
         assertThatThrownBy(() -> client(Duration.ofMillis(200)).generateJson("Leia", List.of()))
                 .isInstanceOfSatisfying(AiException.class, e -> assertThat(e.failure()).isEqualTo(Failure.TIMEOUT));
     }

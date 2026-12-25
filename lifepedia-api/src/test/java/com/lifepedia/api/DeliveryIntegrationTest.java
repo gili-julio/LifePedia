@@ -13,7 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -43,12 +42,6 @@ import static org.mockito.Mockito.when;
 class DeliveryIntegrationTest extends ApiTestSupport {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-
-    @MockitoBean
-    Track17Client track17;
-
-    @MockitoBean
-    CepClient cep;
 
     @Autowired
     DeliverySyncService sync;

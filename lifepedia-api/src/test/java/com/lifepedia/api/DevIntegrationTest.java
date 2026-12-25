@@ -12,10 +12,7 @@ import com.lifepedia.api.integration.code.CodeHost.RemoteMr;
 import com.lifepedia.api.integration.code.CodeHost.RemotePipeline;
 import com.lifepedia.api.integration.code.CodeHost.RemoteRepo;
 import com.lifepedia.api.integration.code.CodeHost.Snapshot;
-import com.lifepedia.api.integration.code.GitHubClient;
-import com.lifepedia.api.integration.code.GitLabClient;
 import com.lifepedia.api.integration.code.Pipelines;
-import com.lifepedia.api.shared.ai.GeminiClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +20,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -53,15 +49,6 @@ class DevIntegrationTest extends ApiTestSupport {
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private static final String OPENED = "Waiting for merge request";
     private static final String MERGED = "Free for tests";
-
-    @MockitoBean
-    GitLabClient gitlab;
-
-    @MockitoBean
-    GitHubClient github;
-
-    @MockitoBean
-    GeminiClient gemini;
 
     @Autowired
     IntegrationSyncService sync;

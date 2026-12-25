@@ -1,13 +1,11 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.planning.PriceReferenceService;
 import com.lifepedia.api.planning.PriceReferenceService.Match;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -27,10 +25,6 @@ import static org.mockito.Mockito.when;
 @SpringBootTest
 @AutoConfigureMockMvc
 class PlanningIntegrationTest extends ApiTestSupport {
-
-    /** Sem rede nos testes: a busca de produto parecido é simulada. */
-    @MockitoBean
-    PriceReferenceService references;
 
     private final YearMonth now = YearMonth.now();
 

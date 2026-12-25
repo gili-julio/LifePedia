@@ -1,12 +1,9 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.planning.LinkPreviewService;
 import com.lifepedia.api.planning.LinkPreviewService.StorePrice;
-import com.lifepedia.api.planning.PriceReferenceService;
 import com.lifepedia.api.price.PriceCheckService;
 import com.lifepedia.api.price.PriceFixtures;
-import com.lifepedia.api.shared.net.SafeHttpClient;
 import com.lifepedia.api.shared.net.SafeHttpClient.FetchException;
 import com.lifepedia.api.shared.net.SafeHttpClient.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -32,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
@@ -41,15 +38,6 @@ import static org.mockito.Mockito.when;
 class PriceIntegrationTest extends ApiTestSupport {
 
     private static final String STORE_URL = "https://loja.exemplo.com.br/fone-jbl";
-
-    @MockitoBean
-    SafeHttpClient http;
-
-    @MockitoBean
-    PriceReferenceService references;
-
-    @MockitoBean
-    LinkPreviewService stores;
 
     @Autowired
     PriceCheckService checks;
@@ -63,7 +51,7 @@ class PriceIntegrationTest extends ApiTestSupport {
         doAnswer(call -> new Response(URI.create(PriceFixtures.PRODUCT_URL), "text/html", StandardCharsets.UTF_8,
                 PriceFixtures.product(kabum.get()).getBytes(StandardCharsets.UTF_8)))
                 .when(http).get(eq(URI.create(PriceFixtures.PRODUCT_URL)), anyString(), anyInt(), any());
-        when(stores.storePrice(STORE_URL)).thenReturn(new StorePrice("Loja Exemplo", "Fone JBL", new BigDecimal("210.00"), false));
+        doReturn(new StorePrice("Loja Exemplo", "Fone JBL", new BigDecimal("210.00"), false)).when(stores).storePrice(STORE_URL);
     }
 
     @Test

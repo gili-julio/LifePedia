@@ -4,7 +4,6 @@ import com.jayway.jsonpath.JsonPath;
 import com.lifepedia.api.notification.digest.DailyDigestService;
 import com.lifepedia.api.notification.digest.WeeklyDigestService;
 import com.lifepedia.api.notification.push.PushMessage;
-import com.lifepedia.api.notification.push.PushService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +11,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,9 +32,6 @@ class DigestIntegrationTest extends ApiTestSupport {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
     private static final String SETTINGS = "/api/notifications/settings";
-
-    @MockitoBean
-    PushService push;
 
     @Autowired
     DailyDigestService daily;

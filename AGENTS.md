@@ -657,7 +657,7 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
 
 ```bash
 cd lifepedia-api && ./mvnw checkstyle:check && ./mvnw test   # testes precisam do Docker (Testcontainers)
-cd lifepedia-web && npm run build && npm run lint
+cd lifepedia-web && npm run build && npm run lint && npm test
 docker compose up -d --build             # na raiz: sobe tudo e confere em http://localhost:3080
 ```
 
@@ -665,7 +665,7 @@ docker compose up -d --build             # na raiz: sobe tudo e confere em http:
 
 - `api.yml` (só se mudar código/config em `lifepedia-api/**`; `.md` não conta): Checkstyle, testes e build da imagem
   Docker (sem publicar).
-- `web.yml` (só se mudar código/config em `lifepedia-web/**`; `.md` não conta): lint (oxlint) e build (tsc + vite).
+- `web.yml` (só se mudar código/config em `lifepedia-web/**`; `.md` não conta): lint (oxlint), testes (Vitest) e build (tsc + vite).
 - `secrets.yml` (sempre, inclusive docs: segredo também vaza em `.md`): gitleaks nos commits; segredo commitado falha o check.
 
 Novo projeto (ex.: `lifepedia-mobile`) ganha o próprio workflow com filtro `paths` da pasta dele (e `!pasta/**/*.md`). Workflow com filtro

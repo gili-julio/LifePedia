@@ -8,6 +8,8 @@ API REST do [LifePedia](../README.md). Spring Boot 4 · Java 21 · PostgreSQL 17
 cd .. && docker compose up -d db && cd lifepedia-api     # Postgres em localhost:5440 (compose da raiz)
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev    # API em http://localhost:8080, lendo ../.env
 ./mvnw test                                              # testes com Testcontainers (Docker precisa estar rodando)
+./mvnw test -Dtest='!*IntegrationTest'                   # só os unitários, sem Docker
+./mvnw test -Dtest=TaskIntegrationTest                   # só uma classe
 ./mvnw checkstyle:check                                  # estilo (checkstyle.xml); também roda no CI
 ```
 

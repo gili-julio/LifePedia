@@ -68,6 +68,8 @@ lifepedia:
     lockout-window: 15m
     # Sessão com "Lembrar de mim" (sem ele vale lifepedia.jwt.expiration e o cookie some ao fechar o navegador).
     remember-for: 30d
+    # Custo do BCrypt; hashes com custo diferente são refeitos no login.
+    bcrypt-strength: 12
   admin:
     # E-mail da conta que é sempre admin (dá acesso ao /admin e não pode perder o acesso). Vazio = nenhuma fixa.
     email: ${ADMIN_EMAIL:}

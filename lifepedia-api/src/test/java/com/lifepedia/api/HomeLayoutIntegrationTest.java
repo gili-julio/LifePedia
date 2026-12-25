@@ -1,9 +1,6 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.planning.LinkPreviewService;
-import com.lifepedia.api.planning.PriceReferenceService;
-import com.lifepedia.api.shared.net.SafeHttpClient;
 import com.lifepedia.api.shared.net.SafeHttpClient.FetchException;
 import com.lifepedia.api.user.HomeCard;
 import org.flywaydb.core.Flyway;
@@ -15,7 +12,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -48,15 +44,6 @@ class HomeLayoutIntegrationTest extends ApiTestSupport {
     private static final String LAYOUT = "/api/users/me/home-layout";
     private static final String SETTINGS = "/api/notifications/settings";
     private static final List<String> DEFAULT = Arrays.stream(HomeCard.values()).map(Enum::name).toList();
-
-    @MockitoBean
-    SafeHttpClient http;
-
-    @MockitoBean
-    PriceReferenceService references;
-
-    @MockitoBean
-    LinkPreviewService stores;
 
     @Autowired
     PostgreSQLContainer postgres;
@@ -118,7 +105,8 @@ class HomeLayoutIntegrationTest extends ApiTestSupport {
                 String change = "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(password, next);
                 CountDownLatch start = new CountDownLatch(1);
                 List<Future<Integer>> results = List.of(
-                        pool.submit(() -> status(start, alice, LAYOUT, "{\"order\":%s,\"hidden\":[]}".formatted(notesFirst()))),
+                        pool.submit(() -> status(start, alice, LAYOUT,
+                                "{\"order\":%s,\"hidden\":[\"DAY_DIGEST\"]}".formatted(notesFirst()))),
                         pool.submit(() -> status(start, alice, SETTINGS, settings(zone, false))),
                         pool.submit(() -> status(start, alice, "/api/users/me/preferences",
                                 "{\"sidebarIcons\":true,\"hiddenModules\":[\"DEV\"]}")),

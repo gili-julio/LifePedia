@@ -141,7 +141,7 @@ class RetrospectiveIntegrationTest extends ApiTestSupport {
         jdbc.sql("""
                         insert into school_enrollments (id, user_id, kind, course, active, color, scale, pass_average, low_average,
                                                         min_unit, min_attendance, position, created_at, updated_at)
-                        values (:id, :u, 'GRADUATION', 'Engenharia Inventada', true, '#c2410c', 'NUMERIC', 7, 5, 3, 75, 0,
+                        values (:id, :u, 'UNDERGRADUATE', 'Engenharia Inventada', true, '#c2410c', 'NUMERIC', 7, 5, 3, 75, 0,
                                 now(), now())""")
                 .param("id", enrollment).param("u", aliceId).update();
         course(enrollment, aliceId, (year - 1) + ".2", "APR", 60, "9");

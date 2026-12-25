@@ -7,11 +7,7 @@ import com.lifepedia.api.integration.IntegrationProvider;
 import com.lifepedia.api.integration.IntegrationSyncService;
 import com.lifepedia.api.integration.code.CodeHost.Identity;
 import com.lifepedia.api.integration.code.CodeHost.Snapshot;
-import com.lifepedia.api.integration.code.GitHubClient;
-import com.lifepedia.api.integration.code.GitLabClient;
-import com.lifepedia.api.integration.duolingo.DuolingoClient;
 import com.lifepedia.api.integration.duolingo.DuolingoClient.Profile;
-import com.lifepedia.api.integration.google.GoogleCalendarClient;
 import com.lifepedia.api.integration.google.GoogleCalendarClient.RemoteEvent;
 import com.lifepedia.api.integration.google.GoogleCalendarClient.Tokens;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +19,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import java.net.URI;
@@ -49,18 +44,6 @@ import static org.mockito.Mockito.when;
 @AutoConfigureMockMvc
 class IntegrationIntegrationTest extends ApiTestSupport {
 
-    @MockitoBean
-    GitLabClient gitlab;
-
-    @MockitoBean
-    GitHubClient github;
-
-    @MockitoBean
-    GoogleCalendarClient google;
-
-    @MockitoBean
-    DuolingoClient duolingo;
-
     @Autowired
     IntegrationSyncService sync;
 
@@ -71,7 +54,7 @@ class IntegrationIntegrationTest extends ApiTestSupport {
     void providers() throws IntegrationException {
         when(gitlab.provider()).thenReturn(IntegrationProvider.GITLAB);
         when(github.provider()).thenReturn(IntegrationProvider.GITHUB);
-        when(google.enabled()).thenReturn(true);
+        when(calendar.enabled()).thenReturn(true);
         when(gitlab.snapshot(any(), any(), any(), any())).thenReturn(new Snapshot(List.of(), List.of(), List.of()));
     }
 
@@ -192,7 +175,7 @@ class IntegrationIntegrationTest extends ApiTestSupport {
     @Test
     void googleCalendarByOAuth() throws IntegrationException {
         String me = registerAndGetBearer();
-        when(google.authorizeUrl(anyString(), anyString())).thenAnswer(call -> URI.create("https://accounts.google.com/auth?state="
+        when(calendar.authorizeUrl(anyString(), anyString())).thenAnswer(call -> URI.create("https://accounts.google.com/auth?state="
                 + URLEncoder.encode(call.getArgument(0), StandardCharsets.UTF_8)));
         MvcTestResult started = send("POST", me, "/api/integrations/google/start", null);
         String url = JsonPath.read(body(started), "$.url");
@@ -202,11 +185,11 @@ class IntegrationIntegrationTest extends ApiTestSupport {
         assertThat(browser.getPath()).isEqualTo("/api/integrations/google");
         assertThat(started.getResponse().getHeader(HttpHeaders.SET_COOKIE)).contains("SameSite=Lax").contains("Max-Age=600");
         String state = URLDecoder.decode(url.substring(url.indexOf("state=") + 6), StandardCharsets.UTF_8);
-        when(google.exchange(eq("codigo"), eq("http://localhost:5173/api/integrations/google/callback")))
+        when(calendar.exchange(eq("codigo"), eq("http://localhost:5173/api/integrations/google/callback")))
                 .thenReturn(new Tokens("access", "refresh", 3600, "google-sub-1", "maria@gmail.com", true));
         OffsetDateTime start = LocalDate.now(ZoneId.of("America/Sao_Paulo")).atTime(10, 0).atZone(ZoneId.of("America/Sao_Paulo"))
                 .toOffsetDateTime();
-        when(google.events(eq("access"), any(), any(), any())).thenReturn(List.of(
+        when(calendar.events(eq("access"), any(), any(), any())).thenReturn(List.of(
                 new RemoteEvent("primary:1", "Daily", start, start.plusMinutes(15), false, null, "https://meet.google.com/abc", null)));
 
         String other = registerAndGetBearer();

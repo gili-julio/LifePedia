@@ -38,7 +38,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   apagam → 401). Sessão e token nascem juntos em `TokenService.issue(user, remember)`; logout chama `revoke`.
   `SessionCleanupJob` apaga as vencidas (3h30).
 - Google: `GoogleTokenVerifier` (chaves públicas do Google, `iss`, `aud` = `GOOGLE_CLIENT_ID`, validade) → `GoogleIdentity`.
-  Em teste, `@MockitoBean GoogleTokenVerifier` (nada de rede). Sem `emailVerified`: não cria conta (400) nem vincula (409).
+  Em teste, `GoogleTokenVerifier` é spy da `ApiTestSupport` (simulado com `doReturn`, nada de rede). Sem `emailVerified`: não cria conta (400) nem vincula (409).
   Vínculo automático de conta com senha: `changePasswordHash(null)` + `revokeAll` + `passwordRemoved` na resposta. Login ou
   vínculo com e-mail confirmado igual ao da conta grava `User.markEmailVerified` (`email_verified_at`, V49) e publica
   `GoogleEmailVerifiedEvent` (o `AdminBootstrap` promove o
@@ -64,7 +64,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   thread virtual, sem transação; no máximo `MAX_RUNNING` leituras juntas (segura os arquivos na memória). Fim e falha só por
   `ImportDraftService.complete/fail`, que notificam na mesma transação. `ImportDraftJob` encerra leitura perdida (a API
   reiniciou) e apaga rascunho esquecido. Teto diário por `AiQuota.tryGlobal`. Prompt só em `ImportPrompt` (`ImportPromptTest`). HTTP só por `shared/ai/GeminiClient`
-  (`java.net.http`; `GeminiClientTest` com servidor local). Testes de integração usam `@MockitoBean GeminiClient`
+  (`java.net.http`; `GeminiClientTest` com servidor local). Testes de integração usam o `GeminiClient` simulado da `ApiTestSupport`
   (`ImportAssistantIntegrationTest`), sem rede. Limite `multipart` da API é o da importação; imagens têm 1 MB em
   `Images.uploadBytes`. Tudo fica na memória (`file-size-threshold`): documento não passa pelo disco.
 - **Admin** (`admin/`): acesso por `AdminAccess` (registrado em `SecurityConfig` para `/api/admin/**`) e de novo no
@@ -76,7 +76,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   pela fachada `delivery/TrackingQuota` e a da FIPE por `vehicle/FipeClient.quota`); serviço novo com cota = linha em `limits` + chave em `LimitKey`/`LIMIT_LABEL` no
   web. Gemini: `GEMINI_ALL` (todos os recursos, `AdminStats.aiUsedLastDay`) contra `AI_DAILY_LIMIT`; os por recurso só contam.
   Teste em `AdminIntegrationTest` (o perfil de teste fixa `lifepedia.admin.email`; o admin fixo entra por
-  `ApiTestSupport.fixedAdmin(google)`, Google com e-mail confirmado).
+  `ApiTestSupport.fixedAdmin()`, Google com e-mail confirmado).
 - **Arquitetura** (`architecture/`): acesso só por `ArchitectureAccess.require(projeto, usuário, papel mínimo)` (dono,
   compartilhamento direto ou por grupo do qual a pessoa é membro na hora; o maior papel vale). Arquivos só por
   `ArchitectureFiles` (`architecture/` no `STORAGE_DIR`, chave aleatória + extensão do `Type`; `receiveModel` copia o
@@ -100,7 +100,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   cookie `GoogleStateCookie` (HttpOnly, `SameSite=Lax`, path `/api/integrations/google`, 10 min) e o callback exige o mesmo
   `nonce` do cookie (`MessageDigest.isEqual`), uso único por `OneTimeUse` e apaga o cookie; `AUTH` = conta em `ERROR` + aviso uma vez, o resto só no histórico (20 por conta).
   Outros módulos usam só `IntegrationLinks` (conta da pessoa, `Connection`, `codeHost`, agenda, Duolingo). Testes em
-  `IntegrationIntegrationTest` e `DevIntegrationTest` com `@MockitoBean` dos clientes (`provider()` precisa de stub: a
+  `IntegrationIntegrationTest` e `DevIntegrationTest` com os clientes simulados da `ApiTestSupport` (`provider()` precisa de stub: a
   lista de `CodeHost` filtra por ele), `SecretBoxTest`, `PipelinesTest` e o caso de `exchange` no `SafeHttpClientTest`.
 - **Dev** (`dev/`): dono por `findByIdAndUserId`; conta e agenda validadas por `IntegrationLinks`. `DevSyncService` (um
   `AccountSyncer`) busca o retrato, move as raias (`dev_automations`: uma vez por MR e evento, só MR criado/aceito depois
@@ -119,7 +119,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   podem ser buscadas no Banco Central na hora); base pelo `SummaryService.history` (meses futuros trazem os fixos com
   fim e ajustes). Taxas só pela fachada `financing/MarketRates` (CDI e Selic são valores de `CorrectionIndex` com
   `correction = false`: `FinancingService` recusa como correção). Simulação salva guarda só o `Input` em JSON. Teste em
-  `SimulatorIntegrationTest` (`@MockitoBean BcbClient`).
+  `SimulatorIntegrationTest` (`BcbClient` (mock da `ApiTestSupport`)).
 - **Veículos** (`vehicle/`): papel só por `VehicleAccess.require(veículo, pessoa, mínimo)` (dono, amigo ou grupo com
   `vehicle_shares`; vale o maior; sem acesso 404, menor 403). Contas só em `VehicleMath` (puro, `VehicleMathTest`: ritmo
   dos últimos 180 dias, km de hoje até 90 dias, vencimento por km ou data, consumo entre tanques cheios, km rodados) e as
@@ -132,7 +132,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   transação. Avisos em `VehicleReminderJob.remind` (uma vez por etapa: `warned` no item/revisão/documento, zerado quando
   feito ou renovado). Fotos e comprovantes por `VehicleImageStore`; conta excluída apaga os do dono
   (`deleteUserImagesAfterCommit`). Saiu do grupo → `onMemberRemoved` tira o compartilhamento dos veículos dele ali. Teste
-  em `VehicleIntegrationTest` (`@MockitoBean FipeClient`).
+  em `VehicleIntegrationTest` (`FipeClient` (mock da `ApiTestSupport`)).
 - **Entregas** (`delivery/`): ver = dono ou membro do grupo da entrega (`visible`, senão 404); mudar = só o dono (`own`,
   membro → 403). HTTP só por `Track17Client` (17TRACK v2.4, 40 códigos por chamada, 3 por segundo: pausa de 400 ms) e
   `CepClient` (ViaCEP), via `SafeHttpClient`, fora de transação; `DeliverySyncService.sync` evita a mesma entrega em duas
@@ -141,14 +141,14 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `DELIVERY_UPDATE` só quando muda (`notified_status`), nunca na 1ª leitura; parada uma vez (`stall_warned`, volta a
   valer quando chega evento novo). Fotos por `DeliveryImageStore` (`STORAGE_DIR/deliveries`); conta excluída apaga
   (`deleteUserImagesAfterCommit`). Saiu do grupo → `onMemberRemoved` descompartilha. Cota para o admin pela fachada
-  `TrackingQuota`. Teste em `DeliveryIntegrationTest` com `@MockitoBean Track17Client` e `CepClient`.
+  `TrackingQuota`. Teste em `DeliveryIntegrationTest` com `Track17Client` e `CepClient` (mock da `ApiTestSupport`).
 - **Banco** (`finance/bank`): `BankRef` é `@Embedded` em ocasionais, fixos e itens de grupo; valide com `BankRef.clean`
   antes de gravar e passe nos `sync` do `GroupFinanceSync`. Soma por banco só em `BankReport`, nunca em SQL solto.
   Banco novo no catálogo = valor em `Bank` + entrada e logo no web (`src/lib/banks.ts`).
 - **Preços** (`price/`): rede só em `PriceCheckService.fetch` (fora de transação) e gravação em `apply`; contas em
   `PriceBook` (puro, `PriceBookTest`) e leitura do Buscapé em `BuscapeProduct` (puro, `__NEXT_DATA__`). Produto pelo
   `PriceReferenceService.findProductUrl` (só página de produto). Item do planejamento só pela fachada `PlanItemPrices`.
-  Teste com `@MockitoBean SafeHttpClient`, `PriceReferenceService` e `LinkPreviewService` (`PriceIntegrationTest`).
+  Teste com `SafeHttpClient` e `LinkPreviewService` (spies) e `PriceReferenceService` (mock), todos da `ApiTestSupport` (`PriceIntegrationTest`).
 - **Entregas, passos à mão**: `status` é sempre `DeliveryTimeline.settle` (rastreio + passos) via `DeliverySteps.settle`;
   nunca grave `status` direto. Transportadora pelo `DeliveryCarrier.wanted` (escolha ou formato do código);
   `carrier_requested` evita trocar de novo no 17TRACK.
@@ -206,7 +206,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   Open Graph, microdados, Amazon) — loja nova ⇒ caso em `LinkMetadataParserTest` com HTML de exemplo, sem rede.
   Produto parecido: `PriceReferenceService` (lê `__NEXT_DATA__` da busca do Buscapé) + `ProductMatcher` (números e
   modelos precisam bater; acessório/usado descartado; variante não pedida penalizada) — ajuste de regra ⇒ caso em
-  `ProductMatcherTest`. Testes de integração usam `@MockitoBean PriceReferenceService` (nada de rede em teste).
+  `ProductMatcherTest`. Testes de integração usam o `PriceReferenceService` simulado da `ApiTestSupport` (nada de rede em teste).
 - **Layout do Início** (`user/HomeCard`, `HomeLayout`): duas colunas em `users` (`home_order`, vazio = padrão; `home_hidden`),
   como `hidden_modules`. Gravar o layout só por `User.setHomeLayout` (ordem igual à padrão vira vazio), com a linha travada
   (`UserRepository.lockById`, também em `updatePreferences`); ler por `homeLayout()`/`isHomeCardVisible`. `homeCard` das
@@ -254,14 +254,14 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   parâmetros por fuso, sobre `notification_settings` + `users`); a fonte nunca procura candidatos sozinha.
   `data` do aviso e push só com contagens (nunca valor, título ou nome); a tela refaz as partes na hora (`DigestViewService`, rotas em `DigestController`). Testes em `DigestIntegrationTest`
   (partes, módulo escondido, parte tirada, push sem valor, semana idempotente no dia certo em Tóquio, validação,
-  isolamento, `/api/digest/today`) e `NotificationSettingsIntegrationTest` (`@MockitoBean PushService`; silêncio e resumo com instantes fixos no fuso de Tóquio).
+  isolamento, `/api/digest/today`) e `NotificationSettingsIntegrationTest` (`PushService` é spy da `ApiTestSupport`; silêncio e resumo com instantes fixos no fuso de Tóquio).
   Push com uma mensagem por pessoa (resumos): `PushService.sendEach(Map)` (uma consulta de aparelhos). Fuso sempre por
   `NotificationPolicy.zone` (fuso gravado inválido → o do app). Prévia `next` já considera o silêncio (`quiet`).
 - **Push** (`notification/push`): `PushService.send(userIds, PushMessage)` agenda para depois do commit (thread
   virtual; falha só loga). Cifra em `PushCrypto` (RFC 8291/8292, só JDK; testado em `PushCryptoTest` decifrando como o
   navegador). HTTP só pelo `PushGateway` (cliente criado no 1º envio, sem redirect) e só para `allowed-hosts`. Inscrição
   ligada a `user_sessions` (`ON DELETE SET NULL`); envio só com sessão válida (`findActive`). Teste em
-  `PushIntegrationTest` com `@MockitoBean PushGateway` e chaves geradas no teste (`@DynamicPropertySource`).
+  `PushIntegrationTest` com `pushGateway` simulado e chaves VAPID geradas na `ApiTestSupport` (`@DynamicPropertySource`, push ligado em todos os testes).
   O push do chat passa por `NotificationPolicy.pushable` (silêncio e módulo Grupos).
 - **Atividade de grupo**: rota nova de escrita sob `/api/groups/{groupId}/...` já conta como atividade
   (`GroupActivityInterceptor`, registrado em `config/WebConfig`); se não for atividade (preferência pessoal, consulta via
@@ -272,7 +272,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   **depois do commit** (`@TransactionalEventListener`), com "ping" a cada 25 s e até 5 conexões por usuário. Em
   memória: uma instância da API só. Cada stream guarda o `sid` e a validade do token: logout, `revokeOthers`/`revokeAll`
   (`SessionsRevokedEvent`) e token vencido (no ping) fecham os streams certos (`ChatStreamsTest`). Histórico por cursor (data + id), não por página. Leitura em `group_chat_reads`
-  (upsert nativo, sem entidade). Teste em `ChatIntegrationTest` (`@MockitoSpyBean ChatStreams`; o stream no MockMvc
+  (upsert nativo, sem entidade). Teste em `ChatIntegrationTest` (`ChatStreams` é spy da `ApiTestSupport`; o stream no MockMvc
   com `asyncExchange()`, senão o teste espera o SSE acabar).
 - **Investimentos**: categoria por `InvestmentCategories.isInvestment` (só despesa; nome normalizado). Resumos pessoal
   e de grupo separam `invested` em `Totals`/`MonthPoint`; `GroupSummaryService.reserve` soma a reserva do planejamento
@@ -340,7 +340,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `firstPaymentFactor` (parcela é linear no valor financiado). Gastos padrão em `FinancingCosts` (chaves estáveis: o
   front manda o valor editado pela chave). Banco Central só pelo `BcbClient` (via `SafeHttpClient`; falha = vazio, nunca
   exceção) e o resto lê do banco (`FinancingRateService`; busca na hora só se vazio, 1 vez por hora). Nos testes o
-  `BcbClient` é `@MockitoBean`. Parcelas sempre calculadas na leitura; nada de parcela gravada. Fixo da parte só pela
+  `BcbClient` é mock da `ApiTestSupport`. Parcelas sempre calculadas na leitura; nada de parcela gravada. Fixo da parte só pela
   fachada `finance/recurring/ScheduledFixed` (cria/atualiza/apaga com os ajustes mensais) e refeito em `syncFixed` a
   cada mudança (contrato, partes, extras); fixo apagado pela pessoa desliga a ligação. Teste em
   `FinancingIntegrationTest` (simulação, contrato, extras, fixo, gastos, aviso, grupo e isolamento).
@@ -354,7 +354,7 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   o mesmo caminho sem gravar; compromisso por `CommitmentLinks.create`; choque de horário pelos `CommitmentLinks.slots`;
   histórico dos índices em JSON no vínculo); entregue em `SchoolAssessmentService.done`. Com tarefa ligada, entregue é o
   estado da tarefa (`Context.doneAt` lê `TaskLinks.completedAt` uma vez por requisição); nunca leia `doneAt` direto. Saiu do grupo → `onMemberRemoved` descompartilha. Teste em `SchoolIntegrationTest`
-  (`@MockitoBean GeminiClient`).
+  (`GeminiClient` (mock da `ApiTestSupport`)).
 - **Concursos** (`contest/`): dados da pessoa por `findByIdAndUserId` (404); base de questões só pelo
   `ContestAdminService` (admin). Contas só em `ContestRules` (puro, `ContestRulesTest`: dificuldade, etapas da revisão,
   resultado por bloco com mínimos e "erro anula acerto", metas da semana). Resposta grava por `ContestProgress.record` (só
@@ -366,8 +366,8 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   Seed por `ContestSeeder` (versão em `contest_settings`). Gabarito fechado durante simulado aberto da pessoa
   (`ContestViews.runningAttempts` sobre `ContestAttemptRepository.openWithQuestions`, prazo + `GRACE_MINUTES`): `mine.lockedAttemptId`
   na lista e no detalhe, `revealLocked`, `answer`/`essay` → 409. Links da
-  importação só `http(s)` com host (`ContestImporter.url`). Teste em `ContestIntegrationTest` (`@MockitoBean GeminiClient`
-  e `GoogleTokenVerifier`, para o admin fixo).
+  importação só `http(s)` com host (`ContestImporter.url`). Teste em `ContestIntegrationTest` (`GeminiClient` e
+  `GoogleTokenVerifier` da `ApiTestSupport`, este para o admin fixo).
 
 - **Retrospectiva** (`retrospective/`): só leitura, nada gravado. Contas do ano em `RetrospectiveQueries` (`JdbcClient`, uma
   consulta agregada por bloco, sempre com `:id` = usuário do JWT; período em `Range`: dias para colunas `date`, instantes no
@@ -383,15 +383,32 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
 
 - Integração com **Testcontainers** (`TestcontainersConfiguration`, Postgres 17) + `MockMvcTester`, perfil `test`
   (`src/test/resources/application-test.yml`: segredo de teste e limite por IP alto).
-- Estenda `ApiTestSupport` (cria usuário, pega categoria por nome, envia requisições autenticadas).
+- Estenda `ApiTestSupport` (cria usuário, pega categoria por nome, envia requisições autenticadas, admin fixo).
+- **Um contexto Spring para a suíte toda** (só o `GoogleAuthIntegrationTest` tem outro, com o Google ligado). Por isso
+  nenhuma classe declara `@MockitoBean`, `@MockitoSpyBean`, `@DynamicPropertySource` ou `@TestPropertySource` própria:
+  cada combinação nova sobe outro contexto (cerca de 9 s). Cliente externo novo vira mock (ou spy) na `ApiTestSupport`;
+  nos spies, simule com `doReturn(...).when(spy)` (o `when(spy.metodo())` chama o método real). Os mocks voltam ao
+  padrão depois de cada teste.
+- Um Postgres por JVM (`TestcontainersConfiguration`, estático, sem `fsync`), dividido pelos contextos: dados de uma
+  classe aparecem nas outras. Nunca assuma banco vazio nem e-mail fixo livre (o admin fixo é criado por vários testes).
+- Uma JVM de teste, sequencial (os mocks são compartilhados), com `-XX:TieredStopAtLevel=1` no `argLine` do Surefire. `-Dtest.forks=N` roda N JVMs, cada uma com seu Postgres e sua pasta de uploads; no PC não ganhou
+  tempo, porque cada JVM sobe o contexto a frio.
+- Senha com BCrypt custo 4 no perfil de teste (`lifepedia.auth.bcrypt-strength`; produção 12).
+- Nada de `Thread.sleep` fixo: espere a condição (`verify(..., timeout(...))`, poll curto no banco).
 - Requisições sem `Authorization` precisam de `X-Requested-With` (constante `CSRF`), como no navegador.
 - Cada teste cria seu próprio usuário com e-mail aleatório; não dependa de ordem nem limpe o banco.
 - Cubra sempre: fluxo feliz, validação (400), isolamento entre usuários (404/400) e acesso sem token (401).
 
 ```bash
-./mvnw checkstyle:check   # regras em checkstyle.xml (também no CI)
-./mvnw test
+./mvnw checkstyle:check                                  # regras em checkstyle.xml (também no CI)
+./mvnw test                                              # tudo (cerca de 1 min; Docker precisa estar rodando)
+./mvnw test -Dtest='!*IntegrationTest'                   # só os unitários (sem Docker, segundos)
+./mvnw test -Dtest=TaskIntegrationTest                   # só uma classe (ou 'Task*IntegrationTest')
+./mvnw test -Dtest='TaskIntegrationTest#oneOffTasksOverdueCompleteUndoAndMove' # só um método
+./mvnw test -Dtest.forks=2                               # 2 JVMs em paralelo (cada uma com seu Postgres)
 ```
+
+Com `-o` (offline) o Maven não consulta o repositório remoto, o que poupa alguns segundos.
 
 **Checkstyle** (`checkstyle.xml`, rodado à parte, não no `package`, porque o Dockerfile não copia o arquivo):
 linha até 140 (conteúdo de text block liberado), sem tab, sem import coringa/não usado, nomes no padrão Java (logger

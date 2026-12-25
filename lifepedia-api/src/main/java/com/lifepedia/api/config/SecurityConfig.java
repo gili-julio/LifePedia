@@ -129,10 +129,10 @@ public class SecurityConfig {
         return decoder;
     }
 
-    /** BCrypt 12; hashes antigos são atualizados no login. */
+    /** BCrypt com o custo de {@code lifepedia.auth.bcrypt-strength}; hashes antigos são atualizados no login. */
     @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+    PasswordEncoder passwordEncoder(AuthProperties properties) {
+        return new BCryptPasswordEncoder(properties.bcryptStrength());
     }
 
     @Bean

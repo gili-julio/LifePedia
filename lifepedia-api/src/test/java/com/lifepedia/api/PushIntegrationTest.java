@@ -1,23 +1,15 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.notification.push.PushGateway;
+import com.lifepedia.api.notification.push.PushSubscriptionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.math.BigInteger;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.interfaces.ECPrivateKey;
 import java.security.interfaces.ECPublicKey;
-import java.security.spec.ECGenParameterSpec;
-import java.util.Base64;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,29 +31,19 @@ import static org.mockito.Mockito.when;
 @AutoConfigureMockMvc
 class PushIntegrationTest extends ApiTestSupport {
 
-    private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();
-    private static final KeyPair SERVER = p256();
-
-    @MockitoBean
-    PushGateway gateway;
-
-    @DynamicPropertySource
-    static void vapid(DynamicPropertyRegistry registry) {
-        registry.add("lifepedia.push.public-key", () -> B64.encodeToString(uncompressed((ECPublicKey) SERVER.getPublic())));
-        registry.add("lifepedia.push.private-key", () -> B64.encodeToString(fixed(((ECPrivateKey) SERVER.getPrivate()).getS())));
-        registry.add("lifepedia.push.subject", () -> "mailto:teste@lifepedia.dev");
-    }
+    @Autowired
+    PushSubscriptionRepository subscriptions;
 
     @BeforeEach
     void accept() throws Exception {
-        when(gateway.post(anyString(), any(), anyString(), anyInt(), anyBoolean())).thenReturn(201);
+        when(pushGateway.post(anyString(), any(), anyString(), anyInt(), anyBoolean())).thenReturn(201);
     }
 
     @Test
     void subscribeValidationAndConfig() {
         String alice = registerAndGetBearer();
         assertThat(send("GET", alice, "/api/push/config", null)).bodyJson().extractingPath("$.publicKey")
-                .isEqualTo(B64.encodeToString(uncompressed((ECPublicKey) SERVER.getPublic())));
+                .isEqualTo(VAPID_PUBLIC_KEY);
         assertThat(mvc.get().uri("/api/push/config").exchange()).hasStatus(401);
 
         assertThat(send("PUT", alice, "/api/push/subscription", subscription("http://fcm.googleapis.com/x", false))).hasStatus(400);
@@ -81,21 +63,21 @@ class PushIntegrationTest extends ApiTestSupport {
         assertThat(send("PUT", bob, "/api/push/subscription", subscription(bobEndpoint, false)))
                 .bodyJson().extractingPath("$.active").isEqualTo(true);
         assertThat(send("PUT", alice, "/api/push/subscription", subscription(aliceEndpoint, false))).hasStatusOk();
-        verify(gateway, timeout(5000)).post(eq(aliceEndpoint), any(), anyString(), anyInt(), eq(false));
-        verify(gateway, timeout(5000)).post(eq(bobEndpoint), any(), anyString(), anyInt(), eq(false));
-        clearInvocations(gateway);
+        verify(pushGateway, timeout(5000)).post(eq(aliceEndpoint), any(), anyString(), anyInt(), eq(false));
+        verify(pushGateway, timeout(5000)).post(eq(bobEndpoint), any(), anyString(), anyInt(), eq(false));
+        clearInvocations(pushGateway);
 
         send("POST", alice, "/api/friends/requests", "{\"userId\":\"%s\"}".formatted(userId(bob)));
-        verify(gateway, timeout(5000)).post(eq(bobEndpoint), any(), startsWith("vapid t="), eq(86_400), eq(false));
-        verify(gateway, never()).post(eq(aliceEndpoint), any(), anyString(), anyInt(), anyBoolean());
+        verify(pushGateway, timeout(5000)).post(eq(bobEndpoint), any(), startsWith("vapid t="), eq(86_400), eq(false));
+        verify(pushGateway, never()).post(eq(aliceEndpoint), any(), anyString(), anyInt(), anyBoolean());
 
         String groupId = JsonPath.read(post(alice, "/api/groups", "{\"name\":\"Casa\"}"), "$.id");
         String token = JsonPath.read(body(send("POST", alice, "/api/groups/" + groupId + "/invite-link", null)), "$.token");
         assertThat(send("POST", bob, "/api/groups/join/" + token, null)).hasStatusOk();
-        clearInvocations(gateway);
+        clearInvocations(pushGateway);
         post(alice, "/api/groups/" + groupId + "/chat/messages", "{\"body\":\"Oi, Bob\"}");
-        verify(gateway, timeout(5000)).post(eq(bobEndpoint), any(), anyString(), anyInt(), eq(true));
-        verify(gateway, after(500).never()).post(eq(aliceEndpoint), any(), anyString(), anyInt(), anyBoolean());
+        verify(pushGateway, timeout(5000)).post(eq(bobEndpoint), any(), anyString(), anyInt(), eq(true));
+        verify(pushGateway, after(500).never()).post(eq(aliceEndpoint), any(), anyString(), anyInt(), anyBoolean());
     }
 
     @Test
@@ -107,12 +89,12 @@ class PushIntegrationTest extends ApiTestSupport {
         String bobId = userId(bob);
         String bobEmail = JsonPath.read(body(send("GET", bob, "/api/users/me", null)), "$.email");
         assertThat(send("PUT", bob, "/api/push/subscription", subscription(device, false))).hasStatusOk();
-        verify(gateway, timeout(5000)).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
-        clearInvocations(gateway);
+        verify(pushGateway, timeout(5000)).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
+        clearInvocations(pushGateway);
 
         assertThat(send("POST", bob, "/api/auth/logout", null)).hasStatus(204);
         send("POST", alice, "/api/friends/requests", "{\"userId\":\"%s\"}".formatted(bobId));
-        verify(gateway, after(1000).never()).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
+        verify(pushGateway, after(500).never()).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
         String bobAgain = login(bobEmail);
 
         // Outra pessoa no mesmo navegador: a sincronização automática não toma o aparelho.
@@ -123,10 +105,10 @@ class PushIntegrationTest extends ApiTestSupport {
         assertThat(send("PUT", carol, "/api/push/subscription", subscription(endpoint(), true)))
                 .bodyJson().extractingPath("$.active").isEqualTo(false);
 
-        clearInvocations(gateway);
+        clearInvocations(pushGateway);
         String dave = registerAndGetBearer();
         send("POST", dave, "/api/friends/requests", "{\"userId\":\"%s\"}".formatted(bobId));
-        verify(gateway, timeout(5000)).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
+        verify(pushGateway, timeout(5000)).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
 
         // Ativar de propósito passa o aparelho para quem ativou; desligar só vale para o dono.
         assertThat(send("PUT", carol, "/api/push/subscription", subscription(device, false))).hasStatusOk();
@@ -143,14 +125,19 @@ class PushIntegrationTest extends ApiTestSupport {
         String alice = registerAndGetBearer();
         String bob = registerAndGetBearer();
         String device = endpoint();
-        when(gateway.post(eq(device), any(), anyString(), anyInt(), anyBoolean())).thenReturn(410);
+        when(pushGateway.post(eq(device), any(), anyString(), anyInt(), anyBoolean())).thenReturn(410);
         assertThat(send("PUT", bob, "/api/push/subscription", subscription(device, false))).hasStatusOk();
 
         send("POST", alice, "/api/friends/requests", "{\"userId\":\"%s\"}".formatted(userId(bob)));
-        verify(gateway, timeout(5000)).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
-        Thread.sleep(300);
+        verify(pushGateway, timeout(5000)).post(eq(device), any(), anyString(), anyInt(), anyBoolean());
+        waitUntilRemoved(device);
         assertThat(send("PUT", bob, "/api/push/subscription", subscription(device, true)))
                 .bodyJson().extractingPath("$.active").isEqualTo(false);
+    }
+
+    private void waitUntilRemoved(String endpoint) throws InterruptedException {
+        for (int i = 0; i < 200 && subscriptions.findByEndpoint(endpoint).isPresent(); i++) Thread.sleep(25);
+        assertThat(subscriptions.findByEndpoint(endpoint)).isEmpty();
     }
 
     private String login(String email) {
@@ -170,31 +157,5 @@ class PushIntegrationTest extends ApiTestSupport {
         return """
                 {"endpoint":"%s","keys":{"p256dh":"%s","auth":"%s"},"auto":%s}"""
                 .formatted(endpoint, p256dh, B64.encodeToString(new byte[16]), auto);
-    }
-
-    private static KeyPair p256() {
-        try {
-            KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
-            generator.initialize(new ECGenParameterSpec("secp256r1"));
-            return generator.generateKeyPair();
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static byte[] uncompressed(ECPublicKey key) {
-        byte[] out = new byte[65];
-        out[0] = 4;
-        System.arraycopy(fixed(key.getW().getAffineX()), 0, out, 1, 32);
-        System.arraycopy(fixed(key.getW().getAffineY()), 0, out, 33, 32);
-        return out;
-    }
-
-    private static byte[] fixed(BigInteger value) {
-        byte[] raw = value.toByteArray();
-        byte[] out = new byte[32];
-        int length = Math.min(raw.length, 32);
-        System.arraycopy(raw, raw.length - length, out, 32 - length, length);
-        return out;
     }
 }

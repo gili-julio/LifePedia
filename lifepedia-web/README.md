@@ -19,6 +19,7 @@ npm install
 npm run dev       # http://localhost:5173 — /api é repassado para http://localhost:8080
 npm run build     # typecheck + build de produção em dist/
 npm run lint      # oxlint
+npm test          # Vitest (funções puras, *.test.ts ao lado do arquivo)
 ```
 
 A API precisa estar no ar (veja o [README da raiz](../README.md)). Para apontar o proxy para outro endereço:

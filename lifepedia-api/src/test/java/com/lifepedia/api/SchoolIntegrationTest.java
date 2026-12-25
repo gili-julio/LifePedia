@@ -2,7 +2,6 @@ package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lifepedia.api.school.SchoolService;
-import com.lifepedia.api.shared.ai.GeminiClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,7 +11,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
@@ -38,9 +36,6 @@ class SchoolIntegrationTest extends ApiTestSupport {
             {"kind":"UNDERGRADUATE","course":"Engenharia de Software","institution":"UFRN","active":true,"color":"#2563EB",
              "rules":{"scale":"NUMERIC","passAverage":6,"lowAverage":5,"minUnit":3,"minAttendance":75},
              "required":{"mandatory":300,"optional":120,"complementary":30},"complementaryDone":10}""";
-
-    @MockitoBean
-    GeminiClient gemini;
 
     @Autowired
     SchoolService school;

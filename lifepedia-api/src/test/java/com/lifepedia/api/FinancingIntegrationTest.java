@@ -1,7 +1,6 @@
 package com.lifepedia.api;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lifepedia.api.financing.BcbClient;
 import com.lifepedia.api.financing.BcbClient.BankRate;
 import com.lifepedia.api.financing.BcbClient.IndexPoint;
 import com.lifepedia.api.financing.BcbClient.Published;
@@ -14,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,9 +34,6 @@ class FinancingIntegrationTest extends ApiTestSupport {
 
     private final LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
     private final YearMonth now = YearMonth.from(today);
-
-    @MockitoBean
-    BcbClient bcb;
 
     @Autowired
     FinancingService financings;

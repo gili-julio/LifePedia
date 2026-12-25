@@ -12,6 +12,7 @@ import java.time.Duration;
  * @param maxFailedLogins senhas erradas antes do bloqueio
  * @param lockoutWindow   duração do bloqueio por e-mail
  * @param rememberFor     validade da sessão com "lembrar de mim"
+ * @param bcryptStrength  custo do BCrypt das senhas (12 em produção)
  */
 @ConfigurationProperties("lifepedia.auth")
 public record AuthProperties(
@@ -21,5 +22,6 @@ public record AuthProperties(
         Duration ipWindow,
         int maxFailedLogins,
         Duration lockoutWindow,
-        Duration rememberFor) {
+        Duration rememberFor,
+        int bcryptStrength) {
 }

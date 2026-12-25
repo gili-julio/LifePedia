@@ -38,6 +38,7 @@ jobs:
           cache-dependency-path: lifepedia-web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm audit --omit=dev --audit-level=high
 
   build:
