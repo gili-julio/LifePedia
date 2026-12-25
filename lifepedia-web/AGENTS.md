@@ -63,7 +63,9 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   que o app coleta, compartilha ou guarda? Atualize a política e a versão nos dois lados. Sem travessão no texto.
 - **Cadastro incompleto**: `ProfileGate` (no `AppLayout`) bloqueia o app com aviso e leva a `/perfil` quando
   `user.profileComplete` é false.
-- **Grupos**: chaves `['groups', ...]`; mutações invalidam também `['notifications']` e `['finance', 'groups']`.
+- **Grupos**: chaves `['groups', ...]`; mutações invalidam também `['notifications']` e `['finance', 'groups']`. Sair ou
+  excluir (`useGroupExit`) não recarrega as consultas daquele grupo (dariam 404 antes de sair da tela). Link de convite sem
+  link ativo: a API responde 204 (`useInviteLink` devolve `null`).
   Financeiro de grupo fica em `features/finance/group` (chaves `['finance', 'groups', groupId, ...]`, invalidadas por
   qualquer mutação do financeiro). Novo cadastro com "levar para grupos": `ShareFields` + campos `groupIds`/`shareMode`.
 - **Planejamento**: chaves `['planning', groupId, ...]`, `staleTime: 0` (a base depende dos itens financeiros do

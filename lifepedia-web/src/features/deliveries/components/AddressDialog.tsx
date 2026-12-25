@@ -74,6 +74,16 @@ function AddressForm({ address, onDone }: { address: DeliveryAddress | null; onD
   }
 
   async function submit() {
+    const missing: Record<string, string> = {}
+    if (!form.label.trim()) missing.label = 'Dê um apelido (ex.: Casa).'
+    if (form.cep.replace(/\D/g, '').length !== 8) missing.cep = 'Informe o CEP com 8 números.'
+    if (!form.street.trim()) missing.street = 'Informe a rua.'
+    if (!form.city.trim()) missing.city = 'Informe a cidade.'
+    if (!/^[A-Za-z]{2}$/.test(form.state.trim())) missing.state = 'Informe o estado (UF).'
+    if (Object.keys(missing).length > 0) {
+      setErrors(missing)
+      return
+    }
     try {
       const saved = await save.mutateAsync({
         id: address?.id,

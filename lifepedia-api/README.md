@@ -269,7 +269,7 @@ Não membro recebe `404`; ação de admin feita por membro comum, `403`.
 | DELETE | `/api/groups/{id}/invites/{inviteId}` | Cancelar convite (admin) |
 | GET | `/api/groups/invites` · `/api/groups/invites/count` | Convites recebidos pendentes ("Solicitações") |
 | POST | `/api/groups/invites/{inviteId}/accept` · `/decline` | Responder convite |
-| GET / POST / DELETE | `/api/groups/{id}/invite-link` | Link ativo (`{token, expiresAt}`) · gerar novo (7 dias; invalida o anterior) · desativar |
+| GET / POST / DELETE | `/api/groups/{id}/invite-link` | Link ativo (`{token, expiresAt}`; sem link, 204) · gerar novo (7 dias; invalida o anterior) · desativar |
 | GET | `/api/groups/join/{token}` (+ `/image`) | Prévia do grupo pelo link (`{groupId, name, imageUrl, memberCount, member}`) |
 | POST | `/api/groups/join/{token}` | Entrar pelo link (aceita convites pendentes do mesmo grupo) |
 

@@ -69,7 +69,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_PATHS.toArray(String[]::new)).permitAll()
-                        .requestMatchers(HttpMethod.GET, AUTH_CONFIG).permitAll()
+                        .requestMatchers(AUTH_CONFIG).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_MODELS + "**").permitAll()
                         .requestMatchers(HttpMethod.GET, GOOGLE_CALLBACK).permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()

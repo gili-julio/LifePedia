@@ -85,9 +85,10 @@ public class GroupInviteController {
         service.decline(CurrentUser.id(jwt), inviteId);
     }
 
+    /** Link ativo; sem link, 204. */
     @GetMapping("/{groupId}/invite-link")
-    public InviteLinkResponse link(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID groupId) {
-        return service.link(CurrentUser.id(jwt), groupId);
+    public ResponseEntity<InviteLinkResponse> link(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID groupId) {
+        return service.link(CurrentUser.id(jwt), groupId).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     /** Gera um link novo, válido por 7 dias; o anterior para de funcionar. */

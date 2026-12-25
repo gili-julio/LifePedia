@@ -71,7 +71,7 @@ export function useInviteLink(groupId: string, enabled: boolean) {
   return useQuery({
     queryKey: keys.link(groupId),
     queryFn: () =>
-      api<InviteLink>(`/api/groups/${groupId}/invite-link`).catch((error) => {
+      api<InviteLink | undefined>(`/api/groups/${groupId}/invite-link`).then((link) => link ?? null).catch((error) => {
         if (error instanceof ApiError && error.status === 404) return null
         throw error
       }),
@@ -81,6 +81,20 @@ export function useInviteLink(groupId: string, enabled: boolean) {
 
 export function useLinkPreview(token: string) {
   return useQuery({ queryKey: keys.preview(token), queryFn: () => api<LinkPreview>(`/api/groups/join/${token}`) })
+}
+
+/** Saiu ou excluiu o grupo: recarrega o resto, mas não as consultas daquele grupo (dariam 404 antes de sair da tela). */
+function useGroupExit(fn: (id: string) => Promise<void>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (_data, id) => {
+      const others = (query: { queryKey: readonly unknown[] }) => !query.queryKey.includes(id)
+      for (const queryKey of [keys.all, ['notifications'], ['finance', 'groups'], ['tasks']]) {
+        void queryClient.invalidateQueries({ queryKey, predicate: others })
+      }
+    },
+  })
 }
 
 function useGroupMutation<TVariables, TResult>(fn: (variables: TVariables) => Promise<TResult>) {
@@ -124,11 +138,11 @@ export function usePinGroup() {
 }
 
 export function useDeleteGroup() {
-  return useGroupMutation((id: string) => api<void>(`/api/groups/${id}`, { method: 'DELETE' }))
+  return useGroupExit((id: string) => api<void>(`/api/groups/${id}`, { method: 'DELETE' }))
 }
 
 export function useLeaveGroup() {
-  return useGroupMutation((id: string) => api<void>(`/api/groups/${id}/leave`, { method: 'POST' }))
+  return useGroupExit((id: string) => api<void>(`/api/groups/${id}/leave`, { method: 'POST' }))
 }
 
 export function useRemoveMember() {

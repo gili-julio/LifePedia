@@ -32,6 +32,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -165,12 +166,11 @@ public class GroupInviteService {
     }
 
     @Transactional(readOnly = true)
-    public InviteLinkResponse link(UUID userId, UUID groupId) {
+    public Optional<InviteLinkResponse> link(UUID userId, UUID groupId) {
         access.requireAdmin(groupId, userId);
         return links.findByGroupId(groupId)
                 .filter(l -> !l.isExpired())
-                .map(l -> new InviteLinkResponse(l.getToken(), l.getExpiresAt()))
-                .orElseThrow(() -> new NotFoundException("Nenhum link de convite ativo."));
+                .map(l -> new InviteLinkResponse(l.getToken(), l.getExpiresAt()));
     }
 
     /** Gera um link novo (o anterior deixa de funcionar), válido por 7 dias. */

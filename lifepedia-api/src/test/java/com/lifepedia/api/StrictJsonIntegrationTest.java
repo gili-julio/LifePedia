@@ -115,6 +115,14 @@ class StrictJsonIntegrationTest extends ApiTestSupport {
         assertThat(wrongMethod).hasStatus(405);
         assertThat(wrongMethod).bodyJson().extractingPath("$.detail").isEqualTo("Operação não permitida neste endereço.");
         assertThat(wrongMethod.getResponse().getHeader(HttpHeaders.ALLOW)).contains("GET");
+
+        MvcTestResult publicWrongMethod = mvc.patch().uri("/api/auth/config").header(CSRF, "test").exchange();
+        assertThat(publicWrongMethod).hasStatus(405);
+        assertThat(publicWrongMethod).bodyJson().extractingPath("$.detail").isEqualTo("Operação não permitida neste endereço.");
+
+        String groupId = JsonPath.read(body(send("POST", me, "/api/groups", "{\"name\":\"Casa\"}")), "$.id");
+        assertThat(mvc.get().uri("/api/groups/" + groupId + "/invite-link").header(HttpHeaders.AUTHORIZATION, me).exchange())
+                .hasStatus(204);
     }
 
     @Test

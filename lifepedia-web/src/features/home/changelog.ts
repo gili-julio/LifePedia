@@ -42,6 +42,9 @@ export const CHANGES: Change[] = [
       'Títulos e descrições das páginas não ficam mais espremidos pelos botões do topo: os botões passam para a linha de baixo quando falta espaço.',
       'No computador, as opções de um compromisso da Frequência abrem num menu ao lado do botão.',
       'Mensagens de erro de endereço inexistente ou operação não permitida agora aparecem em português.',
+      'Endereço de entrega avisa de uma vez tudo o que falta (apelido, CEP, rua, cidade, estado), antes de salvar.',
+      'Nota nova em branco abre com o título vazio: o que você digita não fica mais grudado em "Sem título".',
+      'Ao sair ou excluir um grupo, a tela vai direto para a lista de grupos, sem buscar de novo o grupo que saiu.',
     ],
   },
   {

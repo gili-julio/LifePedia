@@ -27,7 +27,8 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   `AuthService.login`: espera progressiva por e-mail + IP (`login-fail:`; 5 livres, 15 s dobrando até `lockout-window`) e
   teto alto por e-mail (`login-fail-email:`, 10 x), hash "dummy" para tempo constante, upgrade de hash BCrypt. A espera
   sai como `RetryLaterException` (429 + `Retry-After` + `retryAfter` no ProblemDetail, pelo `GlobalExceptionHandler`).
-  HSTS desligado no `SecurityConfig` (fica só no nginx).
+  HSTS desligado no `SecurityConfig` (fica só no nginx). `/api/auth/config` é público em qualquer método (só o `GET`
+  existe; os outros caem no 405 em pt-BR em vez de 401).
 - `server.forward-headers-strategy: native` + `server.tomcat.remoteip.internal-proxies` (`TRUSTED_PROXIES`, padrão: redes
   privadas 10/8, 172.16/12, 192.168/16, sem loopback): só o nginx do compose define o IP do cliente pelo `X-Forwarded-For`
   (o nginx já resolve o IP real atrás do proxy do Coolify com `real_ip`; a API nunca é exposta direto). Teste da regex em

@@ -9,9 +9,12 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'conflict'
 
 const DELAY_MS = 1000
 
+/** Título padrão de nota nova: no rascunho fica vazio (vira o placeholder) e volta ao salvar sem título. */
+const UNTITLED = 'Sem título'
+
 export function toDraft(note: Note): NoteDraft {
   return {
-    title: note.title, content: note.content, folderId: note.folderId, tagIds: note.tagIds, icon: note.icon,
+    title: note.title === UNTITLED ? '' : note.title, content: note.content, folderId: note.folderId, tagIds: note.tagIds, icon: note.icon,
     color: note.color, taskId: note.task?.id ?? null, commitmentId: note.commitment?.id ?? null,
   }
 }
@@ -120,5 +123,5 @@ export function useAutosave(groupId: string | null, note: Note) {
 }
 
 function request(draft: NoteDraft, version: number): NoteRequest {
-  return { ...draft, title: draft.title.trim() || 'Sem título', version }
+  return { ...draft, title: draft.title.trim() || UNTITLED, version }
 }
