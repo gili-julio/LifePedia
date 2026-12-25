@@ -28,6 +28,12 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('@/features/home/pages/ChangelogPage')).ChangelogPage }),
           },
           {
+            path: '/retrospectiva',
+            lazy: async () => ({
+              Component: (await import('@/features/retrospective/pages/RetrospectivePage')).RetrospectivePage,
+            }),
+          },
+          {
             path: '/financeiro',
             lazy: async () => ({
               Component: (await import('@/features/finance/pages/FinanceDashboardPage')).FinanceDashboardPage,
@@ -204,6 +210,16 @@ export const router = createBrowserRouter([
           {
             path: '/perfil',
             lazy: async () => ({ Component: (await import('@/features/auth/ProfilePage')).ProfilePage }),
+          },
+          {
+            path: '/notificacoes/preferencias',
+            lazy: async () => ({
+              Component: (await import('@/features/notifications/pages/NotificationPreferencesPage')).NotificationPreferencesPage,
+            }),
+          },
+          {
+            path: '/notificacoes/resumo/:digestId',
+            lazy: async () => ({ Component: (await import('@/features/notifications/pages/DigestPage')).DigestPage }),
           },
           {
             element: <RequireAdmin />,

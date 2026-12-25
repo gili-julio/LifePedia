@@ -11,11 +11,13 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { AccountSections } from '@/features/account/components/AccountSections'
 import { LegalLinks } from '@/features/legal/LegalLinks'
+import { NotificationSettingsCard } from '@/features/notifications/NotificationSettingsCard'
 import { PushCard } from '@/features/notifications/PushCard'
 import { api, ApiError } from '@/lib/api'
 import { useHiddenModules } from './preferences'
 import { AddressesProfileCard } from '@/features/deliveries/components/AddressesProfileCard'
 import { IntegrationsProfileCard } from '@/features/integrations/components/IntegrationsProfileCard'
+import { AccountSecurity } from './AccountSecurity'
 import { useAuth } from './auth-context'
 import { GoogleAccount } from './GoogleAccount'
 import { MenuPreferences } from './MenuPreferences'
@@ -113,10 +115,12 @@ export function ProfilePage() {
       </Card>
 
       <GoogleAccount />
+      {!incomplete && <AccountSecurity />}
       {!incomplete && <MenuPreferences />}
       {!incomplete && <IntegrationsProfileCard />}
       {!incomplete && !hidden.has('DELIVERIES') && <AddressesProfileCard />}
       {!incomplete && <PushCard />}
+      {!incomplete && <NotificationSettingsCard />}
       {!incomplete && <AccountSections />}
       <LegalLinks />
     </div>

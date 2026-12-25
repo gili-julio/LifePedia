@@ -16,7 +16,10 @@ const TOASTED: Partial<Record<NotificationType, string>> = {
   IMPORT_FAILED: 'Ver',
 }
 
-/** Mostra na tela lembretes e o fim da importação quando chegam com o app aberto (confere quando as não lidas sobem). */
+/**
+ * Mostra na tela lembretes e o fim da importação quando chegam com o app aberto (confere quando as não lidas sobem). O
+ * que foi guardado no horário de silêncio aparece só no sino.
+ */
 export function useReminderToasts(unread: number | undefined) {
   const navigate = useNavigate()
   const { mutate: markRead } = useMarkNotificationRead()
@@ -43,7 +46,7 @@ export function useReminderToasts(unread: number | undefined) {
       }
       for (const n of items) {
         const label = TOASTED[n.type]
-        if (!label || n.read || seen.current.has(n.id)) continue
+        if (!label || n.read || n.held || seen.current.has(n.id)) continue
         seen.current.add(n.id)
         const content = notificationContent(n)
         const Icon = content.icon

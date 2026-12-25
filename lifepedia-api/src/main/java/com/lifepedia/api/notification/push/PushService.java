@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -100,6 +101,13 @@ public class PushService {
         afterCommit(() -> deliver(ids, message));
     }
 
+    /** Como {@link #send}, mas cada pessoa com a sua mensagem; os aparelhos de todas são lidos de uma vez. */
+    public void sendEach(Map<UUID, PushMessage> messages) {
+        if (!properties.enabled() || messages.isEmpty()) return;
+        Map<UUID, PushMessage> copy = Map.copyOf(messages);
+        afterCommit(() -> deliverEach(copy));
+    }
+
     @PreDestroy
     void shutdown() {
         executor.shutdown();
@@ -130,6 +138,17 @@ public class PushService {
             byte[] payload = json.writeValueAsBytes(message);
             for (PushSubscription subscription : repository.findActive(userIds, Instant.now())) {
                 deliver(subscription, payload, message.urgent());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Falha ao enviar push: {}", e.getMessage());
+        }
+    }
+
+    private void deliverEach(Map<UUID, PushMessage> messages) {
+        try {
+            for (PushSubscription subscription : repository.findActive(messages.keySet(), Instant.now())) {
+                PushMessage message = messages.get(subscription.getUserId());
+                deliver(subscription, json.writeValueAsBytes(message), message.urgent());
             }
         } catch (RuntimeException e) {
             log.warn("Falha ao enviar push: {}", e.getMessage());

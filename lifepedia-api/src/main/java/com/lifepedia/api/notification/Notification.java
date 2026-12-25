@@ -37,6 +37,18 @@ public class Notification extends BaseEntity {
     @Column(name = "read_at")
     private OffsetDateTime readAt;
 
+    /** Criada no horário de silêncio: só aparece no sino a partir daqui (e nunca teve push). */
+    @Column(name = "held_until", updatable = false)
+    private OffsetDateTime heldUntil;
+
+    /** Marcada "Só no resumo diário": fica fora do sino e entra no resumo {@link #digestId}. */
+    @Column(name = "in_digest", nullable = false, updatable = false)
+    private boolean inDigest;
+
+    /** Resumo em que entrou; nulo = esperando o próximo. */
+    @Column(name = "digest_id", insertable = false, updatable = false)
+    private UUID digestId;
+
     protected Notification() {
     }
 
@@ -46,6 +58,16 @@ public class Notification extends BaseEntity {
         this.actorId = actorId;
         this.groupId = groupId;
         this.data = data;
+    }
+
+    /** Guarda até o fim do silêncio (antes de salvar). */
+    public void holdUntil(OffsetDateTime until) {
+        this.heldUntil = until;
+    }
+
+    /** Deixa para o resumo diário (antes de salvar). */
+    public void keepForDigest() {
+        this.inDigest = true;
     }
 
     public void markRead() {
@@ -74,5 +96,17 @@ public class Notification extends BaseEntity {
 
     public OffsetDateTime getReadAt() {
         return readAt;
+    }
+
+    public OffsetDateTime getHeldUntil() {
+        return heldUntil;
+    }
+
+    public boolean isInDigest() {
+        return inDigest;
+    }
+
+    public UUID getDigestId() {
+        return digestId;
     }
 }

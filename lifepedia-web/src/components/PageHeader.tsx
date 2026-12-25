@@ -28,11 +28,13 @@ type Props = {
   hideValues?: boolean
 }
 
-/** Cabeçalho de página. No mobile: atalho da ação principal + ⋮ com todas as ações. */
+/** Cabeçalho de página. No mobile: atalho da ação principal (ou da única ação, se não for `secondary`) + ⋮ com as ações. */
 export function PageHeader({ title, description, toolbar, actions = [], hideValues }: Props) {
   const navigate = useNavigate()
   const [sheetOpen, setSheetOpen] = useState(false)
   const primary = actions.find((a) => a.primary)
+  const shortcut = primary ?? (actions.length === 1 && !actions[0].secondary ? actions[0] : undefined)
+  const sheet = actions.length > 1 || (actions.length === 1 && !shortcut)
   const buttons = actions.filter((a) => !a.secondary)
   const menu = actions.filter((a) => a.secondary)
   const run = (action: PageAction) => (action.to ? navigate(action.to) : action.onSelect?.())
@@ -48,12 +50,12 @@ export function PageHeader({ title, description, toolbar, actions = [], hideValu
         {(actions.length > 0 || hideValues) && (
           <div className="flex shrink-0 items-center gap-1 sm:hidden">
             {hideValues && <HideValuesButton size="icon" />}
-            {primary && (
-              <Button size="icon" aria-label={primary.label} onClick={() => run(primary)}>
-                <primary.icon />
+            {shortcut && (
+              <Button size="icon" variant={shortcut.primary ? 'default' : 'outline'} aria-label={shortcut.label} onClick={() => run(shortcut)}>
+                <shortcut.icon />
               </Button>
             )}
-            {actions.length > 1 && (
+            {sheet && (
               <Button variant="ghost" size="icon" aria-label="Mais opções" onClick={() => setSheetOpen(true)}>
                 <EllipsisVerticalIcon />
               </Button>
@@ -94,7 +96,7 @@ export function PageHeader({ title, description, toolbar, actions = [], hideValu
 
       {toolbar && <div className="xl:hidden">{toolbar}</div>}
 
-      {actions.length > 1 && (
+      {sheet && (
         <ActionSheet
           open={sheetOpen}
           onOpenChange={setSheetOpen}

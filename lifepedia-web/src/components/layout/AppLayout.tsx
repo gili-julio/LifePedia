@@ -20,6 +20,7 @@ import { SearchProvider } from '@/features/search/SearchProvider'
 import { useInstallApp } from '@/lib/pwa'
 import { AppSidebar } from './AppSidebar'
 import { IosInstallDialog } from './IosInstallDialog'
+import { ScrollReset } from './ScrollReset'
 import { findActiveNav } from './nav-items'
 import { useDynamicLinks } from './use-dynamic-links'
 
@@ -50,6 +51,7 @@ export function AppLayout() {
           </div>
         </SidebarInset>
         <CloseOnNavigate />
+        <ScrollReset />
         <NotificationsSheet open={notificationsOpen} onOpenChange={setNotificationsOpen} />
         <IosInstallDialog open={iosStepsOpen} onOpenChange={setIosStepsOpen} />
         <LegalGate />
@@ -65,7 +67,7 @@ function TopBar({ unread }: { unread: number }) {
   const active = findActiveNav(pathname, search, useDynamicLinks())
   const { isMobile, toggleSidebar } = useSidebar()
   const { openSearch } = useSearch()
-  const label = unread ? `Abrir ou fechar o menu (${unread} notificações não lidas)` : 'Abrir ou fechar o menu'
+  const label = unread ? `Abrir ou fechar o menu (${unread} ${unread === 1 ? 'notificação não lida' : 'notificações não lidas'})` : 'Abrir ou fechar o menu'
 
   return (
     <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur lg:rounded-t-xl">

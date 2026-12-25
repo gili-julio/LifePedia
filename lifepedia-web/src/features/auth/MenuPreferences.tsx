@@ -79,10 +79,10 @@ export function MenuPreferences() {
           <p className="text-xs text-muted-foreground">No celular o menu é sempre a gaveta. Ctrl+B troca na hora, só nesta tela.</p>
         </div>
 
-        <div className="space-y-2">
+        <div id="modulos" className="scroll-mt-16 space-y-2">
           <Label>Módulos</Label>
           <p className="text-xs text-muted-foreground">
-            Desligado, o módulo some do menu e do Início. Nada é apagado: ligue de novo quando quiser.
+            Desligado, o módulo some do menu e do Início e para de mandar avisos. Nada é apagado: ligue de novo quando quiser.
           </p>
           <ul className="divide-y rounded-xl border">
             {MODULES.map((module) => (

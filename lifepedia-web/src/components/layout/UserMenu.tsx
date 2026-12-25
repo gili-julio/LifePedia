@@ -6,6 +6,7 @@ import {
   LogOutIcon,
   MonitorIcon,
   MoonIcon,
+  PartyPopperIcon,
   SunIcon,
   UserRoundIcon,
 } from 'lucide-react'
@@ -36,7 +37,7 @@ export function CountBadge({ count, className }: { count: number; className?: st
   )
 }
 
-/** Usuário no rodapé da sidebar: notificações, perfil, instalar o app, tema e sair. */
+/** Usuário no rodapé da sidebar: notificações, perfil, retrospectiva, instalar o app, tema e sair. */
 export function UserMenu({ unread, onOpenNotifications, onInstall }: {
   unread: number
   onOpenNotifications: () => void
@@ -64,7 +65,7 @@ export function UserMenu({ unread, onOpenNotifications, onInstall }: {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent"
-              aria-label={unread ? `Menu do usuário (${unread} notificações não lidas)` : 'Menu do usuário'}>
+              aria-label={unread ? `Menu do usuário (${unread} ${unread === 1 ? 'notificação não lida' : 'notificações não lidas'})` : 'Menu do usuário'}>
               <span className="relative shrink-0">
                 <UserAvatar user={user} size="sm" />
                 <CountBadge count={unread} className="absolute -top-1 -right-1 ring-2 ring-sidebar" />
@@ -88,6 +89,9 @@ export function UserMenu({ unread, onOpenNotifications, onInstall }: {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate('/perfil')}>
               <UserRoundIcon /> Meu perfil
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate('/retrospectiva')}>
+              <PartyPopperIcon /> Retrospectiva do ano
             </DropdownMenuItem>
             {user.admin && (
               <DropdownMenuItem onClick={() => navigate('/admin')}>

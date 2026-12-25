@@ -13,11 +13,13 @@ import com.lifepedia.api.group.GroupMemberRemovedEvent;
 import com.lifepedia.api.group.GroupMemberRepository;
 import com.lifepedia.api.group.UserGroup;
 import com.lifepedia.api.group.UserGroupRepository;
+import com.lifepedia.api.notification.NotificationPolicy;
 import com.lifepedia.api.notification.push.PushService;
 import com.lifepedia.api.notification.push.PushTexts;
 import com.lifepedia.api.shared.BusinessException;
 import com.lifepedia.api.shared.NotFoundException;
 import com.lifepedia.api.shared.RateLimiter;
+import com.lifepedia.api.user.AppModule;
 import com.lifepedia.api.user.User;
 import com.lifepedia.api.user.UserDtos.UserSummary;
 import com.lifepedia.api.user.UserRepository;
@@ -28,6 +30,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
@@ -56,10 +59,12 @@ public class ChatService {
     private final ApplicationEventPublisher events;
     private final UserGroupRepository groups;
     private final PushService push;
+    private final NotificationPolicy policy;
+    private final Clock clock;
 
     public ChatService(GroupMessageRepository messages, GroupAccess access, GroupMemberRepository members,
                        UserRepository users, RateLimiter rateLimiter, ApplicationEventPublisher events,
-                       UserGroupRepository groups, PushService push) {
+                       UserGroupRepository groups, PushService push, NotificationPolicy policy, Clock clock) {
         this.messages = messages;
         this.access = access;
         this.members = members;
@@ -68,6 +73,8 @@ public class ChatService {
         this.events = events;
         this.groups = groups;
         this.push = push;
+        this.policy = policy;
+        this.clock = clock;
     }
 
     /** @param before id da mensagem mais antiga já carregada; nulo = as mais recentes */
@@ -153,10 +160,14 @@ public class ChatService {
         return response;
     }
 
-    /** Push da mensagem nova para os outros membros (o app aberto não mostra, o service worker decide). */
+    /**
+     * Push da mensagem nova para os outros membros (o app aberto não mostra, o service worker decide); fica sem push quem
+     * escondeu Grupos ou está no horário de silêncio.
+     */
     private void pushToOthers(GroupMessage message, MessageResponse response) {
-        List<UUID> others = members.findByGroupIdOrderByCreatedAtAsc(message.getGroupId()).stream()
-                .map(GroupMember::getUserId).filter(id -> !id.equals(message.getUserId())).toList();
+        List<UUID> others = policy.pushable(members.findByGroupIdOrderByCreatedAtAsc(message.getGroupId()).stream()
+                .map(GroupMember::getUserId).filter(id -> !id.equals(message.getUserId())).toList(), AppModule.GROUPS, clock.instant());
+        if (others.isEmpty()) return;
         String groupName = groups.findById(message.getGroupId()).map(UserGroup::getName).orElse("Grupo");
         push.send(others, PushTexts.chat(message.getGroupId(), groupName, response.author().name(), message.getBody()));
     }
