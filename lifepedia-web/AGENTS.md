@@ -339,6 +339,10 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
   conta: senha (ou Google, em conta sem senha) + "EXCLUIR", e depois `logout()` (limpa o estado local).
 - **Abas com muitos itens**: `components/ScrollTabsList` (com o `value` da aba) no lugar do `TabsList`: rola dentro da
   faixa no celular (a página não ganha rolagem lateral) e mantém a aba ativa à vista.
+- **Cabeçalho que não espreme**: o `PageHeader` quebra linha (`flex-wrap`, título com `sm:basis-72`) e os botões descem
+  inteiros quando não cabem ao lado do título; não force o título a encolher.
+- **Menu do cartão**: no celular o ⋮ abre `ActionSheet`; a partir de `lg` (`useIsMobile`) use `DropdownMenu` com `modal={false}`
+  (ex.: cartões da Frequência).
 - **Ações do cabeçalho**: muitas ações? Marque as menos usadas como `secondary` (vão para o ⋮ no desktop). Excluir
   leva `destructive` (vermelho no menu).
 - **Fixos**: vigência e valor do mês sempre por `features/finance/fixed.ts` (`isActiveIn`, `valueIn`).
@@ -441,7 +445,8 @@ Recharts 3 (via `components/ui/chart.tsx`) · dnd-kit (listas reordenáveis) · 
 - **Navegação**: só em `components/layout/nav-items.ts` (seção → item com ícone e `tone` → subitens, todos com `icon`;
   `dynamic` para subitens da API, em `use-dynamic-links.ts`; subitem de grupo leva `group` e mostra a foto + alfinete).
   Grupos na sidebar = `useGroupShortcuts` (`/api/groups/shortcuts`, ordem da API); o `MutationCache` do `main.tsx`
-  invalida `['groups', 'shortcuts']` após qualquer mutação (atividade de grupo vem de todo módulo). A sidebar (`AppSidebar`) é fixa a partir de `lg` (o `useIsMobile` de
+  invalida `['groups', 'shortcuts']` após qualquer mutação (atividade de grupo vem de todo módulo; mutação com
+  `meta.skipShortcuts`, como excluir a conta, não recarrega). A sidebar (`AppSidebar`) é fixa a partir de `lg` (o `useIsMobile` de
   `hooks/use-mobile.ts` foi ajustado para 1024px) e gaveta abaixo disso. Com a sidebar aberta o conteúdo perde
   256px: grades de 4 colunas só em `xl`. Coisa que precisa existir com a gaveta fechada (notificações, toasts)
   fica no `AppLayout`, não dentro da sidebar.

@@ -2,12 +2,14 @@ import { CalendarCheck2Icon, ClipboardPasteIcon, EllipsisVerticalIcon, LinkIcon,
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { ActionSheet } from '@/components/ActionSheet'
+import { ActionSheet, type SheetAction } from '@/components/ActionSheet'
 import { ConfirmDelete } from '@/components/ConfirmDelete'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { ApiError } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { scheduleLabel, upcomingLabel } from '../absences'
@@ -28,6 +30,12 @@ export function AttendancePage() {
   const [deleting, setDeleting] = useState<{ open: boolean; item?: Commitment }>({ open: false })
   const [importing, setImporting] = useState(false)
   const navigate = useNavigate()
+  const narrow = useIsMobile()
+  const actionsFor = (item?: Commitment): SheetAction[] => [
+    { label: 'Editar', icon: PencilIcon, onSelect: () => setEditing({ open: true, item }) },
+    { label: 'Notas', icon: NotebookPenIcon, onSelect: () => item && navigate(`/notas?compromisso=${item.id}`) },
+    { label: 'Excluir', icon: Trash2Icon, destructive: true, onSelect: () => setDeleting({ open: true, item }) },
+  ]
 
   async function onDelete(item: Commitment) {
     try {
@@ -70,7 +78,8 @@ export function AttendancePage() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.map((c) => (
-              <CommitmentCard key={c.id} commitment={c} onDays={() => setDays(c)} onMenu={() => setMenu({ open: true, item: c })} />
+              <CommitmentCard key={c.id} commitment={c} onDays={() => setDays(c)} actions={narrow ? undefined : actionsFor(c)}
+                onMenu={() => setMenu({ open: true, item: c })} />
             ))}
           </div>
         )}
@@ -80,11 +89,7 @@ export function AttendancePage() {
       <SigaaImportDialog open={importing} onOpenChange={setImporting} commitments={data ?? []} />
       <DaysDialog commitment={days} onOpenChange={(open) => !open && setDays(null)} />
       <ActionSheet open={menu.open} onOpenChange={(open) => setMenu((s) => ({ ...s, open }))} title={menu.item?.name ?? ''}
-        actions={[
-          { label: 'Editar', icon: PencilIcon, onSelect: () => setEditing({ open: true, item: menu.item }) },
-          { label: 'Notas', icon: NotebookPenIcon, onSelect: () => menu.item && navigate(`/notas?compromisso=${menu.item.id}`) },
-          { label: 'Excluir', icon: Trash2Icon, destructive: true, onSelect: () => setDeleting({ open: true, item: menu.item }) },
-        ]} />
+        actions={actionsFor(menu.item)} />
       <ConfirmDelete open={deleting.open} onOpenChange={(open) => setDeleting((s) => ({ ...s, open }))}
         title="Excluir compromisso?" description="As presenças e faltas registradas também serão apagadas. A tarefa ligada continua."
         onConfirm={() => deleting.item && void onDelete(deleting.item)} />
@@ -92,7 +97,10 @@ export function AttendancePage() {
   )
 }
 
-function CommitmentCard({ commitment: c, onDays, onMenu }: { commitment: Commitment; onDays: () => void; onMenu: () => void }) {
+/** Cartão do compromisso; com `actions` (desktop) o ⋮ abre um menu, senão a folha de opções do celular. */
+function CommitmentCard({ commitment: c, onDays, onMenu, actions }: {
+  commitment: Commitment; onDays: () => void; onMenu: () => void; actions?: SheetAction[]
+}) {
   const { stats } = c
   return (
     <Card>
@@ -107,9 +115,24 @@ function CommitmentCard({ commitment: c, onDays, onMenu }: { commitment: Commitm
           {c.endDate ? `${formatDate(c.startDate)} a ${formatDate(c.endDate)}` : `Desde ${formatDate(c.startDate)}`}
         </CardDescription>
         <CardAction>
-          <Button variant="ghost" size="icon-sm" aria-label={`Opções de ${c.name}`} onClick={onMenu}>
-            <EllipsisVerticalIcon />
-          </Button>
+          {actions ? (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={`Opções de ${c.name}`}><EllipsisVerticalIcon /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {actions.map((a) => (
+                  <DropdownMenuItem key={a.label} variant={a.destructive ? 'destructive' : 'default'} onSelect={a.onSelect}>
+                    {a.icon && <a.icon />} {a.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button variant="ghost" size="icon-sm" aria-label={`Opções de ${c.name}`} onClick={onMenu}>
+              <EllipsisVerticalIcon />
+            </Button>
+          )}
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-3">

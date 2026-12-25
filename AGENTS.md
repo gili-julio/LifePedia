@@ -175,7 +175,8 @@ Se nada precisou mudar na documentação, confirme isso explicitamente ao final 
   (nunca `1` ou `"true"`), inteiro sem casa decimal, número como número (nunca `"12.5"`), texto como texto, enum pelo nome e
   campo opcional numérico/booleano/enum vazio como `null` (nunca `""`); chave repetida é recusada. Fora disso → 400 "Dados
   inválidos na requisição." (enum: "Opção desconhecida na requisição."). Campo desconhecido é ignorado (compatibilidade) e
-  `""` em data/mês ainda vira nulo. `Content-Type` errado → 415 "Formato do corpo não suportado."
+  `""` em data/mês ainda vira nulo. `Content-Type` errado → 415 "Formato do corpo não suportado."; rota inexistente → 404 "Endereço não encontrado.", método
+  errado → 405 "Operação não permitida neste endereço.", 406 "Formato de resposta não disponível." (tudo em pt-BR).
 - **Categorias** são dados do usuário (tabela `categories`), referenciadas por `categoryId` nos lançamentos.
   As 19 padrão ficam em `DefaultCategories.java` (novos usuários) e na migration `V3` (usuários antigos).
 - Espelhados manualmente — **mudou em um lado, mude no outro**:

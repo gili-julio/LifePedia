@@ -22,8 +22,8 @@ try {
 const queryClient: QueryClient = new QueryClient({
   // Escrita em qualquer módulo pode ser atividade de grupo (ordem dos atalhos da sidebar).
   mutationCache: new MutationCache({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['groups', 'shortcuts'] })
+    onSuccess: (_data, _variables, _context, mutation) => {
+      if (!mutation.meta?.skipShortcuts) void queryClient.invalidateQueries({ queryKey: ['groups', 'shortcuts'] })
     },
   }),
   defaultOptions: {

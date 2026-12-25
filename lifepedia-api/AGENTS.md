@@ -231,7 +231,9 @@ arquivo, o `README.md` desta pasta e o `.env.example` da raiz na mesma tarefa.
   ou com tipo errado sai do `GlobalExceptionHandler.handleHttpMessageNotReadable` em pt-BR ("Dados inválidos na requisição."
   ou, com enum fora da lista ou pelo número, "Opção desconhecida na requisição."), sem detalhe interno nem o valor enviado;
   `Content-Type` que a rota não aceita → 415 "Formato do corpo não suportado." (`handleHttpMediaTypeNotSupported`, mantém o
-  `Accept`). Valide limites e chaves nos DTOs (`@Size` em mapas, enum como chave). Parâmetro de rota/consulta com tipo errado
+  `Accept`); rota inexistente → 404 "Endereço não encontrado." (sem repetir o caminho), método errado → 405 "Operação não
+  permitida neste endereço." (mantém o `Allow`) e 406 "Formato de resposta não disponível.". Valide limites e chaves nos
+  DTOs (`@Size` em mapas, enum como chave). Parâmetro de rota/consulta com tipo errado
   (`handleTypeMismatch`) → 400 "Parâmetro inválido na requisição.", sem ecoar o valor. `ProblemInstanceAdvice` tira o
   `instance` (caminho pedido) de todo `ProblemDetail`.
 - **Notificações**: `NotificationService.notify(...)` na mesma transação da ação; tipo novo = valor em

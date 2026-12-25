@@ -104,6 +104,20 @@ class StrictJsonIntegrationTest extends ApiTestSupport {
     }
 
     @Test
+    void unknownRouteAndWrongMethodInPortuguese() {
+        String me = registerAndGetBearer();
+        MvcTestResult missing = mvc.get().uri("/api/rota-que-nao-existe").header(HttpHeaders.AUTHORIZATION, me).exchange();
+        assertThat(missing).hasStatus(404);
+        assertThat(missing).bodyJson().extractingPath("$.detail").isEqualTo("Endereço não encontrado.");
+        assertThat(body(missing)).doesNotContain("rota-que-nao-existe");
+
+        MvcTestResult wrongMethod = mvc.patch().uri(CATEGORIES).header(HttpHeaders.AUTHORIZATION, me).exchange();
+        assertThat(wrongMethod).hasStatus(405);
+        assertThat(wrongMethod).bodyJson().extractingPath("$.detail").isEqualTo("Operação não permitida neste endereço.");
+        assertThat(wrongMethod.getResponse().getHeader(HttpHeaders.ALLOW)).contains("GET");
+    }
+
+    @Test
     void realExportStillImports() {
         String alice = registerAndGetBearer("Alice", newUsername());
         String food = categoryId(alice, "EXPENSE", "Alimentação");

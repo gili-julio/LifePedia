@@ -41,8 +41,8 @@ export function PageHeader({ title, description, toolbar, actions = [], hideValu
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-1 sm:basis-72">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
@@ -63,7 +63,7 @@ export function PageHeader({ title, description, toolbar, actions = [], hideValu
           </div>
         )}
 
-        <div className="hidden shrink-0 flex-wrap items-center justify-end gap-2 sm:flex">
+        <div className="ml-auto hidden shrink-0 flex-wrap items-center justify-end gap-2 sm:flex">
           {toolbar && <div className="hidden xl:block">{toolbar}</div>}
           {hideValues && <HideValuesButton size="icon" variant="outline" />}
           {buttons.map((action) =>

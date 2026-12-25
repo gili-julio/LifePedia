@@ -147,7 +147,7 @@ function ExamView({ attempt }: { attempt: AttemptDetail }) {
             <AlertDialogTitle>Terminar o simulado?</AlertDialogTitle>
             <AlertDialogDescription>
               {answered < attempt.items.length
-                ? `Faltam ${attempt.items.length - answered} questões sem resposta. Depois de terminar não dá para mudar.`
+                ? `${attempt.items.length - answered === 1 ? 'Falta 1 questão' : `Faltam ${attempt.items.length - answered} questões`} sem resposta. Depois de terminar não dá para mudar.`
                 : 'Depois de terminar não dá para mudar as respostas.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

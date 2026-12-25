@@ -34,6 +34,17 @@ export type Change = {
 /** Mudanças do sistema, da mais nova para a mais antiga. Toda entrega visível para o usuário ganha uma entrada aqui. */
 export const CHANGES: Change[] = [
   {
+    id: 'ajustes-telas-largas',
+    date: '2026-12-25',
+    title: 'Ajustes de leitura em telas médias',
+    modules: ['Geral', 'Finanças', 'Frequência'],
+    details: [
+      'Títulos e descrições das páginas não ficam mais espremidos pelos botões do topo: os botões passam para a linha de baixo quando falta espaço.',
+      'No computador, as opções de um compromisso da Frequência abrem num menu ao lado do botão.',
+      'Mensagens de erro de endereço inexistente ou operação não permitida agora aparecem em português.',
+    ],
+  },
+  {
     id: 'inicio-do-seu-jeito',
     date: '2026-12-25',
     title: 'Início do seu jeito, com cartões novos de Preços e Arquitetura',
