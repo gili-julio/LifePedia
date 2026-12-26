@@ -183,7 +183,7 @@ class DeliveryIntegrationTest extends ApiTestSupport {
     void fixesTheShopeeCarrierAndKeepsManualSteps() throws Exception {
         String bearer = registerAndGetBearer();
         String other = registerAndGetBearer();
-        String code = "BR" + String.valueOf(System.nanoTime()).substring(0, 12) + "Y";
+        String code = "BR%012dY".formatted(Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 1_000_000_000_000L));
         remote.put(code, info("NotFound", "", "", 100457));
         String id = JsonPath.read(post(bearer, "/api/deliveries", """
                 {"trackingCode":"%s","name":"Kit limpeza"}""".formatted(code)), "$.id");
